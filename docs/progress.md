@@ -383,3 +383,55 @@ Not verified: the GitHub Actions run on the PR (see the PR); the Android emulato
 ### Plan check
 
 Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium (3), Kit sonnet/medium, Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit was resumed twice; (3) Lyra and Mae were not spawned (no UI work, no emulator in this environment); (4) no model call failed, so the re-run rule was not used.
+
+## Phase 6: complete the 1701-D systems (2026-11-28)
+
+Goal (PLAN.md section 8, milestone 6): the Phase 6 rows of PLAN sections 3 and 4 (nacelles, Bussard and antimatter
+generation, cold start, RCS, deflector, tractor, saucer separation, computer and diagnostics, weapons power with 3
+torpedo launchers, environment, fire suppression, all operating modes), their new panels, and six scenarios. The TNG
+Technical Manual (Sternbach and Okuda, 1991) wins wherever it gives a value; values it does not give stay `estimate`
+game tuning that never contradicts it.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was
+at `origin/main` (d859b94, 0 ahead, 0 behind), so no reset was needed.
+
+### Decisions (Paulo, 2026-11-28; all five answered "as the manual says")
+
+| id | decision | manual basis |
+|---|---|---|
+| D1 | Core ejection is automatic when the safety forcefield fails and the ejection system is powered; the manual command stays; with the ejection system unpowered nothing fires | 5.10 (D-SAFE-003, D-SAFE-004, D-SAFE-009) |
+| D2 | Losing a nacelle at warp tears the ship apart: scenario loss (saucer separation first is the way out) | 5.3 (D-NAC-014) |
+| D3 | Software compensation of the shield/warp coupling at warp: no extra nacelle load at Red Alert; the 32 percent loss applies only if compensation is off or fails | 11.8 (D-SHLD-020) |
+| D4 | Main impulse engine drops to hot standby while the core carries the load at warp; it takes over again on core loss or ejection | 15.4, 5.9 (D-MODE-016, D-SAFE-002) |
+| D5 | SIF/IDF backup generators sit at hot standby in Yellow and Red Alert; the draw is an `estimate` row (the manual gives none) | 2.5, 2.6, 15.5, 15.6 (D-IDF-018, D-MODE-003, D-MODE-008) |
+
+### Acceptance criteria
+
+1. Cleanup grep prints no file (delete `build/` first: the exported engine binary contains a word the grep matches):
+   `grep -rliE "1701-?a\b|1701-?e\b|themes/(tmp|fc)|tmp_kit|\| A-[A-Z]+-[0-9]{3}|Sovereign|Constitution|Haynes|Mr\. Scott" . --exclude-dir=.git --exclude=progress.md --exclude=PLAN.md`
+2. Source gate: every value used by ship data, systems and scenarios is a ledger row (manual section and book page, number
+   read on the page image) or an `estimate` row with a reason. Needed gaps are recorded as `estimate`: Bussard collection
+   rate and tank capacity, fuel use per warp factor, EPS trunk capacities and shed order, core output in MW, coolant
+   outside the SIF, damage control teams and repair times, SIF/IDF hot standby draw (D5).
+3. Systems (each with tests written first, headless, no UI imports): nacelles (18 coils, injector frequency and open time
+   by warp factor, ejection, loss at warp = D2), antimatter storage and onboard generation, Bussard ramscoop refuel,
+   cold start (3 steps, D-WARP-032), RCS, navigational deflector (3 generators, output with speed, sensor blind zone),
+   tractor beam, saucer separation (18 latches, umbilicals, power graph splits in two), computer cores and failover,
+   diagnostics Levels 1 to 5, phasers (EPS fed), 3 torpedo launchers, auto-destruct end state, environment (life support,
+   atmosphere, gravity, reserve time), fire suppression, operating modes Cruise, Yellow, Red, External Support, Separated
+   Flight, Reduced Power (D4, D5 applied).
+4. Scenarios, each winnable and losable, tested headless by sim command and by panel button (tests/scenarios,
+   tests/ui): antimatter pod containment loss; SIF/IDF generator cascade; saucer separation at warp; cold start from
+   auxiliary power; Bussard emergency refuel; Reduced Power Mode survival.
+5. New panels (nacelles; deflector, tractor and sensors; weapons power; environment; computer and diagnostics;
+   engineering log) bound only to the sim interface, original artwork, touch targets at least 48 dp, readable at 1280x720
+   and on a 6-inch phone; screenshots in docs/screens/1701d/ (emulator run only if /dev/kvm exists, else "not verified"
+   with the reason).
+6. All exit 0, each with `set -o pipefail`, its own log and its real exit status:
+   `scripts/install_godot.sh`, `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`,
+   `python3 -I scripts/check_ship_sources.py`, `scripts/selftest_checks.sh`, `scripts/run_tests.sh` (0 errors, 0 failures,
+   0 orphans), `scripts/setup_android.sh` once, then `scripts/export.sh linux|windows|android` (android: source
+   `~/.cache/enterprise-sim2/godot/android-env.sh` first).
+7. Reviews: Greta (G1, `git diff main...HEAD`) and Nell (S1, ships/1701d.json and sim/systems against the ledger, manual
+   pages spot-checked); confirmed findings fixed and criterion 6 re-run on the final tree.
+8. PR against `main` opened and CI green; README has no A/E mention.
