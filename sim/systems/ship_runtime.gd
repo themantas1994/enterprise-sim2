@@ -214,6 +214,13 @@ func event(kind: String, extra: Dictionary = {}) -> void:
 	var e := {"type": kind, "tick": sim.tick}
 	e.merge(extra, true)
 	ship_events.append(e)
+	_log(kind, str(e.get("id", e.get("target", e.get("zone", "")))), str(e.get("reason", e.get("text", ""))))
+
+
+func _log(kind: String, id: String, text: String) -> void:
+	log_entries.append({"tick": sim.tick, "kind": kind, "id": id, "text": text})
+	while log_entries.size() > 200:
+		log_entries.pop_front()
 
 
 func set_demand(id: String, mw: float) -> void:
@@ -222,6 +229,11 @@ func set_demand(id: String, mw: float) -> void:
 	if absf(prev - mw) > 1e-6:
 		cmd({"type": "set_demand", "target": id, "value": mw})
 		_sent_demand[id] = mw
+
+
+## Demand of a consumer as set during this tick (before the sim step applies it).
+func demand_now(id: String) -> float:
+	return float(_sent_demand.get(id, comp(id).get("demand", 0.0)))
 
 
 func set_priority(id: String, p: int) -> void:
@@ -262,17 +274,9 @@ func step() -> void:
 	_snap = sim.snapshot()
 	for s: ShipSystem in systems:
 		s.post(_snap)
-	_log_events()
 	if scenario != null and scenario.status == ScenarioBase.RUNNING:
 		scenario.tick += 1
 		scenario.update(self)
-
-
-func _log_events() -> void:
-	for e: Dictionary in ship_events:
-		log_entries.append({"tick": tick, "kind": e["type"], "id": str(e.get("id", e.get("target", e.get("zone", "")))), "text": str(e.get("reason", e.get("text", "")))})
-	while log_entries.size() > 200:
-		log_entries.pop_front()
 
 
 func _flush_outputs() -> void:
@@ -344,7 +348,7 @@ func send(c: Dictionary) -> Dictionary:
 		return ShipSystem.no("%s is not a player command" % str(c["type"]))
 	var r := send_debug(c)
 	if r.get("accepted", false) and valid and c.get("type", "") != "":
-		log_entries.append({"tick": tick, "kind": "order", "id": str(c.get("target", c.get("zone", c.get("launcher", "")))), "text": str(c.get("type"))})
+		_log("order", str(c.get("target", c.get("zone", c.get("launcher", "")))), str(c.get("type")))
 	return r
 
 

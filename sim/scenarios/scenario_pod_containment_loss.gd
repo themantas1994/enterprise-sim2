@@ -2,7 +2,7 @@ class_name ScenarioPodContainmentLoss
 extends ScenarioBase
 ## Antimatter pod containment is failing (D-FUEL-005, D-SAFE-005, D-SAFE-010, D-CORE-003). The pod power is cut and the
 ## containment level falls. The player ejects the pod assembly (pods_eject) or restores the containment power
-## (set_allocation antimatter_containment 1) before it collapses. D1: the pods are also ejected automatically at the
+## (restore_conduit ld_antimatter_containment) before it collapses. D1: the pods are also ejected automatically at the
 ## collapse level when the ejection system is powered; with it unpowered nothing fires and the containment falls to zero:
 ## the ship is lost (antimatter_breach). Won when the pods are ejected with the ship intact, or the containment is back
 ## above the ok level for hold_ticks. Lost on destruction or when the time runs out.
@@ -17,7 +17,7 @@ func setup(runtime: Variant) -> void:
 	title = "Antimatter pod containment loss"
 	brief = "Magnetic containment of the antimatter pods is failing. Restore its power or eject the pod assembly before it collapses, and keep the ejection system powered."
 	runtime.fuel.containment = float(runtime.tune("pod_containment_loss", "start_containment"))
-	runtime.cmd({"type": "set_allocation", "target": "antimatter_containment", "value": 0.0})
+	runtime.cmd({"type": "cut_conduit", "target": "ld_antimatter_containment"})
 	runtime.event("containment_loss", {})
 
 

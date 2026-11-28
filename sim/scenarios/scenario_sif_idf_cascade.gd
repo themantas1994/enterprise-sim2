@@ -19,7 +19,7 @@ func setup(runtime: Variant) -> void:
 	var every := int(runtime.tune("sif_idf_cascade", "interval_ticks"))
 	for i in SIF.size():
 		runtime.computer.add_latent_fault(SIF[i], 100.0, first + i * every)
-	runtime.computer.add_latent_fault("idf_gen_p1", 100.0, first + 2 * every + every / 2)
+	runtime.computer.add_latent_fault("idf_gen_p1", 100.0, first + 2 * every + int(every / 2.0))
 
 
 func time_left() -> int:

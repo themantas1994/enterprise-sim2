@@ -33,8 +33,8 @@ func test_healthy_fields_have_no_ladder_and_cruise_uses_the_minimum_generators()
 	assert_float(s["components"]["idf_grid"]["demand"]).is_equal_approx(24.0, 0.01)  # 4 x 12 x 0.5 MW (D-IDF-014)
 	_rt.send({"type": "set_alert", "value": "yellow"})
 	H.run(_rt, 10)
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(1200.0, 0.01)  # all 5 generators
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(36.0, 0.01)
+	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(1392.0, 0.01)  # all 5 generators + 4 backup units at 20% hot standby (D5, D-SIF-027)
+	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(43.2, 0.01)  # + 6 backup units at 20% (D5, D-IDF-022)
 
 
 func test_one_lost_generator_is_covered_by_a_backup_at_55_percent() -> void:
@@ -47,7 +47,7 @@ func test_one_lost_generator_is_covered_by_a_backup_at_55_percent() -> void:
 	var s: Dictionary = _rt.snapshot()
 	assert_int(s["ship"]["sif_idf"]["ladder"]).is_equal(0)
 	assert_int(s["ship"]["sif_idf"]["sif_lost"]).is_equal(1)
-	assert_float(s["components"]["sif_grid"]["demand"]).is_equal_approx((4.0 + 0.55) * 240.0, 0.01)
+	assert_float(s["components"]["sif_grid"]["demand"]).is_equal_approx((4.0 + 0.55) * 240.0 + 3.0 * 48.0, 0.01)  # + 3 backup units left at 20% hot standby (D5)
 	assert_str(s["ship"]["alert"]).is_equal("yellow")
 
 

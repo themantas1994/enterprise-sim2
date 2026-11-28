@@ -203,7 +203,7 @@ func _bussard() -> void:
 				bussard_on = false
 				rt.event("bussard_off", {"reason": "holding tank full"})
 	var xfer := minf(bussard_tank, float(rt.tune("bussard", "transfer_per_tick")))
-	var room := float(rt.tune("fuel", "deuterium_main_m3")) - levels[MAIN]
+	var room: float = float(rt.tune("fuel", "deuterium_main_m3")) - levels[MAIN]
 	xfer = minf(xfer, maxf(0.0, room))
 	bussard_tank -= xfer
 	levels[MAIN] += xfer

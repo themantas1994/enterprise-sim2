@@ -121,6 +121,7 @@ func test_shield_power_cuts_warp_coupling() -> void:
 	H.run(_rt, 3)
 	_rt.send({"type": "core_set_mode", "value": "warp"})
 	_rt.send({"type": "set_warp", "value": 6.0})
+	_rt.send({"type": "shield_compensation_set", "value": false})  # D3: with software compensation on the loss does not apply
 	H.run(_rt, 150)
 	var nac_cruise: float = H.comp(_rt, "warp_nacelle_port")["demand"]
 	_rt.send({"type": "set_alert", "value": "red"})

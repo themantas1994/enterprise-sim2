@@ -138,7 +138,7 @@ func _life_support() -> void:
 			rt.event("env_switch", {"system": other, "reason": "duty cycle or failure (D-ENVS-003)"})
 		elif cycle_left <= 0:
 			cycle_left = 0
-	var base := rt.pf(LS) * limit if _sys_ok(active_system) else 0.0
+	var base: float = rt.pf(LS) * limit if _sys_ok(active_system) else 0.0
 	if reserve_on and reserve_left > 0 and rt.alive("env_reserve"):
 		reserve_left -= 1
 		base = maxf(base, float(rt.tune("environment", "reserve_capacity")))

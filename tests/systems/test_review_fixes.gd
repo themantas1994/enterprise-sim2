@@ -154,8 +154,8 @@ func test_reduced_power_runs_one_sif_and_one_idf_generator_and_alerts_run_all() 
 	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(6.0, 0.01)  # D-IDF-019
 	_rt.send({"type": "set_mode", "value": "yellow_alert"})
 	H.run(_rt, 20)
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(5.0 * 240.0, 0.01)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(6.0 * 6.0, 0.01)
+	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(5.0 * 240.0 + 4.0 * 48.0, 0.01)  # + backup units at 20% hot standby (D5)
+	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(6.0 * 6.0 + 6.0 * 1.2, 0.01)  # + backup units at 20% (D5)
 
 
 func test_reduced_power_keeps_one_field_generator_when_a_generator_is_lost() -> void:
@@ -220,4 +220,4 @@ func test_items_carry_their_own_count_not_the_ledger_total() -> void:
 			assert_int(int(d["count"]["value"])).is_equal(1)
 			n += 1
 	assert_int(n).is_equal(13)  # 6 matter + 3 antimatter injectors and 4 teams
-	assert_dict(_rt.raw["notes"]["documented_simplifications"]).has_size(8)
+	assert_dict(_rt.raw["notes"]["documented_simplifications"]).has_size(18)

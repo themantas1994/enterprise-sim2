@@ -27,7 +27,7 @@ var _held_alloc: float = 1.0
 
 func core_ok(key: String) -> bool:
 	var id: String = CORES[key]
-	return not offline[key] and rt.alive(id) and rt.pf(id) >= float(rt.tune("computer", "ok_pf"))
+	return not offline[key] and rt.alive(id) and (rt.sim.tick < 2 or rt.pf(id) >= float(rt.tune("computer", "ok_pf")))  # no delivered power is known before tick 2
 
 
 func primary_ok() -> int:
@@ -108,7 +108,9 @@ func _end_diag(finished: bool) -> void:
 
 func update(_snap: Dictionary) -> void:
 	var p := primary_ok()
-	if p < _prev_primary_ok and p >= 0:
+	if rt.sim.tick < 2:
+		_prev_primary_ok = p
+	if p < _prev_primary_ok:
 		failover_left = int(rt.tune("computer", "failover_ticks"))
 		rt.event("computer_failover", {"primary_ok": p})
 	_prev_primary_ok = p

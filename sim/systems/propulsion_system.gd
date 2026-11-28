@@ -9,8 +9,8 @@ extends ShipSystem
 ## power, when the core leaves warp mode or goes down, or when the SIF ladder demands it.
 ## Navigational deflector demand comes from DeflectorSystem.nav_mw (27 MW at impulse, D-NAVD-006; 80% of each running
 ## generator at warp, D-NAVD-008, 2 generators above warp 8 and 3 above 9.2, D-NAVD-011).
-## D4: while the core carries the load at warp (core online in warp mode, warp above 0) the main impulse engine sits at
-## hot standby (D-MODE-016); it takes over again on core loss or ejection (D-SAFE-002, event impulse_takeover).
+## D4: while the core carries the load at warp (core online in warp mode, warp above 0, and its setpoint times the capacity
+## factors covers every consumer demand) the main impulse engine sits at hot standby (D-MODE-016); it takes over again on core loss or ejection (D-SAFE-002, event impulse_takeover).
 ## Impulse: fraction 0..1 of normal impulse, which is limited to 0.25 c (D-IMP-006). The SIF and IDF fields limit its
 ## ACCELERATION (slew rate), see SifIdfSystem.accel_ratio; only the failure ladder sets a speed limit.
 ## Commands: set_warp {value}, set_impulse {value}.
@@ -94,7 +94,7 @@ func update(_snap: Dictionary) -> void:
 			force_downwarp("warp nacelle lost")
 		elif rt.fuel.warp_fuel_factor() <= 0.0:
 			force_downwarp("warp fuel exhausted")
-		elif nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):
+		elif rt.sim.tick >= 3 and nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):  # no delivered power is known in the first ticks
 			force_downwarp("nacelles below half power")
 	if warp > sustained:
 		high_warp_left -= 1.0
@@ -110,7 +110,6 @@ func update(_snap: Dictionary) -> void:
 	impulse = move_toward(impulse, impulse_target, float(rt.tune("propulsion", "impulse_slew")) * rt.sif_idf.accel_ratio())
 	# demands
 	var wd := maxf(warp, warp_target)
-	_impulse_standby()
 	var raw_loss: float = float(rt.tune("shields", "warp_coupling_loss")) * rt.shields.output_level
 	var coupling: float = 1.0 if rt.shields.compensation_ok() else 1.0 - raw_loss
 	coupling_loss_pct = 0.0 if rt.shields.compensation_ok() else 100.0 * raw_loss
@@ -125,10 +124,18 @@ func update(_snap: Dictionary) -> void:
 	var nav_mw: float = rt.deflector.nav_mw(wd)
 	rt.set_demand("nav_deflector", nav_mw)
 	rt.set_demand("impulse_drive", float(rt.tune("propulsion", "impulse_idle_mw")) + impulse * float(rt.tune("propulsion", "impulse_max_mw")))
+	_impulse_standby()  # last: it needs the demands of this tick
 
 
 func _impulse_standby() -> void:
-	var carry: bool = warp > 0.0 and rt.warp.can_warp()
+	# the core carries the load when its delivered capacity (setpoint x capacity factors) covers every demand (D4)
+	var want := 0.0
+	for id: String in rt.components():
+		var c: Dictionary = rt.components()[id]
+		if c["kind"] == "consumer":
+			want += rt.demand_now(id) * float(c["allocation"])
+	var margin := 1.0 if impulse_main_state == "hot_standby" else 1.05  # enter standby only with some headroom
+	var carry: bool = warp > 0.0 and rt.warp.can_warp() and float(rt.setpoints["warp_core"]) * rt.warp.cap_frac >= want * margin
 	var prev := impulse_main_state
 	impulse_main_state = "hot_standby" if carry else "active"
 	rt.set_scale("impulse_main", "standby", 0.0 if carry else 1.0)

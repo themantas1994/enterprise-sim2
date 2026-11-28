@@ -152,3 +152,7 @@ func section() -> Dictionary:
 			"plasma_flow": flow[side], "coil_heat": minf(1.0, heat[side]), "wear": wear[side],
 		}
 	return out
+
+
+func sections() -> Dictionary:
+	return {"nacelles": section()}

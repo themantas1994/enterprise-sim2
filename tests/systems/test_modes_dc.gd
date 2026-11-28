@@ -118,6 +118,7 @@ func test_a_team_can_be_recalled_and_a_cut_conduit_is_repairable() -> void:
 func test_a_reactor_in_breach_cannot_be_repaired() -> void:
 	_rt = H.make()
 	H.run(_rt, 3)
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered the core is not ejected
 	_rt.send_debug({"type": "damage", "target": "warp_core", "amount": 70})
 	var n := H.run_until(_rt, func() -> bool: return H.comp(_rt, "warp_core")["state"] == "breach", 1400)
 	assert_int(n).is_less(1400)

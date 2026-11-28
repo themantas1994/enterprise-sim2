@@ -182,3 +182,7 @@ func section() -> Dictionary:
 		"warp_decay_s": float(decay_left) * Sim.DT,
 		"sides": {"saucer": _side(SAUCER_PRODUCERS, SAUCER_ESSENTIAL), "battle": _side(BATTLE_PRODUCERS, BATTLE_ESSENTIAL)},
 	}
+
+
+func sections() -> Dictionary:
+	return {"separation": section()}

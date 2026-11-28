@@ -1,6 +1,6 @@
 # ADR 0003: Phase 6 sim interface (ids, snapshot keys, commands, panels, scenarios)
 
-Status: proposed for Phase 6, 2026-11-28. Builds on ADR 0001 and 0002. If this file and `sim/core/sim.gd` or the header of
+Status: implemented for Phase 6, 2026-11-28 (interface note 2026-11-28, amended with the implementation). Builds on ADR 0001 and 0002. If this file and `sim/core/sim.gd` or the header of
 `sim/systems/ship_runtime.gd` disagree on a mechanic, the code wins; report the conflict in two lines. UI reads only the keys
 below and writes only through `SimHost.send(cmd)`. "existing" = already in the snapshot or commands today. Values are `estimate`
 (reason in the ship file) unless a ledger id is cited. Decisions D1 to D5 are Paulo's (progress.md, Phase 6).
@@ -16,7 +16,7 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | RCS | `rcs_quad_p1`..`p4`, `rcs_quad_e1`, `rcs_quad_e2` (consumer) | D-RCS-001..003, D-RCS-007, D-RCS-009 |
 | deflector, sensors | `nav_deflector` (existing consumer); `navdef_gen_1`..`_3` (junction); `navdef_saucer_1`..`_4`; `sensor_subspace`, `sensor_gravimetric`, `sensor_longrange` | D-NAVD-001..004, D-NAVD-010, D-NAVD-011, D-NAVD-014, D-NAVD-015 |
 | tractor | `tractor_fore`, `tractor_aft`, `tractor_dorsal` (consumer) | D-TRAC-001..004, D-TRAC-008, D-TRAC-009 |
-| separation | `latch_01`..`latch_18` (junction, 9 pairs), `sep_umbilicals`; conduits `eps_interface_a`, `eps_interface_b`, `sif_interface` (cut at separation, graph splits in two) | D-SEP-001, D-SEP-006, D-SEP-010, D-SEP-014 |
+| separation | `latch_01`..`latch_18` (junction, 9 pairs), `sep_umbilicals`; the saucer EPS link `eps_sub_saucer` (existing) is cut at separation, so the graph splits in two (the interface conduits of the first draft were dropped: parallel links would defeat the cut) | D-SEP-001, D-SEP-006, D-SEP-010, D-SEP-014 |
 | computer | `computer_core_p1`, `_p2`, `_e1` (existing); `computer_bridge_main`, `computer_bridge_battle` (junction) | D-COMP-001..003, D-COMP-006, D-COMP-007, D-COMP-011, D-COMP-014 |
 | weapons | `phaser_array` (existing); `phaser_arr_01`..`_12` (junction); `torpedo_launcher_fwd` (Deck 25), `_aft` (Deck 35), `_saucer` (consumer) | D-PHAS-001..003, D-PHAS-013, D-TORP-002, D-TORP-003, D-TORP-010, D-TORP-013 |
 | environment | `life_support` (existing); `env_primary_a`, `env_primary_b`, `env_reserve`, `gravity_saucer_1`, `_2`, `gravity_battle_1`, `_2` (junction); `shelters`, `contingency_modules` (junction) | D-ENVS-001, D-ENVS-004, D-ENVS-007, D-ENVS-009, D-ENVS-010, D-ENVS-012 |
@@ -28,7 +28,7 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | path | type, unit, range | notes |
 |---|---|---|
 | `modes.mode` | String | existing; now also `external_support`, `separated_flight` |
-| `modes.load_pct_cruise` | float % 0..200 | new, load against the Cruise reference (D-MODE-014); `modes.reduced_advised` bool true below 26 % |
+| `modes.load_pct_cruise` | float % 0..200 | new, delivered power over the Cruise reference of 1,830 MW (D-MODE-014); `modes.docked` bool new; `modes.reduced_advised` bool true below 26 % |
 | `modes.restricted` | Array[String] | new, Reduced Power restricted systems (D-MODE-025..027); `modes.env_limit` 0.5..1 |
 | `propulsion.warp, impulse, nav_deflector_mw, nacelle_power` | float | existing |
 | `propulsion.impulse_main_state` | `active`/`hot_standby`/`off` | new, D4: `hot_standby` while the core carries warp, `active` again on core loss or ejection (event `impulse_takeover`) |
@@ -38,12 +38,12 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | `nacelles.port`, `.stbd` | `{attached bool, coils_ok int 0..18, inj_hz float 0..50, inj_open_ns float 0..53, plasma_flow 0..1, coil_heat 0..1, wear 0..1}` | new; Hz and ns follow the warp band (30-40/25-30 at warp 1-4, 40-50/30-40 at 5-7, 50/up to 53 at 8+; D-NAC-002..008), inside the band by factor (estimate, D-NAC-017) |
 | `nacelles.shape` | `intact`/`altered`/`torn` | new; `torn` = D2 loss; `nacelles.retune` `none`/`retuning`/`done` |
 | `deflector` | `{gens_on int 0..3, output_pct 0..100, mw float, steer_deg -7.2..7.2, saucer_units_on int 0..4, sensor_mode narrow/wide, blind bool}` | new; `output_pct` = draw over the rating of running generators (D-NAVD-006, -008, -011) |
-| `deflector.sensors.<id>` | `{usable bool, quality 0..1}` for `subspace`, `gravimetric`, `longrange` | new; unusable above 55 % (wide) or 70 % (narrow, estimate) (D-NAVD-010, D-NAVD-015) |
+| `deflector.sensors.<id>` | `{usable bool, quality 0..1}` for `subspace`, `gravimetric`, `longrange` | new; `subspace` and `gravimetric` unusable above 55 % (wide) or 70 % (narrow, estimate); `longrange` above 90 % (estimate) (D-NAVD-010, D-NAVD-015) |
 | `tractor` | `{emitters:{fore,aft,dorsal:{on bool, mw float}}, held bool, range_km float, mass_t float, capacity_t float, draw_mw float}` | new; capacity falls with range from 7.5e6 t under 1 km to about 1 t at 20,000 km (D-TRAC-007, interpolation D-TRAC-009) |
 | `rcs` | `{quads_on int 0..6, thrust_n float, fuel_m3 float, active bool}` | new; sublight only (D-RCS-008) |
-| `separation` | `{state docked/preparing/separated/rejoining, latches int 0..18, failed_pairs int 0..9, umbilicals_safe bool, battle_crewed bool, warp_decay_s float 0..120, sides:{saucer,battle:{supply_mw, load_mw, ratio 0..1}}}` | new; D-SEP-001, -004, -008, -011, -012 |
+| `separation` | `{state docked/preparing/separated/rejoining, latches int 0..18, failed_pairs int 0..9, umbilicals_safe bool, battle_crewed bool, warp_decay_s float 0..120, sides:{saucer,battle:{supply_mw, load_mw, ratio 0..1}}}` | new; D-SEP-001, -004, -008, -011, -012; `ratio` counts the essential loads only (saucer: life support, computer cores p1 and p2, IDF; battle: SIF, core e1, core aux, containment) |
 | `computer` | `{cores:{p1,p2,e1:{state ok/failed/offline, load_pct 0..100, serving primary/battle/backup}}, failover_s float, secondary_shed bool, bridge_main_ok bool, bridge_battle_ok bool}` | new; D-COMP-006, -007, -011, -014 |
-| `computer.diag` | `{running:{level 1..5, target String, left_s}, last:{level, target, found Array[id], at_tick}, queue_ids Array[id]}` | new; `{}` when idle; D-DIAG-001..009 |
+| `computer.diag` | `{running:{level 1..5, target String, left_s}, last:{level, target, found Array[id], at_tick, finished bool}, queue_ids Array[id]}` | new; `{}` when idle; D-DIAG-001..009 |
 | `weapons.phasers` | `{standby cold/partial/full, arrays_on int 0..12, mw float, charge 0..1}` | new; D-PHAS-009, D-MODE-017, D-MODE-019, D-MODE-020 |
 | `weapons.torpedoes.<fwd,aft,saucer>` | `{usable bool, loaded int 0..10, primed bool, armed bool, reload_s float}`; `weapons.torpedoes.stock int 0..275` | new; D-TORP-002..005, -008, -010, -013 |
 | `weapons.autodestruct` | `{state idle/started/confirmed/counting/aborted/done, kind primary/secondary, left_s}` | new; D-DEST-001..003, D-DEST-005, D-DEST-007 |
@@ -51,7 +51,7 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | `environment.fire.<zone>` | `{level 0..1, contained bool, isolated bool, vented bool}` for `saucer`, `engineering`, `nacelles` | new; D-FIRE-001..003, D-FIRE-005 |
 | `sif_idf.sif_standby_mw`, `.idf_standby_mw` | float MW | new, D5: 20 % of rated per backup generator at hot standby in Yellow and Red (D-SIF-027, D-IDF-022 estimate rows) |
 | `log` | Array of `{tick, kind, id, text}` (last 200) | new; orders and events for `engineering_log`; the per-tick `events` stay |
-| `scenario` | existing `{id, title, status, reason, tick, time_left}` plus `facts` Dictionary (section 5) and `objectives` Array of `{id, text, done bool}` | `{}` when none |
+| `scenario` | existing `{id, title, status, reason, tick, time_left}` plus `facts` Dictionary (section 5) and `objectives` Array of `{id, text, done bool}` | `{}` when none; `time_left` is in ticks (10 per second) |
 | `destroyed`, `destroyed_reason` | existing | new reasons: `nacelle_loss_at_warp`, `core_breach`, `autodestruct`, `saucer_breakup` |
 
 ## 3. Commands (`{type=..., ...}`; accepted results `{accepted=true}`; value errors arrive as a `rejected` event next tick, as today)
@@ -62,7 +62,7 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | `nacelle_injector_set {target, value bool}` | closes or opens a nacelle's injectors (maintenance, D-NAC-016) | warp above 0 |
 | `pods_eject {}` | sequential ejection of the pod assembly (D-SAFE-010) | `eject_ready` false (D1: nothing fires), pods already ejected |
 | `reactor_eject {target: warp_core}` (existing) | manual core ejection; D1 adds the automatic one when `forcefield` fails and `eject_ready` | existing rules |
-| `bussard_set {value bool}` | collectors on or off (D-BUSS-004, -005) | no running deflector generator, a collector unpowered, `bussard_tank` full |
+| `bussard_set {value bool}` | collectors on or off (D-BUSS-004, -005); they switch off by themselves when the tank is full or the deflector stops | no running deflector generator, a collector lost, `bussard_tank` full |
 | `deflector_set {gens: 0..3}` | number of running generators (D-NAVD-011 sets the minimum: 2 above warp 8, 3 above 9.2) | below the minimum at the current warp |
 | `sensor_mode_set {value narrow\|wide}` | picks the blind threshold (D-NAVD-010) | unknown value |
 | `rcs_set {value bool}` | RCS on or off (D-RCS-008) | warp above 0 |
@@ -71,7 +71,7 @@ below and writes only through `SimHost.send(cmd)`. "existing" = already in the s
 | `sep_crew_battle_bridge {value bool}` | assigns crew to the Battle Bridge (D-SEP-008) | separated already |
 | `sep_start {}` | runs the sequence (D-SEP-010); at warp the latches retract at once, the saucer decays its warp field for 120 s (D-SEP-011, -012); sets mode `separated_flight` | not crewed, `umbilicals_safe` false (D-SEP-009), already separated |
 | `sep_abort {}` | cancels while `preparing`; not at warp (D-SEP-011) | not preparing, warp above 0 |
-| `sep_rejoin {manual bool}` | re-docks at sublight, latches seat 9 pairs (D-SEP-004, -005) | warp above 0 or `warp_decay_s` above 0, speed above docking limit |
+| `sep_rejoin {manual bool}` | re-docks at sublight, latches seat 9 pairs; automatic seating fails a pair with a small chance, manual seats every working pair, slower (D-SEP-004, -005) | not separated, warp above 0 or `warp_decay_s` above 0, speed above docking limit |
 | `computer_core_set {target: p1\|p2\|e1, value bool}` | core offline or online; failover delay `failover_s` (D-COMP-006, -014) | unknown target |
 | `diag_run {level: 1..5, target}` | runs a check (D-DIAG-001..005); levels 1 and 2 take the target out of service while running; found faults enter the repair queue; faster levels find fewer (D-DIAG-008, -009) | busy, target unknown |
 | `diag_cancel {}` | stops the run | none running |
@@ -103,28 +103,22 @@ All thresholds and timers are `estimate` under `systems.<id>` in the ship file; 
 
 | id | facts | win | lose | win sequence / lose sequence |
 |---|---|---|---|---|
-| `pod_containment_loss` | `containment`, `pods_ejected`, `eject_ready`, `antimatter_m3` | pods ejected with the ship intact, or `containment` back above the ok level for 20 s | countdown ends with `eject_ready` false (nothing fires, D1): `core_breach` | win: `pods_eject`. lose: `cut_conduit ld_warp_core_aux`, wait |
-| `sif_idf_cascade` | `sif_lost`, `idf_lost`, `ladder`, `backup_units_left`, `accel_ratio` | ladder stays below 3 and fields at or above `min_field` until time ends | `ladder` 3 (all 5 SIF lost) or `destroyed` | win: `set_warp 0`, `set_alert yellow`, `assign_team dc_team_1 sif_gen_p1`, `diag_run 4 sif_grid`. lose: no command |
+| `pod_containment_loss` | `containment`, `pods_ejected`, `eject_ready`, `antimatter_m3` | pods ejected with the ship intact (by hand, or by the automatic ejection of D1 when the ejection system is powered), or `containment` back above 0.8 for 10 s | the containment reaches zero with `eject_ready` false (nothing fires, D1): `antimatter_breach`; or the time runs out | win: `pods_eject`, or `restore_conduit ld_antimatter_containment`. lose: `cut_conduit ld_warp_core_aux`, wait (the scenario starts with `ld_antimatter_containment` cut) |
+| `sif_idf_cascade` | `sif_lost`, `idf_lost`, `ladder`, `backup_units_left`, `accel_ratio` | the time ends (1,700 ticks) with `ladder` below 3 and the ship intact | `ladder` 3 (all 5 SIF generators lost) or `destroyed` | win: `assign_team` to each failed `sif_gen_*` as it fails (repair takes about 370 ticks), or `diag_run {level 1, target sif_grid}` at the start (finds the faults still to come). lose: no command (latent faults break the 5 generators at ticks 200, 500, 800, 1100, 1400) |
 | `saucer_separation_warp` | `nacelle_heat`, `shape`, `warp_decay_s`, `saucer_ratio`, `battle_crewed` | saucer reaches sublight (`warp_decay_s` 0) with `sides.saucer.ratio` at or above 0.8 and SIF, IDF, shields at high output; `nacelle_eject` then allowed | `nacelle_eject` or nacelle failure while docked at warp (D2), or saucer `ratio` under 0.5 during decay (`saucer_breakup`) | win: `sep_crew_battle_bridge true`, `shield_set_level 1.0`, `sep_start`, wait 1200 ticks, `nacelle_eject port`. lose: `nacelle_eject port` while docked |
-| `cold_start_aux` | `step`, `chamber_k`, `aux_ok`, `loads_mw` | `warp.stage` online and warp at least 1 before time ends, powered only from `aux_fusion_*` at start | timeout, or `warp_core_aux` below `eject_ready` level so the start stalls (`stalled`) | win: `reactor_start aux_fusion_1`, `set_allocation` of non-essentials to 0, `reactor_start warp_core`, `core_inject`, `core_pressurize`, `reactor_online warp_core`, `core_set_mode warp`, `set_warp 1`. lose: skip loads shedding, wait |
-| `bussard_refuel` | `deuterium_main_m3`, `bussard_tank_m3`, `deflector_ok`, `bussard_on` | main tank at or above the target fraction before time ends | tank empty (`impulse` and core starve) or time ends | win: `deflector_set 3`, `bussard_set true`, `set_warp 4`. lose: `bussard_set true` with `deflector_set 0` (rejected), wait |
+| `cold_start_aux` | `step`, `chamber_k`, `aux_ok`, `loads_mw` | `warp.stage` online and warp at least 1 before time ends; the ship starts dark with the core and impulse reactors cold, only `aux_fusion_*` running on 3 m3 of auxiliary deuterium | the auxiliary deuterium is gone before the core is online, or the time runs out | win: `reactor_start warp_core`, `core_inject`, `core_pressurize` (each when the stage is ready), `reactor_online warp_core`, `core_set_mode warp`, `set_warp 1`. lose: no command, or `cut_conduit ld_warp_core_aux` after `reactor_start`. The aux fusion generators are plain producers (no reactor state): they run from the start and are not started with `reactor_start` |
+| `bussard_refuel` | `deuterium_main_m3`, `bussard_tank_m3`, `deflector_ok`, `bussard_on` | main tank at or above 300 m3 before time ends (starts at 120 m3, burn scaled up by the scenario) | tank empty (`impulse` and core starve) or time ends | win: `set_warp 4`, `bussard_set true` (the deflector runs by default). lose: `deflector_set 0` (`bussard_set true` is then rejected), wait |
 | `reduced_power_survival` | `load_pct_cruise`, `supply_ratio`, `env_pct`, `core_on` | `mode` `reduced_power`, `supply_ratio` at or above 1, `env_pct` at or above 50 until time ends | `supply_ratio` under 0.5 for 30 s, or `env_pct` under 25 | win: `set_mode reduced_power`, `phaser_standby_set cold`, `env_limit_set 0.5`. lose: stay in `cruise` with all loads |
 
-## 6. Test list for part B (written first; headless GdUnit4, `tests/systems`, `tests/scenarios`, `tests/ui`)
+## 6. Tests (all written and passing; headless GdUnit4)
 
-- nacelles: 18 coils per nacelle (D-NAC-001); Hz and ns bands at warp 1, 5, 8 (D-NAC-002..008); `nacelle_eject` at warp docked is a loss (D2); after separation it succeeds; wrong target rejected.
-- fuel and pods: `pods_eject` rejected without `eject_ready`; auto ejection (D1) only when powered; generator rate at most 0.08 m3/h (D-FUEL-013); burn matches endurance (D-FUEL-021); Bussard rejected without deflector, fills `bussard_tank`, needs power.
-- cold start: three steps in order (D-WARP-032); stall on aux overload; manual `reactor_eject` unchanged; D1 auto-eject at forcefield failure.
-- RCS and tractor: RCS rejected at warp; tractor mass-and-range limit, needs `sif_grid`, release.
-- deflector: output grows with warp, 2 then 3 generators (D-NAVD-011), sensors blind above 55 percent, narrow mode keeps them.
-- separation: needs crew; 18 latches in 9 pairs; graph splits (`sides`); at warp the saucer decays in 120 s; failed pair shares load; rejoin.
-- computer: failover p1 to p2 loses secondary functions, e1 serves the battle section; D3 compensation fails during failover or with all cores out; diag levels order duration and find chance, L1/L2 take target offline; same seed same finds.
-- weapons: torpedo load, prime, fire, stock; saucer launcher closed while docked; phaser power by standby; auto-destruct sequence and abort; `destroyed_reason`.
-- environment and fire: reserve times (D-ENVS-004, -008), system cycle switch, shelter order; contain, isolate, vent only after evacuation (D-FIRE-003).
-- modes: all six; D4 impulse standby and takeover; D5 backup draw 20 percent in Yellow and Red; Reduced Power rejects fractional warp and phasers.
-- scenarios: each wins and loses by the sequences above, and replays identically for one seed.
-- ship file: every new id in a panel, `scripts/check_ship_sources.py` clean, `scripts/check_sim_purity.sh` clean.
+`tests/systems`: `test_nacelles` (coils, bands, loss at warp D2, eject, injectors, overheating), `test_fuel_pods_bussard` (pods eject, auto ejection D1, generator, Bussard), `test_modes_phase6` (cold start steps, D1, D3, D4, D5, external support, reduced power, separated flight), `test_deflector_tractor_rcs`, `test_separation`, `test_computer_diag`, `test_weapons` (phasers, torpedoes, auto-destruct), `test_environment_fire` (also the log), `test_phase6_ship_file` (ids, panels, tunings, simplifications).
+`tests/scenarios`: one file per new scenario, each with its win, its lose and the same-seed replay.
 
-## 7. Open items for Orson
+## 7. Implementation notes
 
-- Code changes the interface implies: `MODES` gains two entries; `WarpCoreSystem` and `ModeSystem` headers say ejection is manual only (D1 changes this); `SifIdfSystem` keeps full alert draw (D5 changes this); pod auto-ejection currently has no `eject_ready` check.
+- Hooks that are not player commands (send_debug only): `fire_ignite {zone, level}`, `latent_fault {target, amount, at}`, `nacelle_fault {target, rate}`, plus the existing `damage`, `repair`, `add_heat`.
+- The aux fusion generators are plain producers without a reactor state: `reactor_start aux_fusion_1` is rejected, they run from the `output` setpoint (`set_output`). Scenarios that need them set it in `prepare`.
+- Containment power is cut with `cut_conduit ld_antimatter_containment` (a consumer with allocation 0 counts as satisfied).
+- D4 rule: the main impulse engine goes to `hot_standby` while warp is above 0, the core is online in warp mode and its setpoint times the capacity factors covers every consumer demand (5 percent headroom to enter); at the default Warp 6 preset the core does not (measured cap factor 0.88), so it stays `active` until the core setpoint is raised (for example `set_output warp_core 5000`).
+- D1 trigger: core in `containment_failing`, field at or below 20 percent, annular forcefield not holding, ejection system powered.

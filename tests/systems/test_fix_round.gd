@@ -29,6 +29,7 @@ func test_raw_repair_damage_and_add_heat_are_not_player_commands() -> void:
 func test_spamming_repair_does_not_save_the_core_breach_scenario() -> void:
 	_rt = H.make(11)
 	_rt.start_scenario("core_breach")
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	for t in 1600:
 		_rt.send({"type": "repair", "target": "warp_core"})
 		_rt.step()
@@ -42,6 +43,7 @@ func test_spamming_repair_does_not_save_the_core_breach_scenario() -> void:
 func test_second_scenario_starts_on_a_fresh_ship() -> void:
 	_rt = H.make(11)
 	_rt.start_scenario("core_breach")
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	H.run_until(_rt, func() -> bool: return _rt.snapshot()["ship"]["scenario"]["status"] != "running", 1600)
 	assert_str(_rt.snapshot()["ship"]["scenario"]["status"]).is_equal("lost")
 	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_true()
