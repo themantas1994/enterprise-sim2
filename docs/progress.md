@@ -303,3 +303,83 @@ screenshot exists for either ship, so nothing about them is verified.
 ### Plan check
 
 Orson sonnet/high confirmed at session start. The two Iris workers ran at sonnet/medium, matching the agent plan table. Mismatches: (1) the workers ran as `general-purpose` as planned for Iris; no `implementer` or `reviewer` types were used; (2) Kit, Lyra, Mae, Greta and Nell were planned for Tracks A and E and not spawned (stop rule); (3) the Android emulator and all build steps are not applicable.
+
+## Phase 5: scope change to 1701-D only and manual audit (2026-11-28)
+
+Goal (PLAN.md section 8, milestone 5): drop the NCC-1701-A and NCC-1701-E tracks and check every `D-*` ledger row
+against the TNG Technical Manual (Sternbach and Okuda, 1991), the single source of truth. The manual wins over
+dialogue and earlier ledger rows. Corrected values go into `ships/1701d.json` and `sim/systems/`.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was
+at the Phase 1 commit (33 commits behind, no unique work) and was fast-forwarded to `main` (9748b64) before any work.
+
+### Acceptance criteria
+
+1. No 1701-A or 1701-E file or reference is left. This progress file (old entries are history) and docs/PLAN.md
+   (states the dropped scope) are excluded; the command must print no file name:
+   `grep -rliE "1701-?a\b|1701-?e\b|themes/(tmp|fc)|tmp_kit|\| A-[A-Z]+-[0-9]{3}|Sovereign|Constitution|Haynes|Mr\. Scott" . --exclude-dir=.git --exclude=progress.md --exclude=PLAN.md`
+2. Every `D-*` row in docs/sources.md cites the manual section and book page, or says "not in the manual" with
+   the reason. Numbers taken from the manual were checked on the page image. No `A-*` row and no A/E source rule
+   is left; the rules section follows PLAN.md section 1 (manual first).
+3. Rows that were `estimate` or `unverified` and that the manual covers (D-EPS-001..003, D-CORE-004, D-IMP-004,
+   D-IMP-009, D-IMP-010, D-COOL-003, D-DMG-001) hold the manual value, or state "not in the manual".
+4. Every changed value is carried into `ships/1701d.json` and `sim/systems/` (tests first where behaviour
+   changes); every ship value cites a ledger id that exists.
+5. All of these exit 0, each run with `set -o pipefail`, its own log and its real exit status:
+   - `scripts/install_godot.sh` and `scripts/install_gdunit4.sh`
+   - `scripts/check_sim_purity.sh`
+   - `python3 -I scripts/check_ship_sources.py`
+   - `scripts/selftest_checks.sh`
+   - `scripts/run_tests.sh` (0 errors, 0 failures, 0 orphans)
+   - `scripts/export.sh` for linux, windows and android (debug)
+6. Reviews: Greta (G1, `git diff main...HEAD`) and Nell (S1, ships/1701d.json and sim/systems against the updated
+   ledger, manual pages spot-checked); confirmed findings fixed and step 5 re-run.
+7. PR against `main` opened and CI green. README status line has no A/E mention.
+
+### Spawn log
+
+One line per spawned worker: agent, task, model, effort, result.
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Kit (K-clean) | remove every 1701-A/E file and reference (ui/themes/tmp and fc, test_tmp_kit, docs/screens/1701a, ADR 0003, two source-search reports); run the suite | sonnet | medium | all deleted, nothing from the 1701-D kit needed keeping; 174 test cases (189 minus the 15 in the removed kit test), 0 errors, 0 failures, 0 orphans; ran as `general-purpose` (no `implementer` type) |
+| Iris (R1a) | manual check of chapters 1-4: D-DESIGN, D-SIF, D-IDF, D-ENG, D-DIAG, D-COMP (58 rows) | sonnet | medium | 58 match, 0 corrected; several ledger page numbers wrong (fixed); 51 new rows (D-SEP, D-COMP, D-SIF, D-IDF, D-DESIGN, D-ENG, D-DIAG); every number read on a page image |
+| Iris (R1b) | manual check of chapter 5: D-WARP, D-NAC, D-FUEL, D-SAFE plus D-CORE-001/002/004/005, D-COOL-003, D-DMG-001 (55 rows) | sonnet | medium | 49 match, 6 not in the manual (core output, breach time and threshold, coolant, damage-control teams); 39 new rows (D-WARP, D-NAC, D-BUSS, D-FUEL, D-SAFE) |
+| Iris (R1c) | manual check of chapters 6, 7, 11, 12, 15, 16: D-IMP, D-EPS, D-NAVD, D-TRAC, D-PHAS, D-TORP, D-SHLD, D-MODE (69 rows) | sonnet | medium | 61 match, 3 corrected (D-IMP-009, D-TORP-002, D-MODE-009), 2 new values for estimates (D-IMP-004 = 10^8 MW, D-EPS-001), 3 not in the manual (D-EPS-002, D-EPS-003, D-IMP-010); 93 new rows proposed, 92 added (D-EPS-007 repeated D-EPS-001 and was dropped) |
+| Kit (step 4) | carry the ledger changes into ships/1701d.json and sim tests (same worker resumed) | sonnet | medium | D-IMP-009 engine counts as data; emergency battery removed (not an EPS source, D-EPS-001), tests now raise the core setpoint for warp; 175 cases, 0 failures |
+| Greta (G1) | review of `git diff origin/main...HEAD` | sonnet | high | 10 findings (2 medium, 6 low, 2 nit); fixed: stale ADR 0002, ship-source check scope and strictness, stale ledger prose, stale test, log count; the missing UI path to raise the core setpoint was confirmed and fixed through Nell's finding 3 (cruise preset follows the ship). Her memory read returned "not found" although the file exists (path given in the brief); she reviewed without it |
+| Nell (S1) | realism review of ships/1701d.json and sim/systems against the ledger, 10 manual pages spot-checked | opus | high | 16 findings, 2 high confirmed (ratio curve contradicted p.62; inertial cap clamped speed instead of limiting acceleration), 1 high plausible (cruise preset reset to 0.3 at warp); no model failure, no re-run needed |
+| Kit (step 7) | fix the confirmed review findings, groups A to I (same worker resumed) | sonnet | medium | cruise preset follows the ship (core sized for Warp 6), 10:1 to 1:1 ratio curve, inertial cap scales the slew rate, Reduced Power 1 SIF + 1 IDF generator, no fractional warp in Reduced Power, one shield generator per section, saucer fuel 32 x 113 m3, ship-file ids and counts corrected, test cleanups; 189 cases, 0 failures. Hit a usage limit (HTTP 429) once and continued after the reset on the same model |
+
+### Notes
+
+- Agent types: `implementer` and `reviewer` are not available in this session, so Kit, Greta and Nell ran as `general-purpose` with the planned model and effort (same mismatch as earlier phases). Kit was resumed twice (steps 4 and 7), beyond the plan; it also re-sent its first report many times after finishing (no effect on the work).
+- Ledger: 38 `A-*` rows and 7 `ENG-*` rows that only served the dropped film-era kit (Exo 2 font ENG-FONT-006..008, CRT shader facts ENG-GODOT-019..022) were removed; git history keeps them. Every D-* row now carries its manual section and book page, or says "not in the manual". 182 rows were added from the audit (R1a 51, R1b 39, R1c 92 of 93 proposed).
+- Value changes from the manual (all page images checked): D-IMP-009 (4 main + 2 groups of 2 saucer impulse engines, 3 reaction chambers each; was 1 + 2), D-TORP-002 (3 launchers; was 2), D-MODE-009 (at least 90 percent; was above), D-IMP-004 (10^8 MW, was unreadable), D-EPS-001 (no emergency battery source), and wrong book pages on many rows.
+- Not in the manual (kept as `estimate` game tuning, never contradicting the manual): core output in MW (D-CORE-004), breach time and containment threshold (D-CORE-001, D-CORE-002, D-CORE-005), coolant type, capacity and loops outside the SIF (D-COOL-003), damage control teams and repair times (D-DMG-001), EPS trunk capacities and loss (D-EPS-002), shed order (D-EPS-003), auxiliary fusion generator count (D-IMP-010). D-IMP-004 as 10^5 "from Appendix A" cannot be confirmed: this copy has no Appendix A.
+- Balance change from removing the battery (D-EPS-001): warp needs the core sized for Warp 6. Fixed by making the Cruise preset follow the ship (0.65 x max at warp, 0.3 below), after Greta found no UI path to raise the setpoint and Nell found the reset to 0.3 at warp.
+- Recorded, not changed (design decisions for Paulo; entries in ships/1701d.json notes, `documented_simplifications`): automatic core ejection (manual 5.10), losing a nacelle at warp (5.3), the 32 percent shield coupling loss at Red Alert (11.8), main impulse online at warp and after ejection, fuel burn model, core rated 4000 vs Separated Flight at least 90 percent (D-MODE-009), backup reactor naming in mode_system, per-engine impulse outputs. Alert-mode SIF/IDF hot standby is not modelled (no ledger row gives a standby draw).
+- The engine counts of D-IMP-009 live in the ship file only; no sim code reads them yet (Phase 6 impulse work).
+
+### Verification (run 2026-11-28 by the main session on the final tree, 0e63596)
+
+Each step ran with `set -o pipefail`, its own log and its real exit status.
+
+| step | exit |
+|---|---|
+| scripts/install_godot.sh, scripts/install_gdunit4.sh (pinned) | 0 / 0 |
+| scripts/check_sim_purity.sh | 0 |
+| python3 -I scripts/check_ship_sources.py (now also checks cited ids against docs/sources.md) | 0 |
+| scripts/selftest_checks.sh | 0 |
+| scripts/run_tests.sh: 189 test cases, 0 errors, 0 failures, 0 orphans | 0 |
+| scripts/setup_android.sh (SDK and throwaway debug keystore, outside the repo) | 0 |
+| scripts/export.sh linux / windows / android (debug) | 0 / 0 / 0 |
+| cleanup grep of criterion 1 | prints no file (exit 1) |
+
+The cleanup grep was run after deleting `build/`: the exported engine binaries contain the word "Constitution" (third-party text inside the Godot runtime), which is not project content and is gitignored.
+
+Not verified: the GitHub Actions run on the PR (see the PR); the Android emulator smoke test (no /dev/kvm here); Windows and Android runtime behaviour (exports only); the sim changes of step 7 beyond the headless test suite (no panel was changed, so no new screenshots).
+
+### Plan check
+
+Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium (3), Kit sonnet/medium, Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit was resumed twice; (3) Lyra and Mae were not spawned (no UI work, no emulator in this environment); (4) no model call failed, so the re-run rule was not used.

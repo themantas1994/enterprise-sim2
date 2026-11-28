@@ -21,7 +21,7 @@ func _expected_ids() -> Array:
 	ids.append_array(["warp_constrictor_upper", "warp_constrictor_lower", "warp_dilithium_frame", "warp_nacelle_port", "warp_nacelle_stbd"])
 	for i in range(1, 31):
 		ids.append("antimatter_pod_%02d" % i)
-	ids.append_array(["impulse_main", "impulse_saucer_1", "impulse_saucer_2", "aux_fusion_1", "aux_fusion_2", "battery_emergency", "impulse_drive"])
+	ids.append_array(["impulse_main", "impulse_saucer_1", "impulse_saucer_2", "aux_fusion_1", "aux_fusion_2", "impulse_drive"])
 	ids.append_array(["eps_trunk_a", "eps_trunk_b", "eps_cross_link", "eps_sub_saucer", "eps_sub_engineering", "eps_sub_nacelle", "eps_sub_weapons"])
 	ids.append_array(["shield_grid", "shield_backup_primary", "shield_backup_secondary", "sif_grid", "sif_backup_primary", "sif_backup_secondary"])
 	ids.append_array(["idf_grid", "idf_backup_primary", "idf_backup_secondary"])
@@ -72,6 +72,23 @@ func test_counts_follow_the_ledger() -> void:
 	assert_int(n["dc_team_"]).is_equal(4)  # D-DMG-001
 
 
+func test_impulse_engine_counts_and_eps_sources_follow_the_manual() -> void:
+	_rt = H.make()
+	var comps: Dictionary = _rt.snapshot()["components"]
+	var by_id := {}
+	for p: Dictionary in _rt.raw["producers"]:
+		by_id[p["id"]] = p
+	assert_int(int(by_id["impulse_main"]["engines"]["value"])).is_equal(4)  # D-IMP-009
+	assert_int(int(by_id["impulse_saucer_1"]["engines"]["value"]) + int(by_id["impulse_saucer_2"]["engines"]["value"])).is_equal(4)  # D-IMP-009: 2 groups of 2
+	for id: String in ["impulse_main", "impulse_saucer_1", "impulse_saucer_2"]:
+		assert_int(int(by_id[id]["chambers_per_engine"]["value"])).is_equal(3)  # D-IMP-009
+	# D-EPS-001: no emergency battery feeds the EPS grid
+	assert_bool(comps.has("battery_emergency")).is_false()
+	assert_bool(comps.has("feed_battery")).is_false()
+	for s: Dictionary in _rt.raw.get("stores", []):
+		assert_bool(str(s["id"]).contains("battery")).is_false()
+
+
 func test_panel_map_ids_all_exist_and_follow_the_adr_order() -> void:
 	_rt = H.make()
 	var panels: Dictionary = _rt.data["panels"]
@@ -98,9 +115,12 @@ func test_every_value_has_a_source_and_estimates_have_a_reason() -> void:
 			assert_str(str(w["reason"])).override_failure_message("estimate without reason at " + w["path"]).is_not_empty()
 
 
-func test_unverified_impulse_row_is_not_used() -> void:
+func test_no_impulse_throttle_range_is_modelled() -> void:
+	# the reaction chamber throttle range (D-IMP-003, D-IMP-004) is not used: output is game-sized (D-IMP-009)
 	var text := FileAccess.get_file_as_string(H.SHIP)
-	assert_bool(text.contains("D-IMP-004")).is_false()
+	var re := RegEx.new()
+	re.compile("\"source\": \"[^\"]*D-IMP-00[34]")
+	assert_bool(re.search(text) != null).is_false()  # no value is sourced from the throttle range rows
 
 
 func test_ledger_ids_cited_in_the_ship_file_exist_in_the_ledger() -> void:

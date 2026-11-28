@@ -51,16 +51,14 @@ func test_cold_start_sequence_follows_the_manual() -> void:
 
 func test_start_up_stalls_without_power_and_resumes() -> void:
 	_rt = _cold()
-	_rt.send_debug({"type": "damage", "target": "impulse_main", "amount": 100})  # no ship power at all
-	_rt.send_debug({"type": "damage", "target": "battery_emergency", "amount": 100})
+	_rt.send({"type": "set_output", "target": "impulse_main", "value": 0})  # no ship power at all
 	H.run(_rt, 5)
 	assert_bool(H.accepted(_rt, {"type": "reactor_start", "target": "warp_core"})).is_true()
 	H.run(_rt, 30)
 	assert_str(_warp()["stage"]).is_equal("heating")
 	assert_str(_warp()["stalled"]).is_not_empty()
 	assert_float(_warp()["chamber_k"]).is_less(1000.0)
-	_rt.send_debug({"type": "repair", "target": "impulse_main"})
-	_rt.send_debug({"type": "repair", "target": "battery_emergency"})
+	_rt.send({"type": "set_output", "target": "impulse_main", "value": 1200})  # ship power returns
 	H.run(_rt, 30)
 	assert_str(_warp()["stalled"]).is_empty()
 	assert_float(_warp()["chamber_k"]).is_greater(10000.0)
@@ -88,7 +86,10 @@ func test_shutdown_aborts_start_up_and_hot_chamber_cools_in_ten_minutes() -> voi
 func test_ratio_moves_to_one_to_one_at_warp_8_and_stays() -> void:
 	_rt = H.make()
 	H.run(_rt, 5)
-	assert_float(_warp()["ratio_target"]).is_equal_approx(25.0, 0.001)
+	assert_float(_warp()["ratio_target"]).is_equal_approx(10.0, 0.001)  # power generation, D-WARP-030
+	assert_float(_warp()["ratio"]).is_equal_approx(10.0, 0.001)  # a core that runs at start is not at the 25:1 idle step
+	assert_float(_rt.warp.ratio_target(1.0)).is_equal_approx(10.0, 0.001)  # the Warp 1 base
+	assert_float(_rt.warp.ratio_target(4.5)).is_equal_approx(5.5, 0.001)  # linear from 10:1 at Warp 1 to 1:1 at Warp 8
 	_rt.send({"type": "core_set_mode", "value": "warp"})
 	_rt.send({"type": "set_output", "target": "warp_core", "value": 5000})
 	_rt.send({"type": "set_warp", "value": 8.0})
