@@ -7,8 +7,8 @@ extends ShipSystem
 ## of their rating until its service time ends (D-SIF-008, D-IDF-008). Cruise keeps 1 SIF (D-SIF-013) and 2 IDF
 ## (D-IDF-014) generators per hull running (checked per hull; a hull below that raises field_degraded); Reduced Power
 ## keeps one generator of each field for the whole spaceframe (D-SIF-022, D-IDF-019, D-MODE-026); alerts run all of
-## them (the manual keeps them at hot standby, D-SIF-021, D-IDF-018; the standby draw has no ledger value, so the
-## full generator draw is kept and this is a simplification).
+## them; the backup units sit at hot standby (D-SIF-021, D-IDF-018) and draw 20 percent of their rating in Yellow
+## and Red Alert and Separated Flight (D5; D-SIF-027 and D-IDF-022 are estimate rows, the manual gives no standby draw).
 ## SIF failure ladder, by generators lost (D-SIF-016..018): 2 lost (or one lost with no backup left in its hull)
 ## raises the alert to yellow; 3 or 4 lost raises yellow, forces a drop out of warp and caps impulse to an
 ## inertially safe speed (D-SIF-017, tuning sif.safe_impulse, estimate); all 5 lost raises red and drops out of
@@ -23,6 +23,8 @@ const IDF_P := ["idf_gen_p1", "idf_gen_p2", "idf_gen_p3", "idf_gen_p4"]
 const IDF_E := ["idf_gen_e1", "idf_gen_e2"]
 
 var ladder: int = 0
+var sif_standby_mw: float = 0.0
+var idf_standby_mw: float = 0.0
 var sif_strength: float = 1.0
 var idf_strength: float = 1.0
 var sif_lost: int = 0
@@ -80,7 +82,7 @@ func _field(prefix: String, grid: String, hulls: Array, backups: Array, units: i
 	var eff_total := 0.0
 	var req_total := 0
 	var degraded: Array = []
-	var mode_name: String = rt.modes.mode
+	var mode_name: String = rt.modes.eff_mode()
 	var cruise: bool = mode_name == "cruise"
 	# Reduced Power: one generator feeds the whole spaceframe through the umbilical connect (D-SIF-022, D-IDF-019, D-MODE-026);
 	# it runs in the first hull that can still field one (a live generator or a backup unit covering a lost one)
@@ -129,7 +131,19 @@ func _field(prefix: String, grid: String, hulls: Array, backups: Array, units: i
 		req_total += required
 		if eff < float(required) - 1e-9:
 			degraded.append(left_key)
-	rt.set_demand(grid, eff_total * gen_mw)
+	# D5: in Yellow and Red Alert the backup generators idle at hot standby and draw a share of their rating (D-SIF-021,
+	# D-IDF-018, D-SIF-027, D-IDF-022; the 20 percent is an estimate, the manual gives none)
+	var standby_mw := 0.0
+	if mode_name == "yellow_alert" or mode_name == "red_alert":
+		for h in 2:
+			var left_units: int = sif_backup_left["primary" if h == 0 else "secondary"] if prefix == "sif" else idf_backup_left["primary" if h == 0 else "secondary"]
+			if rt.alive(backups[h]):
+				standby_mw += float(left_units) * gen_mw * float(rt.tune("sif" if prefix == "sif" else "idf", "standby_fraction"))
+	if prefix == "sif":
+		sif_standby_mw = standby_mw
+	else:
+		idf_standby_mw = standby_mw
+	rt.set_demand(grid, eff_total * gen_mw + standby_mw)
 	var ratio: float = clampf(eff_total / float(req_total), 0.0, 1.0) * rt.pf(grid)
 	return {"ratio": ratio, "lost": lost_total, "uncovered": uncovered, "degraded": degraded}
 
@@ -169,5 +183,6 @@ func section() -> Dictionary:
 	return {
 		"ladder": ladder, "sif_lost": sif_lost, "idf_lost": idf_lost, "sif_strength": sif_strength,
 		"idf_strength": idf_strength, "accel_ratio": accel_ratio(), "speed_limit": speed_limit(),
+		"sif_standby_mw": sif_standby_mw, "idf_standby_mw": idf_standby_mw,
 		"degraded_hulls": degraded_hulls.duplicate(true), "sif_backup_units_left": sif_backup_left.duplicate(), "idf_backup_units_left": idf_backup_left.duplicate(),
 	}

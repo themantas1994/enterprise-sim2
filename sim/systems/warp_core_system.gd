@@ -18,9 +18,12 @@ extends ShipSystem
 ## covered by dilating the rest (D-WARP-003).
 ## Containment (D-CORE-002): field strength 40% at the critical integrity falling to 15% at breach. A fault
 ## (start_containment_fault) drains core integrity each tick until the core is shut down, ejected or breached.
-## Core ejection is manual only (a deliberate simplification of D-SAFE-003, D-SAFE-004 and D-SAFE-005; the automatic
-## part applies to the pod assembly in practice, see FuelSystem). reactor_eject needs the ejection system powered (D-CORE-003). The forcefield (D-ENG-007) contains a breach when
-## at strength >= ff_hold at the moment of breach (breach_state contained), else the ship is destroyed.
+## Core ejection (D1): automatic when the safety forcefield fails and the ejection system is powered (D-SAFE-003,
+## D-SAFE-004, D-SAFE-009): while the core is in containment_failing, the field has fallen to warp.auto_eject_field_pct and
+## the annular forcefield is not holding (strength below ff_hold), the core is ejected by itself (event core_auto_eject,
+## `auto_eject` true). With the ejection system unpowered nothing fires (D-CORE-003). The manual reactor_eject stays and
+## needs the same power. The forcefield (D-ENG-007) contains a breach when at strength >= ff_hold at the moment of breach
+## (breach_state contained), else the ship is destroyed. `step` (0..3) is the cold-start step (D-WARP-032).
 
 const CORE := "warp_core"
 const AUX := "warp_core_aux"
@@ -47,6 +50,7 @@ var forcefield: float = 0.0
 var breach_state: String = ""
 var field_pct: float = 100.0
 var stalled: String = ""
+var auto_eject: bool = false
 var _stage_left: int = 0
 var _prev_fsm: String = ""
 var _start_sent: bool = false
@@ -215,6 +219,7 @@ func update(snap: Dictionary) -> void:
 	_forcefield()
 	_fault(fsm, c)
 	_field(fsm, c)
+	_auto_eject(fsm)
 	_aux_demand(fsm)
 	var mf := clampf(float(usable(MATTER)) / float(rt.tune("warp", "matter_min")), 0.0, 1.0)
 	var af := clampf(float(usable(ANTI)) / float(rt.tune("warp", "anti_min")), 0.0, 1.0)
@@ -326,6 +331,29 @@ func _field(fsm: String, c: Dictionary) -> void:
 		field_pct = crit + (100.0 - crit) * clampf((c["integrity"] - ci) / (100.0 - ci), 0.0, 1.0)
 
 
+func _auto_eject(fsm: String) -> void:
+	if auto_eject or fsm != "containment_failing":
+		return
+	if field_pct > float(rt.tune("warp", "auto_eject_field_pct")) or forcefield >= float(rt.tune("warp", "ff_hold")):
+		return
+	if not eject_ready():
+		return  # D1: with the ejection system unpowered nothing fires
+	auto_eject = true
+	rt.cmd({"type": "reactor_eject", "target": CORE})
+	rt.event("core_auto_eject", {"reason": "safety forcefield failed, ejection system powered (D-SAFE-003, D-SAFE-009)"})
+
+
+func step_number() -> int:
+	match stage:
+		"heating", "heated":
+			return 1 if fsm_state() == "cold" else 0
+		"injecting", "idle":
+			return 2
+		"pressurizing", "ready":
+			return 3
+	return 0
+
+
 func _aux_demand(fsm: String) -> void:
 	var mw := float(rt.tune("warp", "aux_base_mw"))
 	if ["heating", "injecting", "pressurizing"].has(stage) and fsm == "cold":
@@ -355,7 +383,7 @@ func section() -> Dictionary:
 		"alignment": alignment, "mode": core_mode, "setpoint": rt.setpoints[CORE], "cap": cap_frac,
 		"matter_usable": usable(MATTER), "antimatter_usable": usable(ANTI),
 		"field_pct": field_pct, "fault_active": fault_rate > 0.0, "forcefield_on": forcefield_on,
-		"forcefield": forcefield, "eject_ready": eject_ready(), "breach": breach_state,
+		"forcefield": forcefield, "eject_ready": eject_ready(), "breach": breach_state, "step": step_number(), "auto_eject": auto_eject,
 	}
 
 

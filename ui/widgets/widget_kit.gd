@@ -27,6 +27,12 @@ func readout(label_text: String = "", value_text: String = "") -> Readout:
 	return r
 
 
+func seg_bar(label_text: String = "") -> SegBar:
+	var g := SegBar.new()
+	g.set_label(label_text)
+	return g
+
+
 func schematic() -> SchematicView:
 	var s := SchematicView.new()
 	s.setup(self)

@@ -16,7 +16,9 @@ extends ShipSystem
 ## shield's (D-SHLD-019 reversed for the attacker, D-BORG-001, D-BORG-002, D-BORG-003). The Borg move a fixed step
 ## towards the shield setting after each shot, so a changed setting buys a few shots.
 ## Commands: shield_set {frequency?, modulation?}, shield_set_weights {fore, aft, port, stbd},
-## shield_set_level {value 0.85..1} (the level used at yellow and red alert; below 85% is rejected).
+## shield_set_level {value 0.85..1} (the level used at yellow and red alert; below 85% is rejected),
+## shield_compensation_set {value bool} (D3): software compensation of the shield/warp coupling (D-SHLD-020) is on by default;
+## the 32% loss applies only while it is switched off or fails (computer core failover or all cores lost, ComputerSystem).
 
 const FACINGS := ["fore", "aft", "port", "stbd"]
 const GENS := [
@@ -42,6 +44,7 @@ var modulation: int = 500
 var weights: Dictionary = {"fore": 0.25, "aft": 0.25, "port": 0.25, "stbd": 0.25}
 var levels: Dictionary = {"fore": 0.0, "aft": 0.0, "port": 0.0, "stbd": 0.0}
 var alert_level: float = 0.85
+var compensation: bool = true
 var strength: float = 0.0
 var output_level: float = 0.0  # delivered share of rated output, 0..1
 var capacity: float = 1.0
@@ -79,6 +82,10 @@ func stop_borg() -> void:
 	borg["match"] = 0.0
 
 
+func compensation_ok() -> bool:
+	return compensation and rt.computer.compensation_available()
+
+
 func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	match type:
@@ -106,6 +113,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			for k: String in FACINGS:
 				weights[k] = w[k] / total
 			return ok()
+		"shield_compensation_set":
+			compensation = bool(cmd.get("value", true))
+			rt.event("shield_compensation", {"value": compensation})
+			return ok()
 		"shield_set_level":
 			var lv: Variant = cmd.get("value", null)
 			var lo := float(rt.tune("shields", "alert_level"))
@@ -122,7 +133,7 @@ func match_of() -> float:
 
 
 func update(_snap: Dictionary) -> void:
-	var mode: String = rt.modes.mode
+	var mode: String = rt.modes.eff_mode()
 	var n: int = int(rt.tune("shields", "cruise_gens"))
 	var lvl := float(rt.tune("shields", "cruise_level"))  # displayed level
 	var draw := 1.0  # share of rated power drawn: nominal cruise graviton load (D-SHLD-011)
@@ -187,7 +198,7 @@ func section() -> Dictionary:
 	return {
 		"frequency": frequency, "modulation": modulation, "weights": weights.duplicate(), "levels": levels.duplicate(),
 		"strength": strength, "capacity": capacity, "alert_level": alert_level, "active_generators": active.duplicate(),
-		"backup_units_used": backups_used, "borg": borg.duplicate(),
+		"compensation": compensation, "compensation_ok": compensation_ok(), "backup_units_used": backups_used, "borg": borg.duplicate(),
 	}
 
 

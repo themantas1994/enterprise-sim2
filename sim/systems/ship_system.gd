@@ -31,6 +31,12 @@ func section() -> Dictionary:
 	return {}
 
 
+## Several sections for snapshot().ship, {key: Dictionary} (systems that own more than one key, or whose key is not
+## the runtime's section list). Merged after the single section.
+func sections() -> Dictionary:
+	return {}
+
+
 ## Extra per-id fields for snapshot().ship.detail[<id>].
 func id_detail() -> Dictionary:
 	return {}

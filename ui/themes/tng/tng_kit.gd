@@ -15,6 +15,12 @@ func gauge(label_text: String = "") -> BarGauge:
 	return g
 
 
+func seg_bar(label_text: String = "") -> SegBar:
+	var g := TngSegBar.new()
+	g.set_label(label_text)
+	return g
+
+
 func frame(title_text: String = "") -> FrameBox:
 	var f := TngFrame.new()
 	f.accent = _frame_count
