@@ -17,8 +17,24 @@ var reason: String = ""
 var tick: int = 0
 
 
+## Adjusts the flattened ship data of this run before the state is built (start states of reactors and so on). Called on
+## a copy; the ship file itself is never changed.
+func prepare(_data: Dictionary) -> void:
+	pass
+
+
 func setup(_runtime: Variant) -> void:
 	pass
+
+
+## Scenario specific snapshot fields (ship.scenario.facts, ADR 0003 section 5).
+func facts() -> Dictionary:
+	return {}
+
+
+## Objectives for the panels: [{id, text, done}] (ship.scenario.objectives).
+func objectives() -> Array:
+	return []
 
 
 func update(_runtime: Variant) -> void:

@@ -29,6 +29,7 @@ func test_raw_repair_damage_and_add_heat_are_not_player_commands() -> void:
 func test_spamming_repair_does_not_save_the_core_breach_scenario() -> void:
 	_rt = H.make(11)
 	_rt.start_scenario("core_breach")
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	for t in 1600:
 		_rt.send({"type": "repair", "target": "warp_core"})
 		_rt.step()
@@ -42,6 +43,7 @@ func test_spamming_repair_does_not_save_the_core_breach_scenario() -> void:
 func test_second_scenario_starts_on_a_fresh_ship() -> void:
 	_rt = H.make(11)
 	_rt.start_scenario("core_breach")
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	H.run_until(_rt, func() -> bool: return _rt.snapshot()["ship"]["scenario"]["status"] != "running", 1600)
 	assert_str(_rt.snapshot()["ship"]["scenario"]["status"]).is_equal("lost")
 	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_true()
@@ -107,14 +109,14 @@ func test_shield_level_is_at_least_85_percent_at_alert() -> void:
 	_rt.send({"type": "set_alert", "value": "yellow"})
 	H.run(_rt, 10)
 	# yellow: the three running generators are at the alert level, not at the cruise level
-	assert_float(H.comp(_rt, "shield_grid")["demand"]).is_greater(3.0 * 384.0 * 0.89)
+	assert_float(H.demand(_rt, "shield")).is_greater(3.0 * 384.0 * 0.89)
 	assert_float(_rt.snapshot()["ship"]["shields"]["alert_level"]).is_equal(0.9)
 
 
 func test_cruise_draw_is_the_nominal_1152_mw_while_the_level_stays_five_percent() -> void:
 	_rt = H.make()
 	H.run(_rt, 60)
-	assert_float(H.comp(_rt, "shield_grid")["demand"]).is_equal_approx(1152.0, 0.01)
+	assert_float(H.demand(_rt, "shield")).is_equal_approx(1152.0, 0.01)
 	assert_float(_rt.snapshot()["ship"]["shields"]["strength"]).is_between(0.04, 0.08)
 
 
@@ -137,7 +139,7 @@ func test_losing_both_engineering_idf_generators_in_cruise_degrades_the_idf() ->
 	assert_array(sec["degraded_hulls"]["idf"]).is_equal(["secondary"])
 	# two backups-worth: 3 backup units cover both at 65% -> (2 + 1.3) / 4
 	assert_float(sec["idf_strength"]).is_equal_approx(3.3 / 4.0, 0.01)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(3.3 * 6.0, 0.01)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(3.3 * 6.0, 0.01)
 
 
 func test_backup_service_timer_only_ticks_for_backups_in_use() -> void:

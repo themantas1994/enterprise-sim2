@@ -1,7 +1,9 @@
 class_name ModeSystem
 extends ShipSystem
 ## Alert conditions and operating modes (D-MODE-001..013, plan section 3).
-## Commands: set_alert {value green|yellow|red}, set_mode {value cruise|yellow_alert|red_alert|reduced_power}.
+## Commands: set_alert {value green|yellow|red}, set_mode {value cruise|yellow_alert|red_alert|reduced_power|
+## external_support|separated_flight}, dock_set {value bool} (hard dock with umbilical support, D-MODE-023; speed and warp
+## must be zero). external_support needs the dock; separated_flight is entered by the separation sequence only (D-MODE-024).
 ## A mode change reapplies the priority profile of the ship file, the phaser allocation and the power plan:
 ##   yellow: core held at least at 20% of its maximum (D-MODE-001), one backup impulse reactor at hot standby
 ##     (D-MODE-003); red: core at least 75% (D-MODE-005), all backup impulse reactors at hot standby (D-MODE-008);
@@ -10,10 +12,17 @@ extends ShipSystem
 ## Reduced power keeps the core when it is the last power source (D-MODE-011 exception). Yellow and red only raise
 ## the core setpoint of a core that is already running; they never cold-start a core (start-up is the player's
 ## sequence, see WarpCoreSystem). Shield, SIF and IDF generator counts follow the mode in their own systems.
-## Core ejection is manual only (a deliberate simplification of D-SAFE-003, D-SAFE-004 and D-SAFE-005; the
-## automatic part of D-SAFE-005 applies to the pod assembly, see FuelSystem).
+## Core ejection is automatic when the safety forcefield fails and the ejection system is powered (D1; D-SAFE-003,
+## D-SAFE-004, D-SAFE-009, see WarpCoreSystem); the manual command stays. Separated Flight holds the core at 90% or
+## more (D-MODE-009). Reduced Power caps the environment at 50% (D-MODE-025) and lists the restricted systems
+## (D-MODE-026, D-MODE-027); `reduced_advised` is true below 26% of the Cruise load (D-MODE-014).
 
-const ALERT_OF := {"cruise": "green", "yellow_alert": "yellow", "red_alert": "red", "reduced_power": "green"}
+const ALERT_OF := {
+	"cruise": "green", "yellow_alert": "yellow", "red_alert": "red", "reduced_power": "green",
+	"external_support": "green", "separated_flight": "red",
+}
+const RESTRICTED := ["phasers", "torpedo_launchers", "transporters", "holodecks", "replicators", "turbolifts", "shuttlebays"]
+const PRODUCERS := ["warp_core", "impulse_main", "impulse_saucer_1", "impulse_saucer_2", "aux_fusion_1", "aux_fusion_2"]
 const MODE_OF := {"green": "cruise", "yellow": "yellow_alert", "red": "red_alert"}
 
 var alert: String = "green"
@@ -22,6 +31,10 @@ var _applied: String = ""
 ## True while the core setpoint follows the Cruise preset (see _cruise_core). A player set_output on the warp core
 ## clears it until the next return to the Cruise preset (ShipRuntime.send).
 var core_follow: bool = true
+var docked: bool = false
+var env_limit: float = 1.0
+var _online_sent: bool = false
+var load_pct: float = 0.0
 
 
 func setup(runtime: Variant) -> void:
@@ -34,12 +47,33 @@ func setup(runtime: Variant) -> void:
 	_applied = mode
 
 
+## True while the mode is bound to the ship state: separated flight while the ship is separated, external support while
+## it is docked. Alert changes (player or SIF ladder) then change the alert only.
+func locked() -> bool:
+	return (mode == "separated_flight" and rt.separation.state != "docked") or (mode == "external_support" and docked)
+
+
 func rank(a: String) -> int:
 	return ShipRuntime.ALERTS.find(a)
 
 
 func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
+	if type == "dock_set":
+		var e := chk_bool(cmd)
+		if e != "":
+			return no(e)
+		var want: bool = cmd["value"]
+		if want and (rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0 or rt.propulsion.impulse > 0.0 or rt.propulsion.impulse_target > 0.0):
+			return no("a hard dock needs speed and warp at zero (D-MODE-023)")
+		if want and rt.separation.state != "docked":
+			return no("the ship must be joined to dock")
+		docked = want
+		if not want and mode == "external_support":
+			mode = "cruise"
+			alert = "green"
+		rt.event("dock", {"value": want})
+		return ok()
 	if type != "set_alert" and type != "set_mode":
 		return null
 	var v: Variant = cmd.get("value", null)
@@ -47,11 +81,19 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		if typeof(v) != TYPE_STRING or not ShipRuntime.ALERTS.has(v):
 			return no("alert must be green, yellow or red")
 		alert = v
-		if not (v == "green" and mode == "reduced_power"):
+		if locked():
+			pass  # separated flight and external support are left only by rejoining or undocking
+		elif not (v == "green" and mode == "reduced_power"):
 			mode = MODE_OF[v]
 	else:
 		if typeof(v) != TYPE_STRING or not ShipRuntime.MODES.has(v):
-			return no("mode must be cruise, yellow_alert, red_alert or reduced_power")
+			return no("mode must be cruise, yellow_alert, red_alert, reduced_power, external_support or separated_flight")
+		if v == "external_support" and not docked:
+			return no("External Support needs the hard dock (dock_set)")
+		if v == "separated_flight" and rt.separation.state != "separated":
+			return no("Separated Flight needs a separated ship")
+		if mode == "separated_flight" and v != "separated_flight" and rt.separation.state == "separated":
+			return no("the ship is separated; rejoin first")
 		mode = v
 		alert = ALERT_OF[v]
 	return ok()
@@ -62,12 +104,31 @@ func require_alert(level: String, why: String) -> bool:
 	if rank(alert) >= rank(level):
 		return false
 	alert = level
-	mode = MODE_OF[level]
+	if not locked():
+		mode = MODE_OF[level]
 	rt.event("alert_forced", {"value": level, "reason": why})
 	return true
 
 
+## Mode name the power systems use: separated flight runs the emergency (red) profile, external support the cruise one.
+func eff_mode() -> String:
+	if mode == "separated_flight":
+		return "red_alert"
+	if mode == "external_support":
+		return "cruise"
+	return mode
+
+
 func update(_snap: Dictionary) -> void:
+	_load()
+	# D-MODE-001, D-MODE-005, D-WARP-033: an alert brings a core whose start-up is complete (standby) online; a cold core
+	# still needs the player's start-up sequence (documented simplification)
+	var core_state: String = rt.comp("warp_core").get("state", "")
+	if core_state != "standby":
+		_online_sent = false
+	elif not _online_sent and (mode == "yellow_alert" or mode == "red_alert" or mode == "separated_flight"):
+		_online_sent = true
+		rt.cmd({"type": "reactor_online", "target": "warp_core"})
 	if mode == "cruise" and core_follow:
 		_cruise_core()
 	if mode == _applied:
@@ -100,6 +161,10 @@ func _apply(first: bool) -> void:
 		"red_alert":
 			rt.setpoints["warp_core"] = maxf(sp, float(rt.tune("modes", "core_frac_red")) * max_core)
 			_hot_standby(["impulse_saucer_1", "impulse_saucer_2"])
+		"separated_flight":
+			rt.setpoints["warp_core"] = maxf(sp, float(rt.tune("modes", "core_frac_separated")) * max_core)
+		"external_support":
+			rt.setpoints["aux_fusion_1"] = float(rt.tune("modes", "external_aux_mw"))
 		"reduced_power":
 			rt.setpoints["impulse_main"] = float(rt.tune("modes", "reduced_impulse_mw"))
 			rt.setpoints["aux_fusion_1"] = 0.0
@@ -140,5 +205,21 @@ func _hot_standby(ids: Array) -> void:
 			rt.cmd({"type": "reactor_start", "target": id})
 
 
+func effective_env_limit() -> float:
+	return minf(env_limit, 0.5) if mode == "reduced_power" else env_limit
+
+
+func _load() -> void:
+	var total := 0.0
+	for id: String in PRODUCERS:
+		total += float(rt.comp(id).get("power", 0.0))
+	load_pct = 100.0 * total / maxf(1.0, float(rt.tune("modes", "cruise_reference_mw")))
+
+
 func section() -> Dictionary:
-	return {"alert": alert, "mode": mode}
+	return {
+		"alert": alert, "mode": mode, "docked": docked, "load_pct_cruise": load_pct,
+		"reduced_advised": load_pct < float(rt.tune("modes", "reduced_trigger_pct")),
+		"restricted": RESTRICTED.duplicate() if mode == "reduced_power" else [],
+		"env_limit": effective_env_limit(),
+	}

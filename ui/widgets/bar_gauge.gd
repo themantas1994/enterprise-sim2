@@ -13,6 +13,11 @@ func _init() -> void:
 	custom_minimum_size = Vector2(UiScale.dp(120.0), UiScale.dp(32.0))
 
 
+## True when the era's drawing had to cut the label or the value text.
+func is_clipped() -> bool:
+	return false
+
+
 func set_label(text: String) -> void:
 	label = text.to_upper()
 	queue_redraw()

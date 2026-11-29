@@ -57,7 +57,16 @@ func test_win_by_isolating_the_loop_at_low_power() -> void:
 	assert_str(_sc()["status"]).is_equal("won")
 
 
+func test_ignoring_the_leak_the_core_is_ejected_automatically() -> void:
+	# D1: the containment fails and the safety forcefield is not holding: the powered ejection system fires by itself
+	H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 2400)
+	assert_str(_sc()["status"]).is_equal("lost")
+	assert_str(_sc()["reason"]).contains("ejected")
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("ejected")
+
+
 func test_lose_by_ignoring_the_leak() -> void:
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 2400)
 	assert_int(n).is_less(2400)
 	assert_str(_sc()["status"]).is_equal("lost")

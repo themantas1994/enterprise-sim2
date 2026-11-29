@@ -72,7 +72,7 @@ func test_send_results_and_rejections() -> void:
 
 func test_scenario_ids_and_unknown_scenario() -> void:
 	var rt := _make()
-	assert_array(rt.scenario_ids()).is_equal(["core_breach", "borg_drain", "coolant_leak"])
+	assert_array(rt.scenario_ids()).is_equal(["core_breach", "borg_drain", "coolant_leak", "pod_containment_loss", "sif_idf_cascade", "saucer_separation_warp", "cold_start_aux", "bussard_refuel", "reduced_power_survival"])
 	assert_bool(rt.start_scenario("nope")).is_false()
 	assert_dict(rt.snapshot()["ship"]["scenario"]).is_empty()
 	assert_bool(rt.start_scenario("core_breach")).is_true()

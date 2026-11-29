@@ -3,6 +3,14 @@ extends BarGauge
 ## LCARS horizontal bar: label left, flat bar with square end blocks in the middle, number right.
 
 
+func is_clipped() -> bool:
+	var font := get_theme_font("font", "Label")
+	var fs := get_theme_font_size("font_size", "Label")
+	var label_w := minf(size.x * 0.34, UiScale.dp(150.0))
+	var value_w := minf(size.x * 0.24, UiScale.dp(90.0))
+	return TngTokens.fit(font, label, fs, label_w) != label or TngTokens.fit(font, value_text, fs, value_w) != value_text
+
+
 func _draw() -> void:
 	var font := get_theme_font("font", "Label")
 	var fs := get_theme_font_size("font_size", "Label")

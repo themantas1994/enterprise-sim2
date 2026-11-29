@@ -5,8 +5,13 @@ extends ShipSystem
 ## Live levels are in snapshot().ship.detail[id].level (m3). Burn is proportional to delivered power over the
 ## endurance of a full load (D-FUEL-004, D-FUEL-009). Pods need containment power (consumer
 ## antimatter_containment): below the powered threshold the containment falls, and at or below the collapse
-## level the pod assembly is ejected automatically (D-FUEL-005, D-SAFE-005), which empties all pods.
-## Commands: antimatter_generator_set {value bool}. Hooks for scenarios and tests: set_level(id, m3).
+## level the pod assembly is ejected automatically (D-FUEL-005, D-SAFE-005), which empties all pods; the ejection
+## system must be powered (warp.eject_ready, D1): without it nothing fires, and a containment that reaches zero
+## destroys the ship (antimatter_breach, estimate, D-SAFE-005).
+## Bussard ramscoop (D-BUSS-001..007): two collectors (consumers bussard_collector_port and _stbd) fill the store
+## `bussard_tank`, which feeds the main deuterium tank; it needs a running navigational deflector (D-BUSS-004).
+## Commands: antimatter_generator_set {value bool}, pods_eject {} (sequential ejection, D-SAFE-010, needs the ejection
+## system), bussard_set {value bool}. Hooks for scenarios and tests: set_level(id, m3), burn_scale.
 
 const PODS := [
 	"antimatter_pod_01", "antimatter_pod_02", "antimatter_pod_03", "antimatter_pod_04", "antimatter_pod_05",
@@ -26,6 +31,13 @@ var levels: Dictionary = {}
 var containment: float = 1.0
 var pods_ejected: bool = false
 var generator_on: bool = false
+var bussard_on: bool = false
+var bussard_tank: float = 0.0
+var bussard_rate_m3h: float = 0.0
+var generator_rate_m3h: float = 0.0
+var burn_m3h: float = 0.0
+var burn_scale: float = 1.0  # scenario hook: multiplies the deuterium burn
+const COLLECTORS := ["bussard_collector_port", "bussard_collector_stbd"]
 
 
 func setup(runtime: Variant) -> void:
@@ -61,9 +73,42 @@ func impulse_fuel_ok() -> bool:
 	return levels[MAIN] > 0.0
 
 
+## Takes up to `amount` m3 from the main deuterium tank for another system; returns what was taken.
+func draw_main(amount: float) -> float:
+	var take := clampf(amount, 0.0, levels[MAIN])
+	levels[MAIN] -= take
+	return take
+
+
 func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
-	if cmd.get("type", null) == "antimatter_generator_set":
-		generator_on = bool(cmd.get("value", true))
+	var type: Variant = cmd.get("type", null)
+	if type == "antimatter_generator_set" or type == "bussard_set":
+		var eb := chk_bool(cmd)
+		if eb != "":
+			return no(eb)
+	if type == "antimatter_generator_set":
+		generator_on = cmd["value"]
+		return ok()
+	if type == "pods_eject":
+		if pods_ejected:
+			return no("the pod assembly is already ejected")
+		if not rt.warp.eject_ready():
+			return no("ejection system offline, nothing fires (D1, D-SAFE-005)")
+		_eject_pods("manual sequential ejection (D-SAFE-010)")
+		return ok()
+	if type == "bussard_set":
+		var want: bool = cmd["value"]
+		if not want:
+			bussard_on = false
+			return ok()
+		if rt.deflector.gens_eff() < 1:
+			return no("the Bussard collectors need a running navigational deflector (D-BUSS-004)")
+		for id: String in COLLECTORS:
+			if not rt.alive(id):
+				return no("collector %s is lost" % id)
+		if bussard_tank >= float(rt.tune("bussard", "tank_m3")) - 1e-9:
+			return no("the Bussard holding tank is full (D-BUSS-006)")
+		bussard_on = true
 		return ok()
 	return null
 
@@ -72,6 +117,7 @@ func update(_snap: Dictionary) -> void:
 	_containment()
 	_burn()
 	_generator()
+	_bussard()
 	rt.set_scale("impulse_main", "fuel", 1.0 if levels[MAIN] > 0.0 else 0.0)
 	var aux_ok := 1.0 if levels[AUX_TANK] > 0.0 else 0.0
 	for id: String in SAUCER_SOURCES:
@@ -86,11 +132,17 @@ func _containment() -> void:
 		containment = minf(1.0, containment + float(rt.tune("fuel", "containment_regain")))
 	else:
 		containment = maxf(0.0, containment - float(rt.tune("fuel", "containment_decay")))
-	if containment <= float(rt.tune("fuel", "containment_collapse")):
-		pods_ejected = true
-		for id: String in PODS:
-			levels[id] = 0.0
-		rt.event("pods_ejected", {"reason": "containment collapse, automatic pod ejection (D-FUEL-005, D-SAFE-005)"})
+	if containment <= float(rt.tune("fuel", "containment_collapse")) and rt.warp.eject_ready():
+		_eject_pods("containment collapse, automatic pod ejection (D-FUEL-005, D-SAFE-005)")
+	elif containment <= 0.0:
+		rt.destroy_ship("antimatter_breach")
+
+
+func _eject_pods(why: String) -> void:
+	pods_ejected = true
+	for id: String in PODS:
+		levels[id] = 0.0
+	rt.event("pods_ejected", {"reason": why})
 
 
 func _burn() -> void:
@@ -98,7 +150,9 @@ func _burn() -> void:
 	var endurance := float(rt.tune("fuel", "endurance_ticks"))
 	var p_core: float = rt.comp("warp_core").get("power", 0.0)
 	var p_imp: float = rt.comp("impulse_main").get("power", 0.0)
-	levels[MAIN] = maxf(0.0, levels[MAIN] - (p_core + p_imp) / nominal * float(rt.tune("fuel", "deuterium_main_m3")) / endurance)
+	var burn: float = (p_core + p_imp) / nominal * float(rt.tune("fuel", "deuterium_main_m3")) / endurance * burn_scale
+	burn_m3h = burn * float(rt.tune("fuel", "ticks_per_hour"))
+	levels[MAIN] = maxf(0.0, levels[MAIN] - burn)
 	var am_burn := p_core / nominal * float(rt.tune("fuel", "pod_m3")) * PODS.size() / endurance
 	for id: String in PODS:
 		if am_burn <= 0.0:
@@ -119,6 +173,7 @@ func _burn() -> void:
 
 func _generator() -> void:
 	rt.set_demand(GEN, float(rt.tune("fuel", "generator_mw")) if generator_on else 0.0)
+	generator_rate_m3h = 0.0
 	if not generator_on or pods_ejected or rt.pf(GEN) < float(rt.tune("fuel", "containment_ok_pf")):
 		return
 	var per_tick := float(rt.tune("fuel", "generator_m3_per_h")) / float(rt.tune("fuel", "ticks_per_hour"))
@@ -129,13 +184,48 @@ func _generator() -> void:
 		if levels[id] + per_tick <= float(rt.tune("fuel", "pod_m3")):
 			levels[id] += per_tick
 			levels[MAIN] -= cost
+			generator_rate_m3h = float(rt.tune("fuel", "generator_m3_per_h"))
 			return
+
+
+## Ramscoop (estimate rows, D-BUSS-007): the collection rate grows with the speed (warp factor, or half the impulse
+## fraction at sublight; the coils reverse at warp, D-BUSS-004) and with the collectors' delivered power.
+func _bussard() -> void:
+	var mw := float(rt.tune("bussard", "collector_mw")) if bussard_on else 0.0
+	for id: String in COLLECTORS:
+		rt.set_demand(id, mw)
+	bussard_rate_m3h = 0.0
+	if bussard_on:
+		if rt.deflector.gens_eff() < 1:
+			bussard_on = false
+			rt.event("bussard_off", {"reason": "navigational deflector off"})
+		else:
+			var pf_c := 0.0
+			for id: String in COLLECTORS:
+				pf_c += rt.pf(id) if rt.alive(id) else 0.0
+			pf_c /= float(COLLECTORS.size())
+			var sf: float = rt.propulsion.warp if rt.propulsion.warp > 0.0 else rt.propulsion.impulse * float(rt.tune("bussard", "impulse_speed_factor"))
+			var per_tick := float(rt.tune("bussard", "rate_per_warp")) * sf * pf_c
+			var cap := float(rt.tune("bussard", "tank_m3"))
+			var add := minf(per_tick, cap - bussard_tank)
+			bussard_tank += add
+			bussard_rate_m3h = add * float(rt.tune("fuel", "ticks_per_hour"))
+			if bussard_tank >= cap - 1e-9:
+				bussard_on = false
+				rt.event("bussard_off", {"reason": "holding tank full"})
+	var xfer := minf(bussard_tank, float(rt.tune("bussard", "transfer_per_tick")))
+	var room: float = float(rt.tune("fuel", "deuterium_main_m3")) - levels[MAIN]
+	xfer = minf(xfer, maxf(0.0, room))
+	bussard_tank -= xfer
+	levels[MAIN] += xfer
 
 
 func section() -> Dictionary:
 	return {
 		"antimatter_m3": antimatter_total(), "deuterium_main_m3": levels[MAIN], "deuterium_aux_m3": levels[AUX_TANK],
 		"containment": containment, "pods_ejected": pods_ejected, "generator_on": generator_on,
+		"bussard_on": bussard_on, "bussard_rate_m3h": bussard_rate_m3h, "bussard_tank_m3": bussard_tank,
+		"generator_rate_m3h": generator_rate_m3h, "burn_m3h": burn_m3h,
 	}
 
 

@@ -32,10 +32,21 @@ extends RefCounted
 ##   coolant: coolant_isolate {target, value bool}, coolant_refill {target, value bool}
 ##   shields: shield_set {frequency, modulation}, shield_set_weights {fore, aft, port, stbd}, shield_set_level {value}
 ##   damage control: assign_team {team, target}, recall_team {team}
+##   Phase 6 (ADR 0003): nacelle_eject {target}, nacelle_injector_set {target, value}; pods_eject, bussard_set {value};
+##     deflector_set {gens}, sensor_mode_set {value}, rcs_set {value}, tractor_engage {emitter, range_km, mass_t},
+##     tractor_release {emitter}; sep_crew_battle_bridge {value}, sep_start, sep_abort, sep_rejoin {manual};
+##     computer_core_set {target, value}, diag_run {level, target}, diag_cancel; phaser_standby_set {value},
+##     torpedo_load {launcher, count}, torpedo_prime {launcher}, torpedo_fire {launcher}, autodestruct_start {by, seconds},
+##     autodestruct_confirm {by}, autodestruct_abort {by}; env_system_set {value}, env_reserve_set {value},
+##     env_limit_set {value}, shelter_order {value}, fire_contain {zone}, fire_isolate {zone, value}, fire_vent {zone,
+##     co_order}; shield_compensation_set {value}; dock_set {value}. set_mode also takes external_support and
+##     separated_flight. Raw hooks for tests and scenarios (send_debug only): fire_ignite {zone, level},
+##     latent_fault {target, amount, at}, nacelle_fault {target, rate}.
+## snapshot().ship also has nacelles, deflector, tractor, rcs, separation, computer, weapons, environment and `log`.
 
 const DEFAULT_SHIP := "res://ships/1701d.json"
 const ALERTS := ["green", "yellow", "red"]
-const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power"]
+const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "external_support", "separated_flight"]
 const GENERIC := [
 	"set_allocation", "set_demand", "set_priority", "set_output", "damage", "repair", "cut_conduit",
 	"restore_conduit", "add_heat", "reactor_start", "reactor_online", "reactor_shutdown", "reactor_eject",
@@ -64,7 +75,14 @@ var sif_idf: SifIdfSystem
 var shields: ShieldSystem
 var propulsion: PropulsionSystem
 var dc: DamageControlSystem
+var nacelles: NacelleSystem
+var deflector: DeflectorSystem
+var separation: SeparationSystem
+var computer: ComputerSystem
+var weapons: WeaponsSystem
+var environment: EnvironmentSystem
 var systems: Array = []
+var log_entries: Array = []
 
 var _snap: Dictionary = {}
 var _defs: Dictionary = {}
@@ -126,7 +144,14 @@ func _build_state() -> void:
 	shields = ShieldSystem.new()
 	propulsion = PropulsionSystem.new()
 	dc = DamageControlSystem.new()
-	systems = [modes, warp, fuel, coolant, sif_idf, shields, propulsion, dc]
+	nacelles = NacelleSystem.new()
+	deflector = DeflectorSystem.new()
+	separation = SeparationSystem.new()
+	computer = ComputerSystem.new()
+	weapons = WeaponsSystem.new()
+	environment = EnvironmentSystem.new()
+	log_entries = []
+	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, deflector, separation, propulsion, weapons, environment, dc]
 	for s: ShipSystem in systems:
 		s.setup(self)
 
@@ -189,6 +214,13 @@ func event(kind: String, extra: Dictionary = {}) -> void:
 	var e := {"type": kind, "tick": sim.tick}
 	e.merge(extra, true)
 	ship_events.append(e)
+	_log(kind, str(e.get("id", e.get("target", e.get("zone", "")))), str(e.get("reason", e.get("text", ""))))
+
+
+func _log(kind: String, id: String, text: String) -> void:
+	log_entries.append({"tick": sim.tick, "kind": kind, "id": id, "text": text})
+	while log_entries.size() > 200:
+		log_entries.pop_front()
 
 
 func set_demand(id: String, mw: float) -> void:
@@ -197,6 +229,11 @@ func set_demand(id: String, mw: float) -> void:
 	if absf(prev - mw) > 1e-6:
 		cmd({"type": "set_demand", "target": id, "value": mw})
 		_sent_demand[id] = mw
+
+
+## Demand of a consumer as set during this tick (before the sim step applies it).
+func demand_now(id: String) -> float:
+	return float(_sent_demand.get(id, comp(id).get("demand", 0.0)))
 
 
 func set_priority(id: String, p: int) -> void:
@@ -269,11 +306,15 @@ func snapshot() -> Dictionary:
 		var key := "damage_control" if sys_name == "dc" else sys_name
 		ship[key] = sys.section()
 		detail.merge(sys.id_detail(), true)
+	for s2: ShipSystem in systems:
+		ship.merge(s2.sections(), true)
 	ship["detail"] = detail
+	ship["log"] = log_entries.duplicate(true)
 	if scenario != null:
 		ship["scenario"] = {
 			"id": scenario.id, "title": scenario.title, "status": scenario.status, "reason": scenario.reason,
 			"tick": scenario.tick, "time_left": scenario.time_left(),
+			"facts": scenario.facts(), "objectives": scenario.objectives(),
 		}
 	s["ship"] = ship
 	return s
@@ -291,7 +332,11 @@ func start_scenario(id: String) -> bool:
 	var sc := ScenarioRegistry.create(id)
 	if sc == null:
 		return false
+	var base := data
+	data = base.duplicate(true)
+	sc.prepare(data)
 	_build_state()
+	data = base
 	scenario = sc
 	sc.setup(self)
 	return true
@@ -299,15 +344,60 @@ func start_scenario(id: String) -> bool:
 
 ## Player command entry. Raw repair, damage and add_heat are not player commands (use assign_team etc.).
 func send(c: Dictionary) -> Dictionary:
-	if ["repair", "damage", "add_heat"].has(c.get("type", null)):
-		return ShipSystem.no("%s is not a player command" % str(c["type"]))
-	return send_debug(c)
+	if ["repair", "damage", "add_heat", "fire_ignite", "latent_fault", "nacelle_fault"].has(c.get("type", null)):
+		return _rejected(c, "%s is not a player command" % str(c["type"]))
+	var r := send_debug(c)
+	if r.get("accepted", false) and valid and c.get("type", "") != "":
+		_log("order", str(c.get("target", c.get("zone", c.get("launcher", "")))), str(c.get("type")))
+	return r
+
+
+## A rejected command: the result plus a `rejected` ship event (also in the log), so a panel can show why.
+func _rejected(c: Dictionary, reason: String) -> Dictionary:
+	if valid:
+		event("rejected", {"cmd": str(c.get("type", "")), "reason": reason})
+	return ShipSystem.no(reason)
 
 
 ## Same as send but also accepts raw repair, damage and add_heat. For tests and scenario setup only.
 func send_debug(c: Dictionary) -> Dictionary:
 	if not valid:
 		return ShipSystem.no("ship data invalid")
+	var r := _dispatch(c)
+	if not r.get("accepted", false) and not r.get("queued", false):
+		_rejected(c, str(r.get("reason", "")))
+	return r
+
+
+func _dispatch(c: Dictionary) -> Dictionary:
+	var e := ""
+	match c.get("type", null):
+		"fire_ignite":
+			e = ShipSystem.chk_str(c, "zone", EnvironmentSystem.ZONES)
+			if e == "":
+				e = ShipSystem.chk_num(c, "level", 0.0, 1.0)
+			if e != "":
+				return ShipSystem.no(e)
+			environment.fire_ignite(c["zone"], float(c["level"]))
+			return ShipSystem.ok()
+		"latent_fault":
+			e = ShipSystem.chk_str(c, "target")
+			if e == "":
+				e = ShipSystem.chk_num(c, "amount", 0.0, 100.0)
+			if e == "":
+				e = ShipSystem.chk_int(c, "at", 0, 1000000000)
+			if e != "":
+				return ShipSystem.no(e)
+			computer.add_latent_fault(c["target"], float(c["amount"]), int(c["at"]))
+			return ShipSystem.ok()
+		"nacelle_fault":
+			e = ShipSystem.chk_str(c, "target", NacelleSystem.SIDES)
+			if e == "":
+				e = ShipSystem.chk_num(c, "rate", 0.0, 1.0)
+			if e != "":
+				return ShipSystem.no(e)
+			nacelles.inject_fault(c["target"], float(c["rate"]))
+			return ShipSystem.ok()
 	for s: ShipSystem in systems:
 		var r: Variant = s.handle(c, _snap)
 		if r != null:

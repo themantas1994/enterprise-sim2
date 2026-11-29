@@ -41,6 +41,11 @@ var _ctl_err := {}                  # control key -> true while a rejection is s
 var _pending := {}                  # command signature -> {key, tick}
 var _debounce := {}                 # control key -> {left, make}
 var _dragging := {}
+var _ctl_parent: Container = null     # where add_button puts buttons (a group row), _controls when null
+var _armed := {}                    # confirm button key -> tick of the first press
+var _ro := {}                       # extra readouts, by key
+var _gg := {}                       # extra gauges and segmented bars, by key
+var _vals := {}                     # value slider key -> slider (never sends by itself)
 
 
 func _ready() -> void:
@@ -259,7 +264,7 @@ func add_button(key: String, caption: String, on_press: Callable, level: String 
 	b.set_caption(caption, sub)
 	b.set_level(level)
 	b.pressed.connect(on_press)
-	_controls.add_child(b)
+	(_ctl_parent if _ctl_parent != null else _controls).add_child(b)
 	_ctl[key] = b
 	_ctl_base[key] = {"caption": caption, "sub": sub, "level": level}
 	return b
@@ -273,7 +278,7 @@ func add_cmd_button(key: String, caption: String, cmd: Dictionary, level: String
 ## Changes the look of a control (state shown on it). Ignored while a rejection is displayed on it.
 func set_button(key: String, caption: String, sub: String, level: String) -> void:
 	_ctl_base[key] = {"caption": caption, "sub": sub, "level": level}
-	if _ctl_err.get(key, false):
+	if _ctl_err.get(key, false) or _is_armed(key):
 		return
 	var b: PanelButton = _ctl.get(key)
 	if b != null:
@@ -330,7 +335,7 @@ func flush_controls() -> void:
 
 
 func _sig(cmd: Dictionary) -> String:
-	return "%s|%s" % [cmd.get("type", ""), cmd.get("target", cmd.get("team", ""))]
+	return "%s|%s" % [cmd.get("type", ""), cmd.get("target", cmd.get("team", cmd.get("launcher", cmd.get("emitter", cmd.get("zone", "")))))]
 
 
 ## Sends a command on behalf of control `key` and shows a rejection on that control.
@@ -408,6 +413,7 @@ func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
 	_read_rejections(snap)
 	_update_controls(snap)
 	_update_extra(snap)
+	_refresh_armed()
 
 
 func _build_groups(snap: Dictionary) -> Array:
@@ -585,7 +591,10 @@ func _rebuild_inspector_if_needed(_snap_data: Dictionary) -> void:
 		_ins_body.add_child(_feedback)
 		return
 	var kind := str(c.get("kind", ""))
-	_ins["name"] = kit.readout("Part", UiStatus.pretty(selected))
+	var nm := kit.caption(UiStatus.pretty(selected))   # a wrapping heading: ids are longer than the pane
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ins["name"] = nm
 	_ins["state"] = kit.readout("State", "")
 	_ins["power"] = kit.readout("Pwr / temp", "")
 	_ins["integrity"] = kit.gauge("Integrity")
@@ -687,6 +696,179 @@ func _send(cmd: Dictionary) -> Dictionary:
 	if _result != null and result.get("accepted", true) != false:
 		_result.set_pair("Result", "Sent " + str(cmd.get("type", "")), UiStatus.OK)
 	return result
+
+
+# --- helpers for the Phase 6 panels ---------------------------------------------------------------
+
+const CONFIRM_TICKS := 30   # a confirm button stays armed for 3 s
+
+## A button for a destructive command: the first press arms it (caption CONFIRM ..., alarm level and
+## marker), the second press within CONFIRM_TICKS sends the command `make` builds. A rejection is shown on it.
+func add_confirm_button(key: String, caption: String, make: Callable, sub: String = "") -> PanelButton:
+	return add_button(key, caption, func() -> void: _confirm_press(key, make), UiStatus.CAUTION, sub)
+
+
+func _is_armed(key: String) -> bool:
+	return _armed.has(key) and tick_now() - int(_armed[key]) <= CONFIRM_TICKS
+
+
+func is_armed(key: String) -> bool:
+	return _is_armed(key)
+
+
+func _confirm_press(key: String, make: Callable) -> void:
+	if _is_armed(key):
+		_armed.erase(key)
+		_show_base(key)
+		send_ctl(key, make.call())
+	else:
+		_ctl_clear(key)
+		_armed[key] = tick_now()
+		_show_armed(key)
+
+
+func _show_armed(key: String) -> void:
+	var b: PanelButton = _ctl.get(key)
+	if b == null:
+		return
+	var base: Dictionary = _ctl_base.get(key, {})
+	b.set_caption("CONFIRM " + str(base.get("caption", "")), str(base.get("sub", "")))
+	b.set_level(UiStatus.ALARM)
+
+
+func _show_base(key: String) -> void:
+	var b: PanelButton = _ctl.get(key)
+	if b == null or _ctl_err.get(key, false):
+		return
+	var base: Dictionary = _ctl_base.get(key, {})
+	b.set_caption(str(base.get("caption", "")), str(base.get("sub", "")))
+	b.set_level(str(base.get("level", UiStatus.OK)))
+
+
+func _refresh_armed() -> void:
+	for key: String in _armed.keys():
+		if not _is_armed(key):
+			_armed.erase(key)
+			_show_base(key)
+
+
+## Starts a labelled row of controls: a heading and a wrapping row in the rows column. Buttons added after this
+## go into the row until the next begin_group; sliders can be put in the row's box by passing `group_box()`.
+func begin_group(title: String) -> HFlowContainer:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(kit.caption(title))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", int(UiScale.dp(6.0)))
+	row.add_theme_constant_override("v_separation", int(UiScale.dp(6.0)))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	_rows.add_child(box)
+	_ctl_parent = row
+	_group_box = box
+	return row
+
+
+func group_box() -> Container:
+	return _group_box if _group_box != null else _rows
+
+
+var _group_box: Container = null
+
+
+## A button whose command needs a second press only when `needs_confirm` says so at press time.
+func add_guarded_button(key: String, caption: String, make: Callable, needs_confirm: Callable, level: String = UiStatus.INFO, sub: String = "") -> PanelButton:
+	return add_button(key, caption, func() -> void: _guarded_press(key, make, needs_confirm), level, sub)
+
+
+func _guarded_press(key: String, make: Callable, needs_confirm: Callable) -> void:
+	if needs_confirm.call():
+		_confirm_press(key, make)
+	else:
+		send_ctl(key, make.call())
+
+
+## A toggle: caption plus ON or OFF on the button (the marker shape and the text carry the state).
+func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK) -> void:
+	set_button(key, caption, "ON" if on else "OFF", on_level if on else UiStatus.OFF)
+
+
+## A labelled slider that only holds a value (read it with val()); a button sends it.
+func add_value_slider(key: String, label: String, lo: float, hi: float, step_size: float, start: float, decimals: int = 0, suffix: String = "", parent: Container = null) -> PanelSlider:
+	var s := kit.slider()
+	s.name = "val_" + key
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step_size
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.setup_display(label, 1.0, decimals, suffix)
+	s.set_value_no_signal(start)
+	(parent if parent != null else _rows).add_child(s)
+	if parent != null and _ctl_parent != null and _ctl_parent.get_parent() == parent:
+		parent.move_child(_ctl_parent, -1)   # the slider sits above the buttons of its row
+	_vals[key] = s
+	return s
+
+
+func val(key: String) -> float:
+	var s: PanelSlider = _vals.get(key)
+	return s.value if s != null else 0.0
+
+
+func add_ro(parent: Container, key: String, label: String) -> Readout:
+	var r := kit.readout(label, "")
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(r)
+	_ro[key] = r
+	return r
+
+
+func set_ro(key: String, text: String, level: String = UiStatus.INFO) -> void:
+	var r: Readout = _ro.get(key)
+	if r != null:
+		r.set_pair(r.label, text, level)
+
+
+func add_seg(parent: Container, key: String, label: String) -> SegBar:
+	var g := kit.seg_bar(label)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(g)
+	_gg[key] = g
+	return g
+
+
+func set_seg(key: String, on: int, total: int, level: String, text: String = "") -> void:
+	var g: SegBar = _gg.get(key)
+	if g != null:
+		g.set_segments(on, total, level, text)
+
+
+func add_bar(parent: Container, key: String, label: String) -> BarGauge:
+	var g := kit.gauge(label)
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(g)
+	_gg[key] = g
+	return g
+
+
+func set_bar(key: String, v: float, max_v: float, level: String, text: String = "") -> void:
+	var g: BarGauge = _gg.get(key)
+	if g != null:
+		g.set_reading(v, max_v, level, text)
+
+
+## Level by fraction: ok from `good`, caution from `warn`, alarm below.
+func frac_level(f: float, good: float = 0.75, warn: float = 0.25) -> String:
+	return UiStatus.OK if f >= good else (UiStatus.CAUTION if f >= warn else UiStatus.ALARM)
+
+
+func yes_no(v: bool) -> String:
+	return "YES" if v else "NO"
+
+
+## A caption heading in `container`.
+func add_heading(container: Container, text: String) -> void:
+	container.add_child(kit.caption(text))
 
 
 # --- helpers for panel extras ---------------------------------------------------------------

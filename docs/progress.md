@@ -383,3 +383,106 @@ Not verified: the GitHub Actions run on the PR (see the PR); the Android emulato
 ### Plan check
 
 Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium (3), Kit sonnet/medium, Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit was resumed twice; (3) Lyra and Mae were not spawned (no UI work, no emulator in this environment); (4) no model call failed, so the re-run rule was not used.
+
+## Phase 6: complete the 1701-D systems (2026-11-28)
+
+Goal (PLAN.md section 8, milestone 6): the Phase 6 rows of PLAN sections 3 and 4 (nacelles, Bussard and antimatter
+generation, cold start, RCS, deflector, tractor, saucer separation, computer and diagnostics, weapons power with 3
+torpedo launchers, environment, fire suppression, all operating modes), their new panels, and six scenarios. The TNG
+Technical Manual (Sternbach and Okuda, 1991) wins wherever it gives a value; values it does not give stay `estimate`
+game tuning that never contradicts it.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was
+at `origin/main` (d859b94, 0 ahead, 0 behind), so no reset was needed.
+
+### Decisions (Paulo, 2026-11-28; all five answered "as the manual says")
+
+| id | decision | manual basis |
+|---|---|---|
+| D1 | Core ejection is automatic when the safety forcefield fails and the ejection system is powered; the manual command stays; with the ejection system unpowered nothing fires | 5.10 (D-SAFE-003, D-SAFE-004, D-SAFE-009) |
+| D2 | Losing a nacelle at warp tears the ship apart: scenario loss (saucer separation first is the way out) | 5.3 (D-NAC-014) |
+| D3 | Software compensation of the shield/warp coupling at warp: no extra nacelle load at Red Alert; the 32 percent loss applies only if compensation is off or fails | 11.8 (D-SHLD-020) |
+| D4 | Main impulse engine drops to hot standby while the core carries the load at warp; it takes over again on core loss or ejection | 15.4, 5.9 (D-MODE-016, D-SAFE-002) |
+| D5 | SIF/IDF backup generators sit at hot standby in Yellow and Red Alert; the draw is an `estimate` row (the manual gives none) | 2.5, 2.6, 15.5, 15.6 (D-IDF-018, D-MODE-003, D-MODE-008) |
+
+### Acceptance criteria
+
+1. Cleanup grep prints no file (delete `build/` first: the exported engine binary contains a word the grep matches):
+   `grep -rliE "1701-?a\b|1701-?e\b|themes/(tmp|fc)|tmp_kit|\| A-[A-Z]+-[0-9]{3}|Sovereign|Constitution|Haynes|Mr\. Scott" . --exclude-dir=.git --exclude=progress.md --exclude=PLAN.md`
+2. Source gate: every value used by ship data, systems and scenarios is a ledger row (manual section and book page, number
+   read on the page image) or an `estimate` row with a reason. Needed gaps are recorded as `estimate`: Bussard collection
+   rate and tank capacity, fuel use per warp factor, EPS trunk capacities and shed order, core output in MW, coolant
+   outside the SIF, damage control teams and repair times, SIF/IDF hot standby draw (D5).
+3. Systems (each with tests written first, headless, no UI imports): nacelles (18 coils, injector frequency and open time
+   by warp factor, ejection, loss at warp = D2), antimatter storage and onboard generation, Bussard ramscoop refuel,
+   cold start (3 steps, D-WARP-032), RCS, navigational deflector (3 generators, output with speed, sensor blind zone),
+   tractor beam, saucer separation (18 latches, umbilicals, power graph splits in two), computer cores and failover,
+   diagnostics Levels 1 to 5, phasers (EPS fed), 3 torpedo launchers, auto-destruct end state, environment (life support,
+   atmosphere, gravity, reserve time), fire suppression, operating modes Cruise, Yellow, Red, External Support, Separated
+   Flight, Reduced Power (D4, D5 applied).
+4. Scenarios, each winnable and losable, tested headless by sim command and by panel button (tests/scenarios,
+   tests/ui): antimatter pod containment loss; SIF/IDF generator cascade; saucer separation at warp; cold start from
+   auxiliary power; Bussard emergency refuel; Reduced Power Mode survival.
+5. New panels (nacelles; deflector, tractor and sensors; weapons power; environment; computer and diagnostics;
+   engineering log) bound only to the sim interface, original artwork, touch targets at least 48 dp, readable at 1280x720
+   and on a 6-inch phone; screenshots in docs/screens/1701d/ (emulator run only if /dev/kvm exists, else "not verified"
+   with the reason).
+6. All exit 0, each with `set -o pipefail`, its own log and its real exit status:
+   `scripts/install_godot.sh`, `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`,
+   `python3 -I scripts/check_ship_sources.py`, `scripts/selftest_checks.sh`, `scripts/run_tests.sh` (0 errors, 0 failures,
+   0 orphans), `scripts/setup_android.sh` once, then `scripts/export.sh linux|windows|android` (android: source
+   `~/.cache/enterprise-sim2/godot/android-env.sh` first).
+7. Reviews: Greta (G1, `git diff main...HEAD`) and Nell (S1, ships/1701d.json and sim/systems against the ledger, manual
+   pages spot-checked); confirmed findings fixed and criterion 6 re-run on the final tree.
+8. PR against `main` opened and CI green; README has no A/E mention.
+
+### Spawn log (Phase 6)
+
+One line per spawn: agent, task, model, effort, result. All ran as `general-purpose` (no `implementer` or `reviewer` type here).
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Iris (R1) | manual check of 4 open values: D-PHAS-006, latch pairs (D-SEP-001/004), D-DEST-004/005, section 3.5 | sonnet | medium | all four read on page images; D-PHAS-006 and the latch pairing stay ambiguous in the manual; D-DEST exponents confirmed (15 and 9); 3.5 is Ops priority and load shedding, text only (book p.37-38). Her two "new" phaser rows duplicated D-PHAS-001 and D-PHAS-007 and were not added; new rows D-OPS-001 and estimate rows D-PHAS-013, D-SEP-014 and others |
+| Kit (K3 part A) | interface note docs/decisions/0003-phase6-sim-interface.md | sonnet | medium | note written (131 lines), all cited ids exist; found that my new D5 rows duplicated D-SIF-020 and D-IDF-020 (renumbered to D-SIF-027 and D-IDF-022) |
+| Kit (K3 part B) | ship data, six systems, six scenarios, tests first; D1 to D5 applied | sonnet | medium | all targeted runs green (systems 178, scenarios 57, sim tests 45); resumed, same worker |
+| Lyra (L1) | six panels, SegBar widget, confirm and toggle helpers, UI tests | sonnet | medium | 29 new UI cases; real-runtime scenario variants left pending until Kit's scenarios existed |
+| Lyra (turn 2) | real-runtime button tests for the six scenarios; cold start, Bussard, mode and compensation controls; clip checks | sonnet | medium | 74 UI cases green; 14 button-driven scenario tests; one real clip found and fixed |
+| Mae (M2) | full headless suite, emulator, screenshots of all panels | sonnet | medium | suite 354 cases, 0 errors, 0 failures, 0 orphans (9 min 41 s, not 2); emulator not verified (no /dev/kvm); 30 screenshots rendered windowed under Xvfb (no earlier driver existed) |
+| Greta (G1) | review of `git diff main...HEAD` | sonnet | high | 14 findings (1 high, 4 medium, rest low and nit); no model failure |
+| Nell (S1) | realism review of ships/1701d.json and sim/systems against the ledger, 17 manual pages read | opus | high | 12 findings (1 high, 5 medium, 6 low) plus a list of unconfirmed values; no model failure, no re-run needed |
+| Kit (fix round) | the confirmed findings of Greta and Nell (items A to P) | sonnet | medium | all fixed or documented; 207 + 66 + 45 targeted cases green; interrupted once by a usage limit (HTTP 429), the edits of that turn were lost and redone after the reset on the same model |
+| Lyra (fix round) | UI findings and screenshot findings | sonnet | medium | 79 UI cases green; same usage-limit interruption and redo |
+| Mae (screenshots again) | screenshots of the fixed UI | sonnet | medium | see Verification |
+
+### Notes (Phase 6)
+
+- Paulo's decisions D1 to D5 were answered "as the manual says" in the session (the lines in the prompt were not filled in, so I asked). Applied: D1 automatic core ejection when the safety forcefield fails and the ejection system is powered; D2 a lost nacelle at warp is fatal; D3 compensation on by default (32 percent only if off or failed); D4 main impulse to hot standby only when the core covers every demand (at the default Warp 6 preset it does not, so the engine stays active until the core setpoint is raised; documented); D5 SIF/IDF backups at 20 percent standby in Yellow and Red (D-SIF-027, D-IDF-022, estimates).
+- D2 correction: my brief to Kit said saucer separation first was the way out of a nacelle loss. The manual does not say that (5.3 p66, D-NAC-014: the retune after separation is for the new ship shape; any nacelle loss at warp dissociates the ship), so the survival path was removed. A nacelle starved below half power still drops the ship out of warp instead of destroying it; Paulo may want that fatal too.
+- Value changes carried: saucer impulse reactors 800 MW each (were 500, game-sized estimate, so the saucer carries its own fields in Separated Flight); SIF, IDF and shield grids are one consumer per hull (the saucer has them after separation, 2.7 p28).
+- Ledger additions: D-OPS-001 (verified, 3.5) and estimate rows for the game-tuning gaps (D-BUSS-007, D-FUEL-021, D-NAC-017, D-FIRE-005, D-ENVS-012, D-COMP-014, D-DIAG-009, D-TORP-013, D-RCS-009, D-TRAC-009, D-NAVD-015, D-PHAS-013, D-SEP-014..016, D-SIF-027, D-IDF-022, D-DEST-007, D-SAFE-013). No manual value was changed.
+- Not in the manual (searched): Bussard collection rate and tank (5.6), core and phaser power in MW (5.2, 11.1), fuel use per warp factor (5.4, 5.5), EPS trunk capacities and shed order (7.1, 3.5), coolant outside the SIF, damage control teams and repair times, torpedo load and reload times (11.4), tractor draw (7.5), auto-destruct countdown limits (11.9), SIF/IDF standby draw (2.5, 2.6, 15.5, 15.6), whether the two lateral phaser arrays are inside the twelve (11.1), the latch pairing (2.7). D-DEST-004/005 print torpedo equivalents that do not scale with the MJ figures; the sim uses neither.
+- Documented, not modelled (entries in `documented_simplifications`): Level 3 and 4 diagnostics at alert, torpedo priming per alert, Level 5 at the start of Reduced Power, SIF-threat ejection trigger (D-SAFE-004), cold core not started by an alert, auto-destruct authority order, evacuation time compressed to 30 s game time, ShipRuntime save/load (Phase 7).
+- Process: the full headless suite takes about 10 minutes (9 min 41 s in Mae's run), not 2 as in earlier notes. A usage limit (HTTP 429) interrupted Kit and Lyra once during the fix round; their unsaved edits were redone from the written brief.
+
+### Verification (Phase 6, run 2026-11-29 by the main session on the final tree, c280e99)
+
+Each step ran with `set -o pipefail`, its own log and its real exit status.
+
+| step | exit |
+|---|---|
+| scripts/install_godot.sh, scripts/install_gdunit4.sh (pinned) | 0 / 0 |
+| scripts/check_sim_purity.sh | 0 |
+| python3 -I scripts/check_ship_sources.py | 0 |
+| scripts/selftest_checks.sh | 0 |
+| scripts/run_tests.sh: 398 test cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans | 0 |
+| scripts/setup_android.sh (SDK and throwaway debug keystore, outside the repo) | 0 |
+| scripts/export.sh linux / windows / android (debug) | 0 / 0 / 0 |
+| cleanup grep of criterion 1 (build/ deleted first) | prints no file (exit 1) |
+
+Screenshots: 30 PNGs (14 panels plus the station menu, at 1280x720 and at the phone size 2160x1080 px, density 2.5) in docs/screens/1701d/, rendered by the desktop build windowed under Xvfb with the Compatibility renderer, after the UI fixes (no earlier driver existed; the throwaway driver lives outside the repo). They show the top screen of each panel only: long panels (nacelles, weapons, deflector, computer, environment) have readouts below the fold that were not imaged. Touch-target size and clipping are checked by code in tests/ui (48 dp, `is_clipped`, no truncated captions at 1280x720 and 864x432 dp), not only by eye. Remaining visual notes from Mae: the tab strip scrolls and is cut at the right edge by design; the Bussard and Generator buttons render as dim "OFF" buttons that read as disabled; shield strength reads 6 percent after only 6 s of sim time in the screenshot.
+
+Not verified: the Android emulator smoke test (no /dev/kvm here; Phases 4 and 5 were the same), Windows and Android runtime behaviour (exports only), the GitHub Actions run on the PR (see the PR), the lower parts of long panels in screenshots, and the sim at runtime save/load (Phase 7).
+
+### Plan check (Phase 6)
+
+Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium, Kit sonnet/medium (resumed twice), Lyra sonnet/medium (resumed twice), Mae sonnet/medium (resumed once), Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Lyra, Mae, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit, Lyra and Mae were resumed more than the plan assumed, and a usage limit (HTTP 429) interrupted the fix round once; (3) the suite takes about 10 minutes, not 2; (4) the emulator step is not verified; (5) no model call failed, so the re-run rule was not used; (6) Mae and Greta did not find their memory slugs (no memory folder for them), Nell read agent-realsim-reviewer as persona only.

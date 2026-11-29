@@ -73,7 +73,17 @@ func test_win_by_containing_the_breach_with_the_forcefield() -> void:
 	assert_float(H.comp(_rt, "eps_trunk_a")["integrity"]).is_greater(90.0)  # the breach damage was absorbed
 
 
+func test_doing_nothing_the_core_is_ejected_automatically() -> void:
+	# D1: the safety forcefield fails, the ejection system is powered: the core is ejected by itself (D-SAFE-003, D-SAFE-009)
+	H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1600)
+	assert_str(_sc()["status"]).is_equal("won")
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("ejected")
+	assert_bool(_rt.snapshot()["ship"]["warp"]["auto_eject"]).is_true()
+	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_false()
+
+
 func test_lose_by_doing_nothing_the_core_breaches() -> void:
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: with the ejection system unpowered nothing fires
 	H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1600)
 	assert_str(_sc()["status"]).is_equal("lost")
 	assert_str(_sc()["reason"]).contains("breach")
@@ -87,6 +97,7 @@ func test_a_weak_forcefield_does_not_contain() -> void:
 	_rt.send({"type": "containment_field", "value": true})
 	H.run(_rt, 400)
 	_rt.send({"type": "containment_field", "value": false})  # dropped before the breach
+	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})  # D1: no ejection power, so no automatic ejection
 	H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1600)
 	assert_str(_sc()["status"]).is_equal("lost")
 

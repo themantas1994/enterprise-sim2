@@ -3,11 +3,14 @@ extends ShipSystem
 ## Warp and impulse propulsion, nacelles and the navigational deflector.
 ## Warp: factor up to 9.6 (D-DESIGN-003), 9.2 sustainable (D-DESIGN-002); above 9.2 for at most 12 hours
 ## (D-DESIGN-004). Needs the core online in warp mode, both nacelles, fuel, and a SIF ladder below 2 (D-SIF-017).
-## Nacelle power grows with the cube of the warp factor (game-sized, estimate) and with the shield coupling loss
-## (up to 32% at maximum shield output, D-SHLD-020). Warp collapses when the nacelles get less than half their
+## Nacelle power grows with the cube of the warp factor (game-sized, estimate). The shield coupling loss (up to 32% at
+## maximum shield output, D-SHLD-020) is compensated by software (D3, ShieldSystem.compensation_ok) and applies only
+## while compensation is off or failing. Warp collapses when the nacelles get less than half their
 ## power, when the core leaves warp mode or goes down, or when the SIF ladder demands it.
-## Navigational deflector: 27 MW at impulse (D-NAVD-006); at warp 80% (D-NAVD-008) of each running generator
-## (768 MW = 6 sources x 128 MW, D-NAVD-002, D-NAVD-003), 2 generators above warp 8 and 3 above 9.2 (D-NAVD-011); the 80% above warp 8 is an estimate.
+## Navigational deflector demand comes from DeflectorSystem.nav_mw (27 MW at impulse, D-NAVD-006; 80% of each running
+## generator at warp, D-NAVD-008, 2 generators above warp 8 and 3 above 9.2, D-NAVD-011).
+## D4: while the core carries the load at warp (core online in warp mode, warp above 0, and its setpoint times the capacity
+## factors covers every consumer demand) the main impulse engine sits at hot standby (D-MODE-016); it takes over again on core loss or ejection (D-SAFE-002, event impulse_takeover).
 ## Impulse: fraction 0..1 of normal impulse, which is limited to 0.25 c (D-IMP-006). The SIF and IDF fields limit its
 ## ACCELERATION (slew rate), see SifIdfSystem.accel_ratio; only the failure ladder sets a speed limit.
 ## Commands: set_warp {value}, set_impulse {value}.
@@ -20,6 +23,8 @@ var impulse: float = 0.0
 var impulse_target: float = 0.0
 var nac_pf: float = 1.0
 var high_warp_left: float = 0.0
+var impulse_main_state: String = "active"
+var coupling_loss_pct: float = 0.0
 
 
 func setup(runtime: Variant) -> void:
@@ -31,7 +36,7 @@ func nacelles_ok() -> bool:
 	for id: String in NAC:
 		if not rt.alive(id):
 			return false
-	return true
+	return rt.nacelles.usable()
 
 
 func speed_c() -> float:
@@ -52,6 +57,8 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		if not finite(v) or float(v) < 0.0 or float(v) > float(rt.tune("propulsion", "warp_max")):
 			return no("warp factor must be within 0..%s" % str(rt.tune("propulsion", "warp_max")))
 		var w := float(v)
+		if rt.nacelles.retune == "retuning":
+			return no("the nacelle controller is retuning the field to the changed ship shape (D-NAC-014)")
 		if rt.modes.mode == "reduced_power" and absf(w - roundf(w)) > 1e-9:
 			return no("Reduced Power allows integral warp factors only (D-MODE-026)")
 		if w > 0.0:
@@ -89,7 +96,7 @@ func update(_snap: Dictionary) -> void:
 			force_downwarp("warp nacelle lost")
 		elif rt.fuel.warp_fuel_factor() <= 0.0:
 			force_downwarp("warp fuel exhausted")
-		elif nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):
+		elif rt.sim.tick >= 3 and nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):  # no delivered power is known in the first ticks
 			force_downwarp("nacelles below half power")
 	if warp > sustained:
 		high_warp_left -= 1.0
@@ -105,7 +112,9 @@ func update(_snap: Dictionary) -> void:
 	impulse = move_toward(impulse, impulse_target, float(rt.tune("propulsion", "impulse_slew")) * rt.sif_idf.accel_ratio())
 	# demands
 	var wd := maxf(warp, warp_target)
-	var coupling: float = 1.0 - float(rt.tune("shields", "warp_coupling_loss")) * rt.shields.output_level
+	var raw_loss: float = float(rt.tune("shields", "warp_coupling_loss")) * rt.shields.output_level
+	var coupling: float = 1.0 if rt.shields.compensation_ok() else 1.0 - raw_loss
+	coupling_loss_pct = 0.0 if rt.shields.compensation_ok() else 100.0 * raw_loss
 	var nac_mw := float(rt.tune("propulsion", "nac_idle_mw"))
 	if wd > 0.0:
 		nac_mw += float(rt.tune("propulsion", "nac_mw_max")) * pow(wd / float(rt.tune("propulsion", "warp_max")), float(rt.tune("propulsion", "nac_exponent"))) / coupling
@@ -114,24 +123,31 @@ func update(_snap: Dictionary) -> void:
 		rt.set_demand(id, nac_mw)
 		pf_sum += rt.pf(id)
 	nac_pf = pf_sum / float(NAC.size())
-	var nav_mw := float(rt.tune("propulsion", "nav_impulse_mw"))
-	if wd > 0.0:
-		var gens := 1
-		if wd > float(rt.tune("propulsion", "nav_gens_2_above")):
-			gens = 2
-		if wd > float(rt.tune("propulsion", "nav_gens_3_above")):
-			gens = 3
-		# D-NAVD-008 gives 80% of normal output up to warp 8; above it the same share is an estimate
-		var frac := float(rt.tune("propulsion", "nav_warp_fraction"))
-		if wd > float(rt.tune("propulsion", "nav_fraction_until")):
-			frac = float(rt.tune("propulsion", "nav_high_fraction"))
-		nav_mw = float(gens) * float(rt.tune("propulsion", "nav_gen_mw")) * frac
+	var nav_mw: float = rt.deflector.nav_mw(wd)
 	rt.set_demand("nav_deflector", nav_mw)
 	rt.set_demand("impulse_drive", float(rt.tune("propulsion", "impulse_idle_mw")) + impulse * float(rt.tune("propulsion", "impulse_max_mw")))
+	_impulse_standby()  # last: it needs the demands of this tick
+
+
+func _impulse_standby() -> void:
+	# the core carries the load when its delivered capacity (setpoint x capacity factors) covers every demand (D4)
+	var want := 0.0
+	for id: String in rt.components():
+		var c: Dictionary = rt.components()[id]
+		if c["kind"] == "consumer":
+			want += rt.demand_now(id) * float(c["allocation"])
+	var margin := 1.0 if impulse_main_state == "hot_standby" else 1.05  # enter standby only with some headroom
+	var carry: bool = warp > 0.0 and rt.warp.can_warp() and float(rt.setpoints["warp_core"]) * rt.warp.cap_frac >= want * margin
+	var prev := impulse_main_state
+	impulse_main_state = "hot_standby" if carry else "active"
+	rt.set_scale("impulse_main", "standby", 0.0 if carry else 1.0)
+	if prev == "hot_standby" and not carry and not rt.warp.is_online():
+		rt.event("impulse_takeover", {"reason": "core lost or ejected (D-SAFE-002)"})
 
 
 func section() -> Dictionary:
 	return {
+		"impulse_main_state": impulse_main_state, "coupling_loss_pct": coupling_loss_pct,
 		"warp": warp, "warp_target": warp_target, "impulse": impulse, "impulse_target": impulse_target,
 		"speed_c": speed_c(), "nacelle_power": nac_pf, "high_warp_left": high_warp_left,
 		"nav_deflector_mw": rt.comp("nav_deflector").get("demand", 0.0),
