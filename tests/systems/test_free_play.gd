@@ -31,6 +31,8 @@ func _probe(family: String, delay: int, ticks: int) -> Dictionary:
 	pl.delay = maxi(delay, 0)
 	rt.free_play.raise_fault(family, TARGET[family])
 	var ev := {}
+	for e: Dictionary in rt.ship_events:  # the warning comes out of raise_fault itself
+		ev[e["type"]] = int(e["tick"]) - t0
 	for i in ticks:
 		if delay >= 0 and i % 5 == 0:
 			pl.act(rt)
@@ -111,7 +113,7 @@ func test_same_seed_same_faults_and_other_seeds_differ() -> void:
 
 func test_scripted_player_survives_dense_faults_of_all_families() -> void:
 	var seen := {}
-	for sd in [1, 2]:
+	for sd in [3, 4]:  # seed 3 alone raises all five families in 9000 ticks
 		var r := P.play(sd, 9000, fast)
 		assert_bool(r["destroyed"]).override_failure_message("seed %d destroyed: %s" % [sd, r["reason"]]).is_false()
 		assert_bool(r["warp_seen"]).is_true()
