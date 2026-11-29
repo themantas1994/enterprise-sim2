@@ -79,6 +79,7 @@ func _main(host: Node) -> Control:
 	var main: Control = (load("res://ui/main.tscn") as PackedScene).instantiate()
 	main.host = host
 	main.load_settings = false
+	main.resize_delay = 0.0
 	_vp.add_child(main)
 	return main
 
@@ -698,5 +699,33 @@ func test_panel_local_selections_survive_a_rebuild() -> void:
 	_size("portrait")
 	await _frames(6)
 	assert_str(main._node.by()).is_equal("xo")
+	main.queue_free()
+	await _frames(3)
+
+
+func test_resize_rebuilds_are_debounced_and_scroll_restore_is_single() -> void:
+	_size("desktop")
+	var hr := _fake_host()
+	var main := _main(hr[0])
+	main.resize_delay = 0.2
+	await _frames()
+	main.show_panel("nacelles")
+	await _frames()
+	(main._node._scrolls()[0] as ScrollContainer).scroll_vertical = 40
+	var before: int = main.rebuilds
+	for w in [1100, 1000, 900, 1200]:
+		_vp.size = Vector2i(w, 720)
+		await _frames(2)
+	assert_int(main.rebuilds).is_equal(before)   # still waiting for the size to settle
+	await get_tree().create_timer(0.5).timeout
+	await _frames(4)
+	assert_int(main.rebuilds).is_equal(before + 1)
+	# two rebuilds in a row: the older scroll restore is cancelled, the newer one wins
+	main.rebuild()
+	var g1: int = main._restore_gen
+	main.rebuild()
+	assert_int(main._restore_gen).is_equal(g1 + 1)
+	await _frames(6)
+	assert_int((main._node._scrolls()[0] as ScrollContainer).scroll_vertical).is_equal(40)
 	main.queue_free()
 	await _frames(3)

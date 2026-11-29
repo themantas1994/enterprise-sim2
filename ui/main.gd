@@ -6,6 +6,7 @@ extends Control
 ## pending confirms and scroll positions (capture_state / restore_state of the screens).
 
 const PANEL_DIR := "res://ui/panels/"
+const RESIZE_DELAY := 0.12   # s to wait after the last size_changed before rebuilding
 const NOTICE_TICKS := 80   # how long an event notice replaces the alert text (8 s)
 const SCREEN_OPTIONS := "options"
 const SCREEN_SAVES := "saves"
@@ -15,6 +16,9 @@ var kit: WidgetKit
 ## Tests set this to false to keep the player's real settings file out of the run.
 var load_settings := true
 var rebuilds := 0
+## Window resizing sends size_changed every frame: the rebuild waits this long (s) for the size to settle.
+## Tests set 0 for an immediate (next idle) rebuild.
+var resize_delay := RESIZE_DELAY
 
 var _ui: Control
 var _banner: AlertBanner
@@ -28,6 +32,8 @@ var _notice_until := -1
 var _last_tick := -1
 var _last_level := ""
 var _rebuild_queued := false
+var _rebuild_token := 0
+var _restore_gen := 0
 var _audio: UiAudio
 
 
@@ -45,7 +51,7 @@ func _ready() -> void:
 	if host != null:
 		host.snapshot_ready.connect(_on_snapshot)
 		host.scenario_changed.connect(_on_scenario_changed)
-	get_viewport().size_changed.connect(queue_rebuild)
+	get_viewport().size_changed.connect(_on_size_changed)
 	UiSettings.bus.changed.connect(_on_setting)
 	_build_ui({})
 	_on_snapshot(host.snapshot if host != null else {}, {})
@@ -58,6 +64,20 @@ func _exit_tree() -> void:
 
 func _on_setting(key: String) -> void:
 	if key == "text_scale":
+		queue_rebuild()
+
+
+func _on_size_changed() -> void:
+	if resize_delay <= 0.0:
+		queue_rebuild()
+		return
+	_rebuild_token += 1
+	_delayed_rebuild(_rebuild_token)
+
+
+func _delayed_rebuild(token: int) -> void:
+	await get_tree().create_timer(resize_delay).timeout
+	if token == _rebuild_token and is_inside_tree():
 		queue_rebuild()
 
 
@@ -155,9 +175,14 @@ func _build_ui(state: Dictionary) -> void:
 		_restore_scroll_later(_node, state)
 
 
+## One pending scroll restore at a time: a newer rebuild cancels the older one.
 func _restore_scroll_later(node: Control, state: Dictionary) -> void:
+	_restore_gen += 1
+	var gen := _restore_gen
 	for i in 3:
 		await get_tree().process_frame
+		if gen != _restore_gen or not is_inside_tree():
+			return
 	if is_instance_valid(node) and node == _node and state.has("node") and node.has_method("restore_scroll"):
 		node.call("restore_scroll", state["node"])
 	if is_instance_valid(_tab_scroll):
