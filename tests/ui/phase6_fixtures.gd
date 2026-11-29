@@ -40,8 +40,8 @@ static func ship_extra() -> Dictionary:
 		"warp": {"forcefield_on": true, "mode": "power", "stage": "online", "eject_ready": true, "auto_eject": false, "breach": false, "step": 3},
 		"fuel": {"generator_on": false, "bussard_on": false, "bussard_rate_m3h": 0.5, "bussard_tank_m3": 12.5, "generator_rate_m3h": 0.04, "burn_m3h": 0.03, "pods_ejected": false},
 		"nacelles": {
-			"port": {"attached": true, "coils_ok": 17, "inj_hz": 42.0, "inj_open_ns": 33.0, "plasma_flow": 0.7, "coil_heat": 0.9, "wear": 0.2},
-			"stbd": {"attached": true, "coils_ok": 18, "inj_hz": 0.0, "inj_open_ns": 0.0, "plasma_flow": 0.0, "coil_heat": 0.1, "wear": 0.9},
+			"port": {"attached": true, "coils_ok": 17, "inj_hz": 42.0, "inj_open_ns": 33.0, "plasma_flow": 0.7, "coil_heat": 0.9, "wear": 0.2, "injectors_closed": false},
+			"stbd": {"attached": true, "coils_ok": 18, "inj_hz": 0.0, "inj_open_ns": 0.0, "plasma_flow": 0.0, "coil_heat": 0.1, "wear": 0.9, "injectors_closed": true},
 			"shape": "altered", "retune": "retuning"},
 		"deflector": {"gens_on": 2, "output_pct": 72.0, "mw": 310.0, "steer_deg": -3.5, "saucer_units_on": 3, "sensor_mode": "narrow", "blind": true,
 			"sensors": {"subspace": {"usable": true, "quality": 0.8}, "gravimetric": {"usable": false, "quality": 0.0}, "longrange": {"usable": true, "quality": 0.5}}},

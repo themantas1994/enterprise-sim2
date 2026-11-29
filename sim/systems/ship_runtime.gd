@@ -345,26 +345,58 @@ func start_scenario(id: String) -> bool:
 ## Player command entry. Raw repair, damage and add_heat are not player commands (use assign_team etc.).
 func send(c: Dictionary) -> Dictionary:
 	if ["repair", "damage", "add_heat", "fire_ignite", "latent_fault", "nacelle_fault"].has(c.get("type", null)):
-		return ShipSystem.no("%s is not a player command" % str(c["type"]))
+		return _rejected(c, "%s is not a player command" % str(c["type"]))
 	var r := send_debug(c)
 	if r.get("accepted", false) and valid and c.get("type", "") != "":
 		_log("order", str(c.get("target", c.get("zone", c.get("launcher", "")))), str(c.get("type")))
 	return r
 
 
+## A rejected command: the result plus a `rejected` ship event (also in the log), so a panel can show why.
+func _rejected(c: Dictionary, reason: String) -> Dictionary:
+	if valid:
+		event("rejected", {"cmd": str(c.get("type", "")), "reason": reason})
+	return ShipSystem.no(reason)
+
+
 ## Same as send but also accepts raw repair, damage and add_heat. For tests and scenario setup only.
 func send_debug(c: Dictionary) -> Dictionary:
 	if not valid:
 		return ShipSystem.no("ship data invalid")
+	var r := _dispatch(c)
+	if not r.get("accepted", false) and not r.get("queued", false):
+		_rejected(c, str(r.get("reason", "")))
+	return r
+
+
+func _dispatch(c: Dictionary) -> Dictionary:
+	var e := ""
 	match c.get("type", null):
 		"fire_ignite":
-			environment.fire_ignite(str(c.get("zone", "")), float(c.get("level", 0.5)))
+			e = ShipSystem.chk_str(c, "zone", EnvironmentSystem.ZONES)
+			if e == "":
+				e = ShipSystem.chk_num(c, "level", 0.0, 1.0)
+			if e != "":
+				return ShipSystem.no(e)
+			environment.fire_ignite(c["zone"], float(c["level"]))
 			return ShipSystem.ok()
 		"latent_fault":
-			computer.add_latent_fault(str(c.get("target", "")), float(c.get("amount", 50.0)), int(c.get("at", tick + 100)))
+			e = ShipSystem.chk_str(c, "target")
+			if e == "":
+				e = ShipSystem.chk_num(c, "amount", 0.0, 100.0)
+			if e == "":
+				e = ShipSystem.chk_int(c, "at", 0, 1000000000)
+			if e != "":
+				return ShipSystem.no(e)
+			computer.add_latent_fault(c["target"], float(c["amount"]), int(c["at"]))
 			return ShipSystem.ok()
 		"nacelle_fault":
-			nacelles.inject_fault(str(c.get("target", "port")), float(c.get("rate", 0.001)))
+			e = ShipSystem.chk_str(c, "target", NacelleSystem.SIDES)
+			if e == "":
+				e = ShipSystem.chk_num(c, "rate", 0.0, 1.0)
+			if e != "":
+				return ShipSystem.no(e)
+			nacelles.inject_fault(c["target"], float(c["rate"]))
 			return ShipSystem.ok()
 	for s: ShipSystem in systems:
 		var r: Variant = s.handle(c, _snap)

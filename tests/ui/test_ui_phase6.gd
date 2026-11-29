@@ -56,9 +56,9 @@ const CONTROLS := {
 		"prime_fwd": [{"type": "torpedo_prime", "launcher": "fwd"}, false],
 		"prime_aft": [{"type": "torpedo_prime", "launcher": "aft"}, false],
 		"prime_saucer": [{"type": "torpedo_prime", "launcher": "saucer"}, false],
-		"fire_fwd": [{"type": "torpedo_fire", "launcher": "fwd"}, false],
-		"fire_aft": [{"type": "torpedo_fire", "launcher": "aft"}, false],
-		"fire_saucer": [{"type": "torpedo_fire", "launcher": "saucer"}, false],
+		"fire_fwd": [{"type": "torpedo_fire", "launcher": "fwd"}, true],
+		"fire_aft": [{"type": "torpedo_fire", "launcher": "aft"}, true],
+		"fire_saucer": [{"type": "torpedo_fire", "launcher": "saucer"}, true],
 		"ad_start": [{"type": "autodestruct_start", "by": "captain", "seconds": 60}, true],
 		"ad_confirm": [{"type": "autodestruct_confirm", "by": "captain"}, true],
 		"ad_abort": [{"type": "autodestruct_abort", "by": "captain"}, false],
@@ -74,15 +74,15 @@ const CONTROLS := {
 		"isolate_saucer": [{"type": "fire_isolate", "zone": "saucer", "value": true}, false],
 		"isolate_engineering": [{"type": "fire_isolate", "zone": "engineering", "value": false}, false],
 		"isolate_nacelles": [{"type": "fire_isolate", "zone": "nacelles", "value": true}, false],
-		"vent_saucer": [{"type": "fire_vent", "zone": "saucer"}, true],
-		"vent_engineering": [{"type": "fire_vent", "zone": "engineering"}, true],
-		"vent_nacelles": [{"type": "fire_vent", "zone": "nacelles"}, true],
+		"vent_saucer": [{"type": "fire_vent", "zone": "saucer", "co_order": true}, true],
+		"vent_engineering": [{"type": "fire_vent", "zone": "engineering", "co_order": true}, true],
+		"vent_nacelles": [{"type": "fire_vent", "zone": "nacelles", "co_order": true}, true],
 	},
 	"computer": {
-		"core_p1": [{"type": "computer_core_set", "target": "p1", "value": false}, false],
+		"core_p1": [{"type": "computer_core_set", "target": "p1", "value": false}, true],
 		"core_p2": [{"type": "computer_core_set", "target": "p2", "value": true}, false],
 		"core_e1": [{"type": "computer_core_set", "target": "e1", "value": true}, false],
-		"diag_1": [{"type": "diag_run", "level": 1, "target": "computer_core_p1"}, false],
+		"diag_1": [{"type": "diag_run", "level": 1, "target": "computer_core_p1"}, true],
 		"diag_2": [{"type": "diag_run", "level": 2, "target": "computer_core_p1"}, false],
 		"diag_3": [{"type": "diag_run", "level": 3, "target": "computer_core_p1"}, false],
 		"diag_4": [{"type": "diag_run", "level": 4, "target": "computer_core_p1"}, false],
@@ -347,9 +347,14 @@ func test_cold_start_steps_and_fuel_readouts_on_the_existing_panels() -> void:
 	var m := await _mount("warp_core", "desktop")
 	assert_int((m[0]._gg["step"] as SegBar).on).is_equal(3)
 	assert_int((m[0]._gg["step"] as SegBar).total).is_equal(3)
+	assert_str((m[0]._gg["step"] as SegBar).value_text).is_equal("ONLINE")
+	assert_str(m[0]._core.label).is_equal("CORE ONLINE")     # the stage word is not repeated
 	m[1].ship_extra["warp"]["step"] = 1
+	m[1].ship_extra["warp"]["stage"] = "heated"
+	m[1].comps["warp_core"]["state"] = "cold"
 	m[2].step_once()
 	assert_int((m[0]._gg["step"] as SegBar).on).is_equal(1)
+	assert_str(m[0]._core.label).is_equal("CORE COLD HEATED")
 	var f := await _mount("fuel", "desktop")
 	assert_str(_ro(f[0], "bussard_level").value_text).is_equal("12.5 M3")
 	assert_str(_ro(f[0], "bussard").value_text).is_equal("OFF")
@@ -359,6 +364,52 @@ func test_cold_start_steps_and_fuel_readouts_on_the_existing_panels() -> void:
 	sh[1].ship_extra["shields"]["compensation_ok"] = false
 	sh[2].step_once()
 	assert_str((sh[0].find_child("ctl_compensation", true, false) as PanelButton).sub_caption).is_equal("ON, FAILED")
+
+
+func test_shelter_order_cancels_instead_of_restarting_an_evacuation() -> void:
+	var m := await _mount("environment", "desktop")
+	var b := (m[0] as PanelBase).find_child("ctl_shelter", true, false) as PanelButton
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "shelter_order", "value": true})
+	m[1].ship_extra["environment"]["evacuating"] = true
+	m[2].step_once()
+	assert_str(b.caption).is_equal("CANCEL SHELTER")
+	assert_str(b.sub_caption).is_equal("EVACUATING")
+	var n: int = m[1].commands.size()
+	b.pressed.emit()
+	assert_int(m[1].commands.size()).is_equal(n + 1)
+	assert_dict(m[1].commands[-1]).is_equal({"type": "shelter_order", "value": false})
+	m[1].ship_extra["environment"]["evacuating"] = false
+	m[1].ship_extra["environment"]["evacuated"] = true
+	m[2].step_once()
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "shelter_order", "value": false})
+
+
+func test_injectors_button_uses_the_closed_flag_both_ways() -> void:
+	var m := await _mount("nacelles", "desktop")
+	var p: PanelBase = m[0]
+	var b := p.find_child("ctl_inj_port", true, false) as PanelButton
+	assert_str(b.sub_caption).is_equal("OPEN")
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "nacelle_injector_set", "target": "port", "value": false})
+	m[1].ship_extra["nacelles"]["port"]["injectors_closed"] = true
+	m[1].ship_extra["nacelles"]["port"]["inj_hz"] = 40.0     # the flag decides, not the frequency
+	m[2].step_once()
+	assert_str(b.sub_caption).is_equal("CLOSED")
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "nacelle_injector_set", "target": "port", "value": true})
+
+
+func test_assign_team_never_takes_a_busy_team_and_says_so() -> void:
+	var m := await _mount("computer", "desktop")
+	m[1].ship_extra["damage_control"]["teams"]["dc_team_1"]["state"] = "busy"
+	m[2].step_once()
+	var b := (m[0] as PanelBase).find_child("ctl_assign", true, false) as PanelButton
+	var n: int = m[1].commands.size()
+	b.pressed.emit()
+	assert_int(m[1].commands.size()).is_equal(n)
+	assert_str(b.sub_caption).contains("NO TEAM FREE")
 
 
 func test_destructive_buttons_need_a_second_press_and_disarm_after_three_seconds() -> void:

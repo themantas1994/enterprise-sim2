@@ -48,9 +48,9 @@
       "chambers_per_engine": {"value": 3, "source": "D-IMP-009"},
       "state": "cold",
       "deck": {"value": 10, "source": "D-IMP-002"},
-      "max_output": {"value": 500.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
-      "rated": {"value": 400.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
-      "output": {"value": 400.0, "source": "estimate", "reason": "backup reactor, runs at rated when online (D-IMP-009)"},
+      "max_output": {"value": 800.0, "source": "estimate", "reason": "game-sized; large enough to carry the saucer's SIF, IDF and shields alone in Separated Flight (D-IMP-009, D-SEP-016)"},
+      "rated": {"value": 800.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
+      "output": {"value": 640.0, "source": "estimate", "reason": "backup reactor, runs at rated when online (D-IMP-009)"},
       "startup_ticks": {"value": 100, "source": "estimate", "reason": "10 s to hot standby, game tuning (D-IMP-009)"},
       "breach_ticks": {"value": 300, "source": "estimate", "reason": "game tuning (D-IMP-009)"},
       "heat_threshold": {"value": 150.0, "source": "estimate", "reason": "game temperature scale (D-IMP-009)"},
@@ -64,9 +64,9 @@
       "chambers_per_engine": {"value": 3, "source": "D-IMP-009"},
       "state": "cold",
       "deck": {"value": 10, "source": "D-IMP-002"},
-      "max_output": {"value": 500.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
-      "rated": {"value": 400.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
-      "output": {"value": 400.0, "source": "estimate", "reason": "backup reactor, runs at rated when online (D-IMP-009)"},
+      "max_output": {"value": 800.0, "source": "estimate", "reason": "game-sized; large enough to carry the saucer's SIF, IDF and shields alone in Separated Flight (D-IMP-009, D-SEP-016)"},
+      "rated": {"value": 800.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
+      "output": {"value": 640.0, "source": "estimate", "reason": "backup reactor, runs at rated when online (D-IMP-009)"},
       "startup_ticks": {"value": 100, "source": "estimate", "reason": "10 s to hot standby, game tuning (D-IMP-009)"},
       "breach_ticks": {"value": 300, "source": "estimate", "reason": "game tuning (D-IMP-009)"},
       "heat_threshold": {"value": 150.0, "source": "estimate", "reason": "game temperature scale (D-IMP-009)"},
@@ -175,13 +175,13 @@
       "id": "feed_impulse_saucer_1",
       "from": "impulse_saucer_1",
       "to": "eps_node_saucer",
-      "capacity": {"value": 500.0, "source": "estimate", "reason": "game-sized grid so the cruise and alert loads fit; no verified figure (D-EPS-002)"}
+      "capacity": {"value": 800.0, "source": "estimate", "reason": "game-sized grid so the cruise and alert loads fit; no verified figure (D-EPS-002)"}
     },
     {
       "id": "feed_impulse_saucer_2",
       "from": "impulse_saucer_2",
       "to": "eps_node_saucer",
-      "capacity": {"value": 500.0, "source": "estimate", "reason": "game-sized grid so the cruise and alert loads fit; no verified figure (D-EPS-002)"}
+      "capacity": {"value": 800.0, "source": "estimate", "reason": "game-sized grid so the cruise and alert loads fit; no verified figure (D-EPS-002)"}
     },
     {
       "id": "feed_aux_fusion_1",
@@ -233,7 +233,7 @@
     },
     {
       "id": "ld_sif_grid",
-      "from": "eps_node_engineering",
+      "from": "eps_node_saucer",
       "to": "sif_grid",
       "capacity": {"value": 1500.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
     },
@@ -368,6 +368,24 @@
       "from": "eps_node_saucer",
       "to": "torpedo_launcher_saucer",
       "capacity": {"value": 50.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
+    },
+    {
+      "id": "ld_sif_grid_battle",
+      "from": "eps_node_engineering",
+      "to": "sif_grid_battle",
+      "capacity": {"value": 1500.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
+    },
+    {
+      "id": "ld_idf_grid_battle",
+      "from": "eps_node_engineering",
+      "to": "idf_grid_battle",
+      "capacity": {"value": 80.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
+    },
+    {
+      "id": "ld_shield_grid_battle",
+      "from": "eps_node_engineering",
+      "to": "shield_grid_battle",
+      "capacity": {"value": 3300.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
     }
   ],
   "consumers": [
@@ -398,20 +416,23 @@
     {
       "id": "shield_grid",
       "name": "Deflector shield grid",
-      "demand": {"value": 1152.0, "source": "D-SHLD-011", "reason": "nominal cruise graviton load, 3 generators x 384 MW; recomputed every tick"},
-      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"}
+      "demand": {"value": 384.0, "source": "D-SHLD-011", "reason": "nominal cruise graviton load, 3 generators x 384 MW; recomputed every tick"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_grid",
       "name": "Inertial damping grid",
-      "demand": {"value": 24.0, "source": "estimate", "reason": "initial: 4 generators x 6 MW, recomputed every tick; see D-IDF-003, D-IDF-004"},
-      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"}
+      "demand": {"value": 12.0, "source": "estimate", "reason": "initial: 4 generators x 6 MW, recomputed every tick; see D-IDF-003, D-IDF-004"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_grid",
       "name": "Structural integrity grid",
-      "demand": {"value": 480.0, "source": "estimate", "reason": "initial: 2 generators x 240 MW, recomputed every tick; see D-SIF-003, D-SIF-004"},
-      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"}
+      "demand": {"value": 240.0, "source": "estimate", "reason": "initial: 2 generators x 240 MW, recomputed every tick; see D-SIF-003, D-SIF-004"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "nav_deflector",
@@ -466,98 +487,119 @@
       "name": "Bussard collector port",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "bussard_collector_stbd",
       "name": "Bussard collector stbd",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_p1",
       "name": "RCS quad primary 1",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_p2",
       "name": "RCS quad primary 2",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_p3",
       "name": "RCS quad primary 3",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_p4",
       "name": "RCS quad primary 4",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_e1",
       "name": "RCS quad engineering 1",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "rcs_quad_e2",
       "name": "RCS quad engineering 2",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "tractor_fore",
       "name": "Tractor emitter fore",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "tractor_aft",
       "name": "Tractor emitter aft",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "tractor_dorsal",
       "name": "Tractor emitter dorsal",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 7, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "torpedo_launcher_fwd",
       "name": "Torpedo launcher forward (Deck 25)",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 8, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "torpedo_launcher_aft",
       "name": "Torpedo launcher aft (Deck 35)",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 8, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "torpedo_launcher_saucer",
       "name": "Torpedo launcher saucer (aft-firing)",
       "demand": {"value": 0.0, "source": "estimate", "reason": "idle; the system sets its demand while it works (D-RCS-009, D-TRAC-009)"},
       "priority": {"value": 8, "source": "estimate", "reason": "low priority load, overwritten by the mode profile where listed (D-EPS-003)"},
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
+    },
+    {
+      "id": "sif_grid_battle",
+      "name": "Structural integrity field, Battle Section",
+      "demand": {"value": 240.0, "source": "estimate", "reason": "initial demand; the system sets it every tick (D-SEP-015)"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
+    },
+    {
+      "id": "idf_grid_battle",
+      "name": "Inertial damping field, Battle Section",
+      "demand": {"value": 12.0, "source": "estimate", "reason": "initial demand; the system sets it every tick (D-SEP-015)"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
+    },
+    {
+      "id": "shield_grid_battle",
+      "name": "Deflector shields, Battle Section and nacelle pylons",
+      "demand": {"value": 768.0, "source": "estimate", "reason": "initial demand; the system sets it every tick (D-SEP-015)"},
+      "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     }
   ],
   "junctions": [
@@ -828,169 +870,198 @@
       "id": "shield_gen_p1",
       "name": "Shield generator p1",
       "deck": {"value": 10, "source": "D-SHLD-001"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_p2",
       "name": "Shield generator p2",
       "deck": {"value": 10, "source": "D-SHLD-001"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_p3",
       "name": "Shield generator p3",
       "deck": {"value": 10, "source": "D-SHLD-001"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_p4",
       "name": "Shield generator p4",
       "deck": {"value": 10, "source": "D-SHLD-001"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_p5",
       "name": "Shield generator p5",
       "deck": {"value": 10, "source": "D-SHLD-001"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_s1",
       "name": "Shield generator s1",
       "deck": {"value": 31, "source": "D-SHLD-002"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_s2",
       "name": "Shield generator s2",
       "deck": {"value": 31, "source": "D-SHLD-002"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_s3",
       "name": "Shield generator s3",
       "deck": {"value": 31, "source": "D-SHLD-002"},
-      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"}
+      "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_np1",
       "name": "Nacelle shield generator np1",
       "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
-      "per_nacelle": {"value": 2, "source": "D-SHLD-003"}
+      "per_nacelle": {"value": 2, "source": "D-SHLD-003"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_np2",
       "name": "Nacelle shield generator np2",
       "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
-      "per_nacelle": {"value": 2, "source": "D-SHLD-003"}
+      "per_nacelle": {"value": 2, "source": "D-SHLD-003"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_ns1",
       "name": "Nacelle shield generator ns1",
       "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
-      "per_nacelle": {"value": 2, "source": "D-SHLD-003"}
+      "per_nacelle": {"value": 2, "source": "D-SHLD-003"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_gen_ns2",
       "name": "Nacelle shield generator ns2",
       "rated_mw": {"value": 384, "source": "D-SHLD-004, D-SHLD-005"},
-      "per_nacelle": {"value": 2, "source": "D-SHLD-003"}
+      "per_nacelle": {"value": 2, "source": "D-SHLD-003"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_backup_primary",
       "name": "Primary hull backup shield generators",
-      "units": {"value": 4, "source": "D-SHLD-008"}
+      "units": {"value": 4, "source": "D-SHLD-008"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "shield_backup_secondary",
       "name": "Secondary hull backup shield generators",
-      "units": {"value": 4, "source": "D-SHLD-008"}
+      "units": {"value": 4, "source": "D-SHLD-008"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_gen_p1",
       "name": "SIF generator p1",
       "deck": {"value": 11, "source": "D-SIF-001"},
-      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"}
+      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_gen_p2",
       "name": "SIF generator p2",
       "deck": {"value": 11, "source": "D-SIF-001"},
-      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"}
+      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_gen_p3",
       "name": "SIF generator p3",
       "deck": {"value": 11, "source": "D-SIF-001"},
-      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"}
+      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_gen_s1",
       "name": "SIF generator s1",
       "deck": {"value": 32, "source": "D-SIF-002"},
-      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"}
+      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_gen_s2",
       "name": "SIF generator s2",
       "deck": {"value": 32, "source": "D-SIF-002"},
-      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"}
+      "rated_mw": {"value": 240, "source": "D-SIF-003, D-SIF-004"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_backup_primary",
       "name": "Primary hull SIF backups",
-      "units": {"value": 2, "source": "D-SIF-007"}
+      "units": {"value": 2, "source": "D-SIF-007"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_backup_secondary",
       "name": "Secondary hull SIF backups",
-      "units": {"value": 2, "source": "D-SIF-007"}
+      "units": {"value": 2, "source": "D-SIF-007"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_p1",
       "name": "IDF generator p1",
       "deck": {"value": 11, "source": "D-IDF-001"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_p2",
       "name": "IDF generator p2",
       "deck": {"value": 11, "source": "D-IDF-001"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_p3",
       "name": "IDF generator p3",
       "deck": {"value": 11, "source": "D-IDF-001"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_p4",
       "name": "IDF generator p4",
       "deck": {"value": 11, "source": "D-IDF-001"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_e1",
       "name": "IDF generator e1",
       "deck": {"value": 33, "source": "D-IDF-002"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_gen_e2",
       "name": "IDF generator e2",
       "deck": {"value": 33, "source": "D-IDF-002"},
-      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"}
+      "rated_mw": {"value": 6, "source": "D-IDF-003, D-IDF-004"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_backup_primary",
       "name": "Primary hull IDF backups",
-      "units": {"value": 3, "source": "D-IDF-007"}
+      "units": {"value": 3, "source": "D-IDF-007"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_backup_secondary",
       "name": "Engineering hull IDF backups",
-      "units": {"value": 3, "source": "D-IDF-007"}
+      "units": {"value": 3, "source": "D-IDF-007"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "dc_team_1",
@@ -1015,553 +1086,553 @@
     {
       "id": "nacelle_coil_port_01",
       "name": "Nacelle coil port 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_02",
       "name": "Nacelle coil port 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_03",
       "name": "Nacelle coil port 3",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_04",
       "name": "Nacelle coil port 4",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_05",
       "name": "Nacelle coil port 5",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_06",
       "name": "Nacelle coil port 6",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_07",
       "name": "Nacelle coil port 7",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_08",
       "name": "Nacelle coil port 8",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_09",
       "name": "Nacelle coil port 9",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_10",
       "name": "Nacelle coil port 10",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_11",
       "name": "Nacelle coil port 11",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_12",
       "name": "Nacelle coil port 12",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_13",
       "name": "Nacelle coil port 13",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_14",
       "name": "Nacelle coil port 14",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_15",
       "name": "Nacelle coil port 15",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_16",
       "name": "Nacelle coil port 16",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_17",
       "name": "Nacelle coil port 17",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_port_18",
       "name": "Nacelle coil port 18",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_01",
       "name": "Nacelle coil stbd 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_02",
       "name": "Nacelle coil stbd 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_03",
       "name": "Nacelle coil stbd 3",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_04",
       "name": "Nacelle coil stbd 4",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_05",
       "name": "Nacelle coil stbd 5",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_06",
       "name": "Nacelle coil stbd 6",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_07",
       "name": "Nacelle coil stbd 7",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_08",
       "name": "Nacelle coil stbd 8",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_09",
       "name": "Nacelle coil stbd 9",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_10",
       "name": "Nacelle coil stbd 10",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_11",
       "name": "Nacelle coil stbd 11",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_12",
       "name": "Nacelle coil stbd 12",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_13",
       "name": "Nacelle coil stbd 13",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_14",
       "name": "Nacelle coil stbd 14",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_15",
       "name": "Nacelle coil stbd 15",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_16",
       "name": "Nacelle coil stbd 16",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_17",
       "name": "Nacelle coil stbd 17",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_coil_stbd_18",
       "name": "Nacelle coil stbd 18",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
       "id": "nacelle_latches_port",
       "name": "Nacelle release latches port",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 10, "source": "D-NAC-009", "reason": "ten explosive structural latches release one nacelle"}
     },
     {
       "id": "nacelle_latches_stbd",
       "name": "Nacelle release latches stbd",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 10, "source": "D-NAC-009", "reason": "ten explosive structural latches release one nacelle"}
     },
     {
       "id": "navdef_gen_1",
       "name": "Navigational deflector generator 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 6, "source": "D-NAVD-002", "reason": "six graviton polarity sources per generator"}
     },
     {
       "id": "navdef_gen_2",
       "name": "Navigational deflector generator 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 6, "source": "D-NAVD-002", "reason": "six graviton polarity sources per generator"}
     },
     {
       "id": "navdef_gen_3",
       "name": "Navigational deflector generator 3",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 6, "source": "D-NAVD-002", "reason": "six graviton polarity sources per generator"}
     },
     {
       "id": "navdef_saucer_1",
       "name": "Saucer deflector unit 1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAVD-014", "reason": "one of four fixed-focus units of the Saucer Module"}
     },
     {
       "id": "navdef_saucer_2",
       "name": "Saucer deflector unit 2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAVD-014", "reason": "one of four fixed-focus units of the Saucer Module"}
     },
     {
       "id": "navdef_saucer_3",
       "name": "Saucer deflector unit 3",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAVD-014", "reason": "one of four fixed-focus units of the Saucer Module"}
     },
     {
       "id": "navdef_saucer_4",
       "name": "Saucer deflector unit 4",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-NAVD-014", "reason": "one of four fixed-focus units of the Saucer Module"}
     },
     {
       "id": "sensor_subspace",
       "name": "Subspace stress sensor",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sensor_gravimetric",
       "name": "Gravimetric sensor",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sensor_longrange",
       "name": "Long-range navigation sensor",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "latch_01",
       "name": "Docking latch 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_02",
       "name": "Docking latch 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_03",
       "name": "Docking latch 3",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_04",
       "name": "Docking latch 4",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_05",
       "name": "Docking latch 5",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_06",
       "name": "Docking latch 6",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_07",
       "name": "Docking latch 7",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_08",
       "name": "Docking latch 8",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_09",
       "name": "Docking latch 9",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_10",
       "name": "Docking latch 10",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_11",
       "name": "Docking latch 11",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_12",
       "name": "Docking latch 12",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_13",
       "name": "Docking latch 13",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_14",
       "name": "Docking latch 14",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_15",
       "name": "Docking latch 15",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_16",
       "name": "Docking latch 16",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_17",
       "name": "Docking latch 17",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "latch_18",
       "name": "Docking latch 18",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-SEP-001", "reason": "one of the 18 structural docking latches (9 pairs, D-SEP-014)"}
     },
     {
       "id": "sep_umbilicals",
       "name": "Quick-disconnect umbilicals",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "computer_bridge_main",
       "name": "Main Bridge subprocessors",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 19, "source": "D-COMP-011", "reason": "7 dedicated plus 12 shared subprocessors"}
     },
     {
       "id": "computer_bridge_battle",
       "name": "Battle Bridge subprocessors",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 19, "source": "D-COMP-011", "reason": "7 dedicated plus 12 shared subprocessors"}
     },
     {
       "id": "phaser_arr_01",
       "name": "Phaser array 1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_02",
       "name": "Phaser array 2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_03",
       "name": "Phaser array 3",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_04",
       "name": "Phaser array 4",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_05",
       "name": "Phaser array 5",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_06",
       "name": "Phaser array 6",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_07",
       "name": "Phaser array 7",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_08",
       "name": "Phaser array 8",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_09",
       "name": "Phaser array 9",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_10",
       "name": "Phaser array 10",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_11",
       "name": "Phaser array 11",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "phaser_arr_12",
       "name": "Phaser array 12",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "estimate", "reason": "one of the 12 arrays modelled; the count follows D-PHAS-013, an estimate row"}
     },
     {
       "id": "env_primary_a",
       "name": "Primary life support system A",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-ENVS-001", "reason": "one of two parallel primary systems"}
     },
     {
       "id": "env_primary_b",
       "name": "Primary life support system B",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-ENVS-001", "reason": "one of two parallel primary systems"}
     },
     {
       "id": "env_reserve",
       "name": "Reserve life support",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 1, "source": "D-ENVS-004", "reason": "third set of processors"}
     },
     {
       "id": "gravity_saucer_1",
       "name": "Gravity network saucer 1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 400, "source": "D-ENVS-007", "reason": "400 generators per saucer network"}
     },
     {
       "id": "gravity_saucer_2",
       "name": "Gravity network saucer 2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 400, "source": "D-ENVS-007", "reason": "400 generators per saucer network"}
     },
     {
       "id": "gravity_battle_1",
       "name": "Gravity network Battle Section 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 200, "source": "D-ENVS-007", "reason": "200 generators per Battle Section network"}
     },
     {
       "id": "gravity_battle_2",
       "name": "Gravity network Battle Section 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 200, "source": "D-ENVS-007", "reason": "200 generators per Battle Section network"}
     },
     {
       "id": "shelters",
       "name": "Emergency shelters",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 52, "source": "D-ENVS-010", "reason": "52 shelters, 65 crew each"}
     },
     {
       "id": "contingency_modules",
       "name": "Contingency air and power modules",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
       "count": {"value": 425, "source": "D-ENVS-009", "reason": "425 modules at corridor junctions"}
     },
     {
       "id": "fire_zone_saucer",
       "name": "Fire zone saucer",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "fire_zone_engineering",
       "name": "Fire zone engineering",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "fire_zone_nacelles",
       "name": "Fire zone nacelles",
-      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section), game assignment (D-SEP-014)"}
+      "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     }
   ],
   "panels": {
@@ -1615,7 +1686,10 @@
         "life_support",
         "computer_core_p1",
         "computer_core_p2",
-        "computer_core_e1"
+        "computer_core_e1",
+        "shield_grid_battle",
+        "sif_grid_battle",
+        "idf_grid_battle"
       ]
     },
     "warp_core": {
@@ -1705,7 +1779,10 @@
         "life_support",
         "computer_core_p1",
         "computer_core_p2",
-        "computer_core_e1"
+        "computer_core_e1",
+        "shield_grid_battle",
+        "sif_grid_battle",
+        "idf_grid_battle"
       ]
     },
     "shields": {
@@ -1725,7 +1802,8 @@
         "shield_gen_ns1",
         "shield_gen_ns2",
         "shield_backup_primary",
-        "shield_backup_secondary"
+        "shield_backup_secondary",
+        "shield_grid_battle"
       ]
     },
     "impulse": {
@@ -1760,7 +1838,9 @@
         "idf_gen_e1",
         "idf_gen_e2",
         "idf_backup_primary",
-        "idf_backup_secondary"
+        "idf_backup_secondary",
+        "sif_grid_battle",
+        "idf_grid_battle"
       ]
     },
     "damage_control": {
@@ -1940,7 +2020,13 @@
         "latch_16",
         "latch_17",
         "latch_18",
-        "sep_umbilicals"
+        "sep_umbilicals",
+        "sif_grid",
+        "sif_grid_battle",
+        "idf_grid",
+        "idf_grid_battle",
+        "shield_grid",
+        "shield_grid_battle"
       ]
     },
     "engineering_log": {
@@ -1983,7 +2069,7 @@
       "ff_hold": {"value": 0.9, "source": "estimate", "reason": "strength needed to contain a breach (D-CORE-004)"},
       "field_critical_pct": {"value": 40.0, "source": "D-CORE-002"},
       "field_collapse_pct": {"value": 15.0, "source": "D-CORE-002"},
-      "auto_eject_field_pct": {"value": 20.0, "source": "estimate", "reason": "D1: containment field level at which the safety forcefield counts as failed and the core is ejected, just above the 15 percent collapse level (D-SAFE-003, D-CORE-002)"}
+      "auto_eject_field_pct": {"value": 20.0, "source": "estimate", "reason": "D1: containment field level at which the safety forcefield counts as failed and the core is ejected (D-SAFE-013, above the 15 percent collapse level of D-CORE-002)"}
     },
     "fuel": {
       "pod_m3": {"value": 100.0, "source": "D-FUEL-002"},
@@ -1998,7 +2084,7 @@
       "containment_ok_pf": {"value": 0.9, "source": "estimate", "reason": "delivered share that holds containment (D-FUEL-001)"},
       "containment_decay": {"value": 0.0005, "source": "estimate", "reason": "containment lost per tick without power (D-FUEL-001)"},
       "containment_regain": {"value": 0.002, "source": "estimate", "reason": "containment regained per tick with power (D-FUEL-001)"},
-      "containment_collapse": {"value": 0.15, "source": "estimate", "reason": "pods reuse the 15% field collapse level of D-CORE-002; automatic ejection (D-SAFE-005) (D-FUEL-005)"},
+      "containment_collapse": {"value": 0.15, "source": "estimate", "reason": "pods reuse the 15% field collapse level of D-CORE-002; automatic ejection (D-SAFE-005) (D-SAFE-005)"},
       "pod_leak_m3": {"value": 0.2, "source": "estimate", "reason": "m3 per tick lost by a pod at zero integrity (D-FUEL-005)"},
       "generator_m3_per_h": {"value": 0.08, "source": "D-FUEL-013"},
       "generator_ratio": {"value": 10.0, "source": "D-FUEL-014"},
@@ -2071,15 +2157,13 @@
       "nac_collapse_pf": {"value": 0.5, "source": "estimate", "reason": "delivered share of nacelle power below which warp collapses (D-CORE-004)"},
       "nav_gen_mw": {"value": 768.0, "source": "D-NAVD-002, D-NAVD-003", "reason": "6 sources x 128 MW"},
       "nav_impulse_mw": {"value": 27.0, "source": "D-NAVD-006"},
-      "nav_warp_fraction": {"value": 0.8, "source": "D-NAVD-008", "reason": "share of normal output needed up to warp 8"},
-      "nav_fraction_until": {"value": 8.0, "source": "D-NAVD-008", "reason": "the 80% figure holds up to warp 8"},
-      "nav_high_fraction": {"value": 0.8, "source": "estimate", "reason": "above warp 8 the ledger gives no share; the 80% is kept as a game choice (D-NAVD-008)"},
       "nav_gens_2_above": {"value": 8.0, "source": "D-NAVD-011", "reason": "a second generator runs above warp 8"},
       "nav_gens_3_above": {"value": 9.2, "source": "D-NAVD-011", "reason": "a third generator runs above warp 9.2"},
       "impulse_idle_mw": {"value": 10.0, "source": "estimate", "reason": "impulse drive idle load (D-IMP-009)"},
       "impulse_max_mw": {"value": 400.0, "source": "estimate", "reason": "impulse drive load at full normal impulse; canon figure D-IMP-003 does not fit the grid (D-IMP-009)"},
       "impulse_slew": {"value": 0.02, "source": "estimate", "reason": "impulse fraction change per tick (D-IMP-009)"},
-      "impulse_speed_c": {"value": 0.25, "source": "D-IMP-006"}
+      "impulse_speed_c": {"value": 0.25, "source": "D-IMP-006"},
+      "nav_curve": {"value": [[0.0, 0.035], [1.0, 0.2], [2.0, 0.32], [3.0, 0.43], [4.0, 0.52], [5.0, 0.6], [6.0, 0.67], [7.0, 0.74], [8.0, 0.8], [9.0, 0.85], [9.9, 0.9]], "source": "estimate", "reason": "share of one generator's 768 MW rating needed at a warp factor: it starts at the 27 MW of impulse (D-NAVD-006), rises monotonically to 80 percent at Warp 8 (D-NAVD-008) and flattens above; the interior points are game values (D-NAVD-015)"}
     },
     "damage_control": {
       "base_ticks": {"value": 100, "source": "estimate", "reason": "work time of a repair (D-DMG-001)"},
@@ -2094,7 +2178,7 @@
       "impulse_cruise_mw": {"value": 1200.0, "source": "estimate", "reason": "main impulse setting at cruise: carries ship power if the core goes down (D-SAFE-002, D-IMP-009)"},
       "reduced_impulse_mw": {"value": 1100.0, "source": "estimate", "reason": "minimum main impulse that covers onboard use (D-MODE-012), game-sized (D-IMP-009)"},
       "phaser_allocation": {"value": {"cruise": 0.1, "yellow_alert": 0.5, "red_alert": 1.0, "reduced_power": 0.0, "external_support": 0.0, "separated_flight": 1.0}, "source": "estimate", "reason": "phaser charge share by mode (D-EPS-003)"},
-      "priorities": {"value": {"cruise": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9}, "yellow_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "antimatter_generator": 9}, "red_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9}, "reduced_power": {"antimatter_containment": 0, "life_support": 1, "sif_grid": 2, "idf_grid": 2, "computer_core_p1": 3, "computer_core_p2": 3, "computer_core_e1": 3, "warp_core_aux": 1, "impulse_drive": 5, "shield_grid": 6, "nav_deflector": 7, "warp_nacelle_port": 8, "warp_nacelle_stbd": 8, "phaser_array": 9, "antimatter_generator": 9}, "external_support": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9}, "separated_flight": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9}}, "source": "estimate", "reason": "consumer priorities per mode, lower number = served first; shed lowest priority first (D-EPS-003) (D-EPS-003)"},
+      "priorities": {"value": {"cruise": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "yellow_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "red_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "reduced_power": {"antimatter_containment": 0, "life_support": 1, "sif_grid": 2, "idf_grid": 2, "computer_core_p1": 3, "computer_core_p2": 3, "computer_core_e1": 3, "warp_core_aux": 1, "impulse_drive": 5, "shield_grid": 6, "nav_deflector": 7, "warp_nacelle_port": 8, "warp_nacelle_stbd": 8, "phaser_array": 9, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 6}, "external_support": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "separated_flight": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}}, "source": "estimate", "reason": "consumer priorities per mode, lower number = served first; shed lowest priority first (D-EPS-003) (D-EPS-003)"},
       "core_frac_separated": {"value": 0.9, "source": "D-MODE-009"},
       "external_aux_mw": {"value": 100.0, "source": "estimate", "reason": "one auxiliary fusion generator on at hard dock (D-MODE-023, D-IMP-010)"},
       "cruise_reference_mw": {"value": 1830.0, "source": "estimate", "reason": "total consumer demand of the ship at the Cruise preset, measured about 1,830 MW; the reference of the 26 percent Reduced Power trigger (D-MODE-014)"},
@@ -2132,16 +2216,16 @@
       "transfer_per_tick": {"value": 0.5, "source": "estimate", "reason": "m3 per tick moved from the holding tank to the main tank (D-BUSS-006, D-BUSS-007)"}
     },
     "nacelles": {
-      "bands": {"value": [{"max_warp": 4.5, "from": 1.0, "to": 4.0, "hz": [30.0, 40.0], "ns": [25.0, 30.0]}, {"max_warp": 7.5, "from": 5.0, "to": 7.0, "hz": [40.0, 50.0], "ns": [30.0, 40.0]}, {"max_warp": 9.9, "from": 8.0, "to": 9.9, "hz": [50.0, 50.0], "ns": [40.0, 53.0]}], "source": "D-NAC-002, D-NAC-003, D-NAC-004, D-NAC-005, D-NAC-006, D-NAC-007", "reason": "injector firing rate (Hz) and open time (ns) per warp band; the position inside a band is an interpolation (estimate, D-NAC-017); the open time stays below the longest safe cycle of 53 ns"},
+      "bands": {"value": [{"max_warp": 4.5, "from": 1.0, "to": 4.0, "hz": [30.0, 40.0], "ns": [25.0, 30.0]}, {"max_warp": 7.5, "from": 5.0, "to": 7.0, "hz": [40.0, 50.0], "ns": [30.0, 40.0]}, {"max_warp": 9.9, "from": 8.0, "to": 9.9, "hz": [50.0, 50.0], "ns": [40.0, 50.0], "flat": true}], "source": "D-NAC-002, D-NAC-003, D-NAC-004, D-NAC-005, D-NAC-006, D-NAC-007", "reason": "injector firing rate (Hz) and open time (ns) per warp band; the open time is 40 to 50 ns at Warp 8 to 9.9 and flattens towards the top (D-NAC-008); the position inside a band is an interpolation (estimate, D-NAC-017)"},
       "retune_ticks": {"value": 100, "source": "estimate", "reason": "time the controller needs to retune the field to the altered shape after separation (D-NAC-014, D-NAC-017)"},
       "heat_gain": {"value": 0.0002, "source": "estimate", "reason": "coil heating per tick at full plasma flow (D-NAC-017)"},
       "heat_cool": {"value": 0.0004, "source": "estimate", "reason": "coil cooling per tick; holds full flow at half the failure level (D-NAC-017)"},
-      "wear_per_tick": {"value": 1e-06, "source": "estimate", "reason": "coil wear per tick at full flow (D-NAC-017)"}
+      "wear_per_tick": {"value": 1e-06, "source": "estimate", "reason": "coil wear per tick at full flow (D-NAC-017)"},
+      "alarm_ns": {"value": 53.0, "source": "D-NAC-007", "reason": "longest safe injector cycle; the alarm limit above the 50 ns top of the band"}
     },
     "deflector": {
       "blind_pct": {"value": 55.0, "source": "D-NAVD-010", "reason": "output share above which subspace and gravimetric sensors lose usable data in wide mode"},
       "narrow_bonus_pct": {"value": 15.0, "source": "estimate", "reason": "narrow mode raises the blind limit by this much; the manual says only that it depends on sensor mode and field of view (D-NAVD-015)"},
-      "longrange_pct": {"value": 90.0, "source": "estimate", "reason": "the long-range navigation sensors stay usable at warp, D-MODE-018 (D-NAVD-015)"},
       "blind_span_pct": {"value": 30.0, "source": "estimate", "reason": "output span over which sensor quality falls from full to nothing (D-NAVD-015)"}
     },
     "tractor": {
@@ -2159,22 +2243,24 @@
       "quad_mw": {"value": 20.0, "source": "estimate", "reason": "power per quad at work (D-RCS-009)"},
       "fuel_per_quad_tick": {"value": 0.002, "source": "estimate", "reason": "m3 per quad per tick at work (D-RCS-009)"},
       "refill_per_tick": {"value": 0.05, "source": "estimate", "reason": "m3 per tick pumped back from the main tank by the 3 pump sets (D-RCS-007, D-RCS-009)"},
-      "thrust_per_quad_n": {"value": 3000000.0, "source": "D-RCS-004", "reason": "one main engine with one nozzle per quad, the quad count of engines is a game choice (D-RCS-009)"}
+      "thrust_per_quad_n": {"value": 3000000.0, "source": "D-RCS-004", "reason": "one main engine with one nozzle per quad, the quad count of engines is a game choice (D-RCS-009)"},
+      "quad_pf_min": {"value": 0.5, "source": "estimate", "reason": "delivered share of power below which a quad does not count as working (D-RCS-009)"}
     },
     "separation": {
-      "prep_ticks": {"value": 50, "source": "estimate", "reason": "time of the separation sequence before the latches release (D-SEP-010)"},
+      "prep_ticks": {"value": 120, "source": "estimate", "reason": "the sequence on a sublight ship lasts as long as the saucer reactors need to reach hot standby (D-SEP-010, D-IMP-009)"},
       "decay_ticks": {"value": 1200, "source": "D-SEP-012", "reason": "about 2 minutes at 10 ticks per second"},
-      "breakup_ratio": {"value": 0.5, "source": "estimate", "reason": "essential saucer supply ratio below which the saucer breaks up during the warp decay (D-SEP-012)"},
-      "breakup_hold": {"value": 30, "source": "estimate", "reason": "ticks the supply must stay below the limit before the saucer breaks up (D-SEP-012)"},
+      "breakup_ratio": {"value": 0.5, "source": "estimate", "reason": "essential saucer supply ratio below which the saucer breaks up during the warp decay (D-SEP-016)"},
+      "breakup_hold": {"value": 30, "source": "estimate", "reason": "ticks the supply must stay below the limit before the saucer breaks up (D-SEP-016)"},
       "dock_impulse": {"value": 0.05, "source": "estimate", "reason": "impulse fraction above which the sections cannot dock (D-SEP-005)"},
       "rejoin_ticks": {"value": 100, "source": "estimate", "reason": "time the latches take to seat (D-SEP-004)"},
       "manual_ticks": {"value": 300, "source": "estimate", "reason": "manual latching is slower (D-SEP-005)"},
-      "pair_fail_chance": {"value": 0.0167, "source": "D-SEP-004", "reason": "1.5 latch pairs fail per ten separations, spread over 9 pairs (D-SEP-014)"}
+      "pair_fail_chance": {"value": 0.0167, "source": "D-SEP-004", "reason": "1.5 latch pairs fail per ten separations, spread over 9 pairs (D-SEP-014 is the pairing estimate)"},
+      "prep_warp_ticks": {"value": 10, "source": "estimate", "reason": "at warp the latches retract at once, so the sequence is short (D-SEP-011)"}
     },
     "computer": {
       "ok_pf": {"value": 0.5, "source": "estimate", "reason": "delivered share that counts as a working core (D-COMP-014)"},
       "failover_ticks": {"value": 30, "source": "estimate", "reason": "failover delay when a primary core fails (D-COMP-006, D-COMP-014)"},
-      "diag_ticks": {"value": [600, 400, 200, 60, 25], "source": "estimate", "reason": "game-scaled durations of Levels 1 to 5, in the order of D-DIAG-001..005 (Level 5 about 2.5 s) (D-DIAG-009)"},
+      "diag_ticks": {"value": [600, 280, 150, 50, 24], "source": "estimate", "reason": "game-scaled durations of Levels 1 to 5, in the order of D-DIAG-001..005 (Level 2 under half of Level 1, Level 5 under 2.5 s) (D-DIAG-009)"},
       "find_chance": {"value": [1.0, 0.9, 0.7, 0.5, 0.3], "source": "estimate", "reason": "share of latent faults a level finds; faster levels find fewer (D-DIAG-008, D-DIAG-009)"},
       "e1_load_pct": {"value": 60.0, "source": "estimate", "reason": "load of the engineering core while it serves the Battle Section alone (D-COMP-007, D-COMP-014)"}
     },
@@ -2186,7 +2272,10 @@
       "launcher_mw": {"value": 10.0, "source": "estimate", "reason": "draw of a primed launcher (D-TORP-013)"},
       "charge_rate": {"value": 0.02, "source": "estimate", "reason": "phaser charge change per tick (D-PHAS-009)"},
       "autodestruct_min_s": {"value": 10.0, "source": "estimate", "reason": "shortest countdown the game accepts; the manual gives no default (D-DEST-002)"},
-      "autodestruct_max_s": {"value": 3600.0, "source": "estimate", "reason": "longest countdown the game accepts (D-DEST-002)"}
+      "autodestruct_max_s": {"value": 3600.0, "source": "estimate", "reason": "longest countdown the game accepts (D-DEST-002)"},
+      "standby_alloc": {"value": {"cold": 0.1, "partial": 0.5, "full": 1.0}, "source": "estimate", "reason": "phaser power allocation of the cold, partial and full standby levels (D-MODE-017, D-MODE-019, D-MODE-020)"},
+      "cold_arrays": {"value": 5, "source": "D-MODE-017", "reason": "at least 40 percent of the 12 arrays at cold standby: 4.8, rounded up to 5"},
+      "launcher_pf_min": {"value": 0.5, "source": "estimate", "reason": "delivered share of power below which a launcher cannot fire (D-TORP-013)"}
     },
     "environment": {
       "cycle_h": {"value": 96.0, "source": "D-ENVS-003"},
@@ -2209,13 +2298,14 @@
       "fire_burnout": {"value": 0.001, "source": "estimate", "reason": "level lost per tick by a fire that is isolated (D-FIRE-005)"},
       "fire_cool": {"value": 0.01, "source": "estimate", "reason": "level lost per tick by a fire sealed by a containment forcefield (D-FIRE-001, D-FIRE-005)"},
       "damage_level": {"value": 0.5, "source": "estimate", "reason": "fire level above which the zone takes damage (D-FIRE-005)"},
-      "fire_damage": {"value": 0.05, "source": "estimate", "reason": "integrity lost per tick by a zone with a large fire (D-FIRE-005)"}
+      "fire_damage": {"value": 0.05, "source": "estimate", "reason": "integrity lost per tick by a zone with a large fire (D-FIRE-005)"},
+      "gravity_residual_g": {"value": 0.8, "source": "D-ENVS-008", "reason": "residual gravity of the stator for up to 240 minutes after an EPS failure"}
     },
     "pod_containment_loss": {
-      "start_containment": {"value": 0.5, "source": "estimate", "reason": "containment level at the start of the scenario (D-FUEL-005)"},
-      "ok_level": {"value": 0.8, "source": "estimate", "reason": "level that counts as restored (D-FUEL-005)"},
-      "hold_ticks": {"value": 100, "source": "estimate", "reason": "ticks the restored containment must hold (D-FUEL-005)"},
-      "time_limit": {"value": 1500, "source": "estimate", "reason": "scenario time limit in ticks, longer than the fall to the collapse level (D-FUEL-005)"}
+      "start_containment": {"value": 0.5, "source": "estimate", "reason": "containment level at the start of the scenario (D-SAFE-005)"},
+      "ok_level": {"value": 0.8, "source": "estimate", "reason": "level that counts as restored (D-SAFE-005)"},
+      "hold_ticks": {"value": 100, "source": "estimate", "reason": "ticks the restored containment must hold (D-SAFE-005)"},
+      "time_limit": {"value": 1500, "source": "estimate", "reason": "scenario time limit in ticks, longer than the fall to the collapse level (D-SAFE-005)"}
     },
     "sif_idf_cascade": {
       "first_tick": {"value": 200, "source": "estimate", "reason": "tick of the first generator failure (D-SIF-016)"},
@@ -2224,10 +2314,8 @@
     },
     "saucer_separation_warp": {
       "warp": {"value": 6.0, "source": "estimate", "reason": "the cruising warp factor at the start (D-DESIGN-001)"},
-      "fault_rate": {"value": 0.0015, "source": "estimate", "reason": "coil heat per tick from the plasma injection failure; the nacelle is lost after about 700 ticks (D-NAC-015, D-NAC-017)"},
-      "win_ratio": {"value": 0.8, "source": "estimate", "reason": "essential saucer supply ratio needed at the end of the warp decay (D-SEP-012)"},
-      "shield_high": {"value": 0.95, "source": "estimate", "reason": "shield level that counts as high output (D-MODE-010)"},
-      "time_limit": {"value": 3000, "source": "estimate", "reason": "scenario time limit in ticks (D-SEP-012)"}
+      "win_ratio": {"value": 0.8, "source": "estimate", "reason": "share of SIF, IDF and shield power that must be delivered on each ship at the end of the warp decay (D-SEP-016)"},
+      "time_limit": {"value": 3000, "source": "estimate", "reason": "scenario time limit in ticks (D-SEP-016)"}
     },
     "cold_start_aux": {
       "aux_m3": {"value": 3.0, "source": "estimate", "reason": "auxiliary deuterium left at the start; lasts about 1,800 ticks at 400 MW (D-IMP-005, D-IMP-010)"},
@@ -2253,22 +2341,31 @@
     "documented_simplifications": {
       "fuel_burn": "Manual: a full antimatter load lasts about 3 years (D-FUEL-004), a full deuterium load about 3 years (D-FUEL-009), 7 years at Warp 6 (D-DESIGN-010). Sim: burn follows the delivered power of core and main impulse against nominal_mw (estimate), not the warp factor; nominal_mw is tuned to the 3-year figure.",
       "backup_reactor_naming": "Manual: backup reactors at hot standby in Yellow and Red Alert (D-MODE-003, D-MODE-008) are the spare reaction chamber modules and auxiliary fusion units (D-IMP-009, D-IMP-010). Sim: the two saucer impulse groups stand in for the backup reactors (one at Yellow, both at Red).",
-      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,500 MW for the main engines (375 MW per engine) and 500 MW per saucer group (250 MW per engine); the engine count is data only.",
+      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,500 MW for the main engines (375 MW per engine) and 800 MW per saucer group (400 MW per engine); the engine count is data only.",
       "core_rated_vs_separated_flight": "Manual: in Separated Flight (emergency) the core is held at least 90 percent (D-MODE-009). Sim: the core is held at 90 percent of its game maximum of 5,000 MW (D-CORE-004), which is above the game rated 4,000 MW; the core stays with the Battle Section and the saucer runs on its impulse and auxiliary fusion generators.",
-      "sensor_blind_by_output": "Manual: about 55 percent of output blinds some sensors, depending on sensor mode and field of view (D-NAVD-010). Sim: wide mode blinds subspace and gravimetric sensors above 55 percent, narrow mode above 70 percent, long-range sensors above 90 percent; the shifts are estimates (D-NAVD-015).",
+      "sensor_blind_by_output": "Manual: about 55 percent of output blinds some sensors, depending on sensor mode and field of view (D-NAVD-010). Sim: wide mode blinds the subspace and gravimetric sensors above 55 percent, narrow mode above 70 percent (estimate, D-NAVD-015); the long-range array sees through the field mesh and is never blind.",
       "bussard_rate": "Manual: gas density only, no collection rate or tank capacity (D-BUSS-001, D-BUSS-007). Sim: collection grows with speed and collector power; the rate, the tank size and the scenario burn factor are estimates.",
       "injector_position_in_band": "Manual: injector frequency and open time are given per warp band (D-NAC-002..008). Sim: the value moves linearly inside the band; the exact curve is an estimate (D-NAC-017).",
-      "separation_power_split": "Manual: the interface carries EPS, SIF, data and fluids through umbilicals and latches (D-SEP-006, D-SEP-010). Sim: the whole saucer EPS link is the one conduit eps_sub_saucer, cut at separation; the saucer ratio counts the essential saucer loads only; SIF energy through the grab plates is not modelled separately.",
-      "saucer_warp_decay": "Manual: the saucer needs about 2 minutes to decay its warp field (D-SEP-012). Sim: a timer of 1,200 ticks; the Battle Section keeps its warp state; breakup below the supply ratio of the separation tuning is an estimate.",
-      "diagnostic_scale": "Manual: Level 1 takes hours, Level 5 about 2.5 s (D-DIAG-001..005). Sim: game-scaled durations of the same order and find chances that fall with the level (D-DIAG-009).",
+      "separation_power_split": "Manual: the interface carries EPS, SIF, data and fluids through umbilicals and latches (D-SEP-006, D-SEP-010). Sim: the saucer EPS link is the one conduit eps_sub_saucer, cut at separation; SIF, IDF and shields have one grid consumer per hull (D-SEP-015); the saucer ratio counts the essential loads (life support, cores, SIF, IDF, shields); SIF energy through the grab plates is not modelled separately.",
+      "saucer_warp_decay": "Manual: the saucer needs about 2 minutes to decay its warp field (D-SEP-012). Sim: a timer of 1,200 ticks; the Battle Section keeps its warp; breakup below the supply ratio of the separation tuning is an estimate (D-SEP-016).",
+      "diagnostic_scale": "Manual: Level 1 takes hours and often needs the system off-line, Level 2 under half of that, Level 5 about 2.5 s (D-DIAG-001..005). Sim: game-scaled durations of the same order (600, 280, 150, 50, 24 ticks) and find chances that fall with the level (D-DIAG-009); only Level 1 takes a consumer target out of service.",
       "environment_times": "Manual: reserve 24 h, shelters 36 h, gravity 240 min (D-ENVS-004, D-ENVS-006, D-ENVS-008). Sim: these figures count in sim time (36,000 ticks per hour); atmosphere quality rates and the fire model are estimates (D-ENVS-012, D-FIRE-005).",
       "phaser_standby_levels": "Manual: phasers are at partial or full standby by mode (D-MODE-017, D-MODE-019, D-MODE-020). Sim: cold, partial and full are allocations of 0.1, 0.5 and 1.0 of the phaser power; arrays are counted from the allocation (D-PHAS-013).",
       "torpedo_arming": "Manual: 1.02 s minimum arming time after launch and 1.5 kg charge (D-TORP-005, D-TORP-008). Sim: a launcher is primed with a delay of that length; load and reload times are estimates (D-TORP-013).",
       "sif_idf_hot_standby": "Manual: SIF and IDF generators sit at hot standby in Alert modes (D-SIF-021, D-IDF-018). Sim: the backup units draw 20 percent of their rating there (estimate rows D-SIF-027, D-IDF-022); all main generators run at alert.",
-      "impulse_hot_standby_at_warp": "Manual: one major power system on plus one at standby (D-MODE-016); impulse keeps ship power when the core is down (D-SAFE-002). Sim: the main impulse engine drops to hot standby while the core carries the load at warp and takes over again on core loss or ejection; the saucer reactors stay as they were.",
-      "automatic_core_ejection": "Manual: the core is ejected when the safety forcefield is breached or damage threatens the SIF (D-SAFE-003, D-SAFE-004, D-SAFE-009). Sim: automatic ejection when the containment field has fallen to 20 percent, the annular forcefield is not holding and the ejection system is powered; the SIF trigger is not modelled.",
-      "nacelle_loss": "Manual: loss of a nacelle at warp tears the ship apart (D-NAC-014). Sim: the ship is destroyed (nacelle_loss_at_warp) when a nacelle is lost at warp while intact; after separation the controller retunes and the loss is survivable.",
-      "shield_warp_coupling": "Manual: shields at maximum output cost 32 percent of the warp coupling unless software compensates (D-SHLD-020). Sim: compensation is on by default and fails during a computer failover or with no core; the loss then scales with the shield output level."
+      "impulse_hot_standby_at_warp": "Manual: one major power system on plus one at standby (D-MODE-016); impulse keeps ship power when the core is down (D-SAFE-002). Sim: the main impulse engine drops to hot standby only while the core carries the load at warp (core online in warp mode and its setpoint times the capacity factors covers every consumer demand) and takes over again on core loss or ejection; the saucer reactors stay as they were.",
+      "automatic_core_ejection": "Manual: the core is ejected when the safety forcefield is breached or damage threatens the SIF (D-SAFE-003, D-SAFE-004, D-SAFE-009). Sim: automatic ejection when the containment field has fallen to 20 percent (D-SAFE-013), the annular forcefield is not holding and the ejection system is powered; the SIF-threat trigger (D-SAFE-004) is not modelled.",
+      "nacelle_loss": "Manual: loss of a nacelle at warp tears the ship apart; the controller retunes the field after separation for the changed shape (D-NAC-014). Sim: the ship is destroyed (nacelle_loss_at_warp) when a nacelle is lost while any hull holds warp, also after separation; nacelles below half power drop the ship out of warp instead (field collapse, not dissociation); the retune only blocks changes of the warp factor for 10 s after separation.",
+      "shield_warp_coupling": "Manual: shields at maximum output cost 32 percent of the warp coupling unless software compensates (D-SHLD-020). Sim: compensation is on by default and fails during the failover to the engineering core and with no core; the loss then scales with the shield output level.",
+      "cold_core_at_alert": "Manual: Yellow and Red Alert bring an off-line core to operating condition at 20 and 75 percent (D-MODE-001, D-MODE-005, D-WARP-033). Sim: a core whose start-up is complete (standby) is brought online by the alert; a cold core still needs the player's three start-up steps.",
+      "alert_diagnostics": "Manual: Yellow runs Level 4 on primary and tactical systems, Red runs Level 3 at the start and Level 4 every 5 minutes, Reduced Power starts with Level 5 (D-MODE-002, D-MODE-006, D-MODE-007, D-MODE-027). Sim: no diagnostics run by themselves; the player starts them (diag_run).",
+      "alert_torpedo_readiness": "Manual: Yellow primes one torpedo, Red arms one per launcher with 1.5 kg (D-MODE-019, D-MODE-020). Sim: torpedoes are loaded, primed and fired by command only.",
+      "reduced_power_details": "Manual: in Reduced Power the deflectors sit at minimum at warp (15.9) and the core is cold-shut when not at warp (D-MODE-011). Sim: the deflector output follows the speed curve; the core is shut only when the mode is entered.",
+      "autodestruct_authority": "Manual: the captain starts, the first officer confirms, the operations manager is the fallback (D-DEST-001, D-DEST-002). Sim: any two different officers of captain, xo and ops may start and confirm; the order is not enforced.",
+      "fire_forcefield": "Manual: a containment forcefield seals a small fire, larger fires use isolation doors (D-FIRE-001, D-FIRE-002). Sim: the forcefield can be commanded on a fire of any size.",
+      "saucer_launcher_capacity": "Manual: each launcher holds up to 10 torpedoes (D-TORP-003; 11.4 gives it for the forward and aft launchers). Sim: the saucer launcher is given the same capacity.",
+      "evacuation_time": "Manual: evacuation to the shelters takes over 50 minutes (D-ENVS-006). Sim: 30 s of game time (estimate, D-ENVS-012); the 30-minute contingency supply of the corridor modules (D-ENVS-009, D-ENVS-011) is not modelled.",
+      "save_load_phase6": "ShipRuntime save and load does not cover the Phase 6 state (nacelles, deflector, separation, computer, weapons, environment); it is planned for Phase 7."
     }
   }
 }

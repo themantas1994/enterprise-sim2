@@ -58,8 +58,9 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var v: Variant = cmd.get("value", null)
 	match type:
 		"env_system_set":
-			if typeof(v) != TYPE_STRING or not SYSTEMS.has(v):
-				return no("system must be a or b")
+			var e1 := chk_str(cmd, "value", SYSTEMS.keys())
+			if e1 != "":
+				return no(e1)
 			if not _sys_ok(v):
 				return no("primary system %s has failed (D-ENVS-001)" % v)
 			if v != active_system:
@@ -68,7 +69,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 				rt.event("env_switch", {"system": v})
 			return ok()
 		"env_reserve_set":
-			var want := bool(v) if typeof(v) == TYPE_BOOL else true
+			var e2 := chk_bool(cmd)
+			if e2 != "":
+				return no(e2)
+			var want: bool = v
 			if want and reserve_left <= 0:
 				return no("the reserve system is spent (D-ENVS-004)")
 			if want and not rt.alive("env_reserve"):
@@ -76,14 +80,18 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			reserve_on = want
 			return ok()
 		"env_limit_set":
-			if not finite(v) or float(v) < 0.5 or float(v) > 1.0:
-				return no("limit must be within 0.5..1 (D-MODE-025)")
+			var e3 := chk_num(cmd, "value", 0.5, 1.0)
+			if e3 != "":
+				return no(e3 + " (D-MODE-025)")
 			if rt.modes.mode == "reduced_power" and float(v) > 0.5:
 				return no("Reduced Power caps the environment at 50% (D-MODE-025)")
 			rt.modes.env_limit = float(v)
 			return ok()
 		"shelter_order":
-			var on := bool(v) if typeof(v) == TYPE_BOOL else true
+			var e4 := chk_bool(cmd)
+			if e4 != "":
+				return no(e4)
+			var on: bool = v
 			shelter_ordered = on
 			_evac_left = int(rt.tune("environment", "evac_ticks")) if on else 0
 			if not on:
@@ -96,9 +104,14 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 
 
 func _fire_cmd(type: String, cmd: Dictionary) -> Dictionary:
-	var z: Variant = cmd.get("zone", null)
-	if typeof(z) != TYPE_STRING or not fire.has(z):
-		return no("zone must be saucer, engineering or nacelles")
+	var ez := chk_str(cmd, "zone", ZONES)
+	if ez == "" and type == "fire_isolate":
+		ez = chk_bool(cmd)
+	if ez == "" and type == "fire_vent":
+		ez = chk_bool(cmd, "co_order", false)
+	if ez != "":
+		return no(ez)
+	var z: String = cmd["zone"]
 	var f: Dictionary = fire[z]
 	match type:
 		"fire_contain":
@@ -107,7 +120,7 @@ func _fire_cmd(type: String, cmd: Dictionary) -> Dictionary:
 			f["contained"] = true
 			return ok()
 		"fire_isolate":
-			f["isolated"] = bool(cmd.get("value", true))
+			f["isolated"] = cmd["value"]
 			return ok()
 	if not evacuated and not bool(cmd.get("co_order", false)):
 		return no("venting needs a finished evacuation or the captain's order (D-FIRE-003)")
@@ -198,7 +211,7 @@ func _fires() -> void:
 
 
 func section() -> Dictionary:
-	var g_ok := 1.0 if rt.pf(LS) >= float(rt.tune("environment", "gravity_pf")) else (0.8 if gravity_left > 0 else 0.0)
+	var g_ok := 1.0 if rt.pf(LS) >= float(rt.tune("environment", "gravity_pf")) else (float(rt.tune("environment", "gravity_residual_g")) if gravity_left > 0 else 0.0)
 	var gs := 0.0
 	var gb := 0.0
 	for id: String in ["gravity_saucer_1", "gravity_saucer_2"]:

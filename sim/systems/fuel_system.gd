@@ -73,10 +73,21 @@ func impulse_fuel_ok() -> bool:
 	return levels[MAIN] > 0.0
 
 
+## Takes up to `amount` m3 from the main deuterium tank for another system; returns what was taken.
+func draw_main(amount: float) -> float:
+	var take := clampf(amount, 0.0, levels[MAIN])
+	levels[MAIN] -= take
+	return take
+
+
 func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
+	if type == "antimatter_generator_set" or type == "bussard_set":
+		var eb := chk_bool(cmd)
+		if eb != "":
+			return no(eb)
 	if type == "antimatter_generator_set":
-		generator_on = bool(cmd.get("value", true))
+		generator_on = cmd["value"]
 		return ok()
 	if type == "pods_eject":
 		if pods_ejected:
@@ -86,7 +97,7 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		_eject_pods("manual sequential ejection (D-SAFE-010)")
 		return ok()
 	if type == "bussard_set":
-		var want := bool(cmd.get("value", true))
+		var want: bool = cmd["value"]
 		if not want:
 			bussard_on = false
 			return ok()

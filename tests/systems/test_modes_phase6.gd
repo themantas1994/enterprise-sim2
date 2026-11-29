@@ -41,7 +41,7 @@ func test_cold_start_runs_in_three_steps() -> void:
 	assert_bool(H.accepted(_rt, {"type": "reactor_online", "target": "warp_core"})).is_true()
 	H.run(_rt, 20)
 	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("online")
-	assert_int(_ship()["warp"]["step"]).is_equal(0)
+	assert_int(_ship()["warp"]["step"]).is_equal(3)  # the three steps are done once the core is up
 
 
 func test_cold_start_stalls_without_auxiliary_power() -> void:
@@ -146,13 +146,18 @@ func test_d3_compensation_removes_the_coupling_loss_unless_off_or_failing() -> v
 	H.run(_rt, 5)
 	assert_float(_ship()["propulsion"]["coupling_loss_pct"]).is_equal(0.0)
 	_rt.send({"type": "computer_core_set", "target": "p1", "value": false})
-	H.run(_rt, 3)
-	assert_bool(_ship()["shields"]["compensation_ok"]).is_false()  # failover in progress
-	H.run(_rt, 60)
-	assert_bool(_ship()["shields"]["compensation_ok"]).is_true()  # the second primary core took over
+	for i in 20:
+		_rt.step()
+		assert_bool(_ship()["shields"]["compensation_ok"]).is_true()  # D-COMP-006: p2 takes over with no interruption
+		assert_float(_ship()["propulsion"]["coupling_loss_pct"]).is_equal(0.0)
+	assert_float(_ship()["propulsion"]["warp"]).is_greater(2.9)
 	_rt.send({"type": "computer_core_set", "target": "p2", "value": false})
+	H.run(_rt, 3)
+	assert_bool(_ship()["shields"]["compensation_ok"]).is_false()  # the engineering core takes over after a delay (D-COMP-014)
+	H.run(_rt, 60)
+	assert_bool(_ship()["shields"]["compensation_ok"]).is_true()
 	_rt.send({"type": "computer_core_set", "target": "e1", "value": false})
-	H.run(_rt, 80)
+	H.run(_rt, 10)
 	assert_bool(_ship()["shields"]["compensation_ok"]).is_false()  # no core left
 
 
@@ -202,6 +207,41 @@ func test_separated_flight_holds_the_core_at_90_percent() -> void:
 	H.run(_rt, 5)
 	_rt.send({"type": "sep_crew_battle_bridge", "value": true})
 	_rt.send({"type": "sep_start"})
-	H.run(_rt, 120)
+	H.run_until(_rt, func() -> bool: return _rt.separation.state == "separated", 300)
+	H.run(_rt, 10)
 	assert_str(_ship()["mode"]).is_equal("separated_flight")
 	assert_float(_rt.setpoints["warp_core"]).is_greater_equal(0.9 * 5000.0 - 0.01)  # D-MODE-009
+
+
+func test_alert_brings_a_core_with_a_finished_start_up_online_at_20_and_75_percent() -> void:
+	_rt = H.make(15, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "standby"))
+	H.run(_rt, 5)
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("standby")
+	_rt.send({"type": "set_alert", "value": "yellow"})
+	H.run(_rt, 40)
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("online")  # D-MODE-001, D-WARP-033
+	assert_float(_rt.setpoints["warp_core"]).is_greater_equal(0.2 * 5000.0 - 0.01)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 20)
+	assert_float(_rt.setpoints["warp_core"]).is_greater_equal(0.75 * 5000.0 - 0.01)  # D-MODE-005
+
+
+func test_alert_does_not_cold_start_a_cold_core() -> void:
+	_rt = H.make(15, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "cold"))
+	H.run(_rt, 5)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 60)
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")  # the player's three steps are needed (documented)
+
+
+func test_external_support_stays_while_docked_whatever_the_alert() -> void:
+	_rt = H.make(16)
+	H.run(_rt, 5)
+	_rt.send({"type": "dock_set", "value": true})
+	_rt.send({"type": "set_mode", "value": "external_support"})
+	H.run(_rt, 5)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 10)
+	assert_str(_ship()["mode"]).is_equal("external_support")
+	_rt.send({"type": "dock_set", "value": false})
+	assert_str(_ship()["mode"]).is_equal("cruise")

@@ -86,6 +86,21 @@ func _set_slider(name: String, v: float) -> void:
 		_panel().flush_controls()
 
 
+func test_the_injectors_button_closes_and_opens_both_nacelles_at_warp_0() -> void:
+	_go("nacelles")
+	_run(3)
+	for side in ["port", "stbd"]:
+		var was: bool = _ship("nacelles")[side]["injectors_closed"]
+		assert_bool(was).is_false()
+		_press("ctl_inj_" + side)       # open injectors: the press closes them
+		_run(3)
+		assert_bool(_ship("nacelles")[side]["injectors_closed"]).override_failure_message(side + " not closed").is_true()
+		assert_str((_panel().find_child("ctl_inj_" + side, true, false) as PanelButton).sub_caption).is_equal("CLOSED")
+		_press("ctl_inj_" + side)       # closed: the press opens them again
+		_run(3)
+		assert_bool(_ship("nacelles")[side]["injectors_closed"]).override_failure_message(side + " not opened").is_false()
+
+
 func test_the_six_scenarios_are_in_the_station_menu() -> void:
 	_press("tab_menu")
 	for id in ["pod_containment_loss", "sif_idf_cascade", "saucer_separation_warp", "cold_start_aux", "bussard_refuel", "reduced_power_survival"]:
@@ -147,6 +162,18 @@ func test_sif_idf_cascade_is_won_by_sending_teams_to_the_failed_generators() -> 
 	assert_str(_sc()["status"]).override_failure_message(str(_sc())).is_equal("won")
 
 
+func test_sif_idf_cascade_is_won_by_a_level_1_diagnostic_of_the_sif_grid_at_the_start() -> void:
+	_start("sif_idf_cascade")
+	_go("computer")
+	_panel().select("sif_grid")
+	_host.step_once()
+	_press("ctl_diag_1")
+	assert_dict(_host.snapshot["ship"]["computer"].get("diag", {}).get("running", {})).is_empty()   # first press only arms
+	_press("ctl_diag_1")
+	_run_until_over(1800)
+	assert_str(_sc()["status"]).override_failure_message(str(_sc())).is_equal("won")
+
+
 func test_sif_idf_cascade_is_lost_when_nothing_is_done() -> void:
 	_start("sif_idf_cascade")
 	_run_until_over(1800)
@@ -163,12 +190,9 @@ func test_saucer_separation_is_won_by_crew_shields_separate_wait_release() -> vo
 	_go("computer")
 	_press("ctl_sep_start")
 	_press("ctl_sep_start")
-	_run(1200)
+	_run(1100)
 	assert_str(_sc()["status"]).override_failure_message(str(_sc())).is_equal("running")
-	_go("nacelles")
-	_press("ctl_release_port")
-	_press("ctl_release_port")
-	_run_until_over(50)
+	_run_until_over(600)       # the saucer sheds its warp field; no nacelle release (fatal at warp, D2)
 	assert_str(_sc()["status"]).override_failure_message(str(_sc())).is_equal("won")
 
 

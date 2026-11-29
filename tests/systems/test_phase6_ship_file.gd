@@ -81,7 +81,7 @@ func test_documented_simplifications_follow_d1_to_d5() -> void:
 	var ds: Dictionary = _rt.raw["notes"]["documented_simplifications"]
 	for gone: String in ["core_ejection", "nacelle_loss_at_warp", "main_impulse_after_ejection"]:
 		assert_bool(ds.has(gone)).override_failure_message("resolved simplification still listed: " + gone).is_false()
-	for kept: String in ["automatic_core_ejection", "nacelle_loss", "shield_warp_coupling", "impulse_hot_standby_at_warp", "sif_idf_hot_standby", "separation_power_split"]:
+	for kept: String in ["automatic_core_ejection", "nacelle_loss", "shield_warp_coupling", "impulse_hot_standby_at_warp", "sif_idf_hot_standby", "separation_power_split", "cold_core_at_alert", "alert_diagnostics", "alert_torpedo_readiness", "reduced_power_details", "autodestruct_authority", "fire_forcefield", "saucer_launcher_capacity", "evacuation_time", "save_load_phase6"]:
 		assert_bool(ds.has(kept)).is_true()
 	assert_str(ds["shield_warp_coupling"]).contains("compensation")
 	assert_bool(ds["core_rated_vs_separated_flight"].contains("not modelled")).is_false()
@@ -92,3 +92,65 @@ func test_scenario_registry_lists_all_nine_scenarios() -> void:
 	for id: String in ScenarioRegistry.ids():
 		assert_object(ScenarioRegistry.create(id)).is_not_null()
 	assert_object(ScenarioRegistry.create("nope")).is_null()
+
+
+func test_sif_idf_and_shields_have_one_grid_per_hull_with_hull_assignments() -> void:
+	var raw: Dictionary = _rt.raw
+	var hull: Dictionary = {}
+	for sec: String in ["consumers", "junctions"]:
+		for d: Dictionary in raw[sec]:
+			if d.has("hull"):
+				hull[d["id"]] = d["hull"]
+	assert_str(hull["sif_grid"]["value"]).is_equal("saucer")
+	assert_str(hull["sif_grid_battle"]["value"]).is_equal("battle")
+	assert_str(hull["idf_grid_battle"]["value"]).is_equal("battle")
+	assert_str(hull["shield_grid"]["value"]).is_equal("saucer")
+	assert_str(hull["shield_grid_battle"]["value"]).is_equal("battle")
+	assert_str(hull["sif_gen_p1"]["value"]).is_equal("saucer")  # Deck 11 (D-SIF-001)
+	assert_str(hull["sif_gen_s1"]["value"]).is_equal("battle")  # Deck 32 (D-SIF-002)
+	assert_str(hull["idf_gen_e2"]["value"]).is_equal("battle")
+	assert_str(hull["shield_gen_p3"]["value"]).is_equal("saucer")
+	assert_str(hull["shield_gen_np1"]["value"]).is_equal("battle")
+	assert_bool(hull.size() > 100).is_true()
+	for id: String in hull:
+		assert_str(hull[id]["source"]).is_equal("estimate")
+		assert_str(hull[id]["reason"]).contains("D-SEP-015")
+
+
+func test_the_computer_panel_reaches_the_diagnostics_targets() -> void:
+	for id: String in ["sif_grid", "sif_grid_battle", "idf_grid", "shield_grid"]:
+		assert_array(_rt.panel_components("computer")).contains([id])
+	for id: String in ["shield_grid_battle", "sif_grid_battle", "idf_grid_battle"]:
+		assert_array(_rt.panel_components("msd")).contains([id])
+
+
+func test_citations_follow_the_ledger_rows_added_for_phase_6() -> void:
+	var s: Dictionary = _rt.raw["systems"]
+	assert_str(s["warp"]["auto_eject_field_pct"]["reason"]).contains("D-SAFE-013")
+	for k: String in s["pod_containment_loss"]:
+		assert_str(s["pod_containment_loss"][k]["reason"]).contains("D-SAFE-005")
+		assert_bool(s["pod_containment_loss"][k]["reason"].contains("D-FUEL-005")).is_false()
+	assert_str(s["saucer_separation_warp"]["win_ratio"]["reason"]).contains("D-SEP-016")
+	assert_bool(s["saucer_separation_warp"].has("shield_high")).is_false()
+	assert_str(s["separation"]["breakup_ratio"]["reason"]).contains("D-SEP-016")
+	assert_bool(s["deflector"].has("longrange_pct")).is_false()  # the long-range array is never blind
+
+
+func test_values_that_were_magic_numbers_are_ship_data() -> void:
+	assert_float(float(_rt.tune("environment", "gravity_residual_g"))).is_equal(0.8)
+	var al: Dictionary = _rt.tune("weapons", "standby_alloc")
+	assert_float(float(al["cold"])).is_equal(0.1)
+	assert_float(float(al["partial"])).is_equal(0.5)
+	assert_float(float(al["full"])).is_equal(1.0)
+	assert_int(int(_rt.tune("weapons", "cold_arrays"))).is_equal(5)
+	assert_float(float(_rt.tune("weapons", "launcher_pf_min"))).is_equal(0.5)
+	assert_float(float(_rt.tune("rcs", "quad_pf_min"))).is_equal(0.5)
+	assert_array(_rt.missing_tunes).is_empty()
+
+
+func test_the_nav_curve_is_monotonic_data() -> void:
+	var pts: Array = _rt.tune("propulsion", "nav_curve")
+	for i in range(1, pts.size()):
+		assert_float(float(pts[i][0])).is_greater(float(pts[i - 1][0]))
+		assert_float(float(pts[i][1])).is_greater_equal(float(pts[i - 1][1]))
+	assert_float(float(pts[0][1]) * 768.0).is_equal_approx(27.0, 0.5)

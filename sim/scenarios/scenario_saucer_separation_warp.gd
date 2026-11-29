@@ -1,11 +1,12 @@
 class_name ScenarioSaucerSeparationWarp
 extends ScenarioBase
-## Plasma injection failure in the port nacelle at warp 6 (D-NAC-014, D-NAC-015, D-SEP-011, D-SEP-012). The coils heat up;
-## when the nacelle is lost while the ship is intact it tears apart (D2). The way out: crew the Battle Bridge, set the
-## shields high, separate the saucer; the controller retunes to the altered shape and the saucer decays its warp field in
-## about 2 minutes. Won when the saucer is back at sublight (decay finished) with an essential supply ratio of at least
-## win_ratio and the shields at the high level. Lost when the ship is destroyed (nacelle loss at warp while docked, saucer
-## breakup) or the time runs out.
+## Emergency separation at warp 6 (D-SEP-008, D-SEP-011, D-SEP-012, D-MODE-010, D-NAC-014). The ship is ordered to split:
+## crew the Battle Bridge, start the sequence while at warp, and keep both ships supplied: the saucer needs about 2
+## minutes to decay its warp field, and SIF, IDF and shields must be delivered on both sides (D-MODE-010). The Battle
+## Section keeps its warp, so losing a nacelle is fatal here too (D2, D-NAC-014). Won when the saucer is back at sublight
+## (decay finished) after a separation that was started at warp, with SIF, IDF and shield power delivered at the win
+## ratio on both sides. Lost when the ship is destroyed (nacelle loss at warp, saucer breakup, auto-destruct) or the time
+## runs out; a separation started after dropping out of warp does not win.
 
 var _rt: Variant = null
 
@@ -13,18 +14,17 @@ var _rt: Variant = null
 func prepare(data: Dictionary) -> void:
 	for p: Dictionary in data["producers"]:
 		if p["id"] == "impulse_saucer_1" or p["id"] == "impulse_saucer_2":
-			p["state"] = "cold"
+			p["state"] = "standby"  # hot standby: the backup reactors are ready (D-MODE-003, D-MODE-008)
 
 
 func setup(runtime: Variant) -> void:
 	_rt = runtime
 	id = "saucer_separation_warp"
 	title = "Saucer separation at warp"
-	brief = "The port nacelle is overheating at warp 6. Separate the saucer before it fails, with the shields and fields at high output."
+	brief = "The ship is ordered to separate at warp 6. Crew the Battle Bridge, separate, and keep SIF, IDF and shields delivered on both ships while the saucer sheds its warp field."
 	runtime.send({"type": "core_set_mode", "value": "warp"})
 	runtime.propulsion.warp = float(runtime.tune("saucer_separation_warp", "warp"))
 	runtime.propulsion.warp_target = runtime.propulsion.warp
-	runtime.nacelles.inject_fault("port", float(runtime.tune("saucer_separation_warp", "fault_rate")))
 
 
 func time_left() -> int:
@@ -36,7 +36,7 @@ func facts() -> Dictionary:
 		return {}
 	return {
 		"nacelle_heat": _rt.nacelles.heat["port"], "shape": _rt.nacelles.shape,
-		"warp_decay_s": float(_rt.separation.decay_left) * Sim.DT, "saucer_ratio": _rt.separation.saucer_ratio(),
+		"warp_decay_s": float(_rt.separation.decay_left) * Sim.DT, "saucer_ratio": _rt.separation.saucer_ratio(), "started_at_warp": _rt.separation.started_at_warp,
 		"battle_crewed": _rt.separation.battle_crewed,
 	}
 
@@ -54,10 +54,9 @@ func update(runtime: Variant) -> void:
 		lose("ship destroyed: " + runtime.destroyed_reason)
 		return
 	var sep: SeparationSystem = runtime.separation
-	if sep.state == "separated" and sep.decay_left <= 0 \
-			and sep.saucer_ratio() >= float(runtime.tune("saucer_separation_warp", "win_ratio")) \
-			and runtime.shields.alert_level >= float(runtime.tune("saucer_separation_warp", "shield_high")):
-		win("saucer separated and back at sublight with SIF, IDF and shields at high output")
+	if sep.state == "separated" and sep.started_at_warp and sep.decay_left <= 0 \
+			and sep.fields_delivered(float(runtime.tune("saucer_separation_warp", "win_ratio"))):
+		win("saucer separated at warp and back at sublight with SIF, IDF and shield power delivered on both ships")
 		return
 	if tick >= int(runtime.tune("saucer_separation_warp", "time_limit")):
 		lose("time ran out")

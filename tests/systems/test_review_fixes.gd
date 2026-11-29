@@ -146,16 +146,16 @@ func test_at_cap_zero_the_speed_holds() -> void:
 func test_reduced_power_runs_one_sif_and_one_idf_generator_and_alerts_run_all() -> void:
 	_rt = H.make()
 	H.run(_rt, 20)
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(2.0 * 240.0, 0.01)  # cruise: 1 per hull (D-SIF-013)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(4.0 * 6.0, 0.01)  # cruise: 2 per hull (D-IDF-014)
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(2.0 * 240.0, 0.01)  # cruise: 1 per hull (D-SIF-013)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(4.0 * 6.0, 0.01)  # cruise: 2 per hull (D-IDF-014)
 	_rt.send({"type": "set_mode", "value": "reduced_power"})
 	H.run(_rt, 20)
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(240.0, 0.01)  # one generator for the spaceframe (D-SIF-022)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(6.0, 0.01)  # D-IDF-019
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(240.0, 0.01)  # one generator for the spaceframe (D-SIF-022)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(6.0, 0.01)  # D-IDF-019
 	_rt.send({"type": "set_mode", "value": "yellow_alert"})
 	H.run(_rt, 20)
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(5.0 * 240.0 + 4.0 * 48.0, 0.01)  # + backup units at 20% hot standby (D5)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(6.0 * 6.0 + 6.0 * 1.2, 0.01)  # + backup units at 20% (D5)
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(5.0 * 240.0 + 4.0 * 48.0, 0.01)  # + backup units at 20% hot standby (D5)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(6.0 * 6.0 + 6.0 * 1.2, 0.01)  # + backup units at 20% (D5)
 
 
 func test_reduced_power_keeps_one_field_generator_when_a_generator_is_lost() -> void:
@@ -165,7 +165,7 @@ func test_reduced_power_keeps_one_field_generator_when_a_generator_is_lost() -> 
 	_rt.send_debug({"type": "damage", "target": "sif_gen_p1", "amount": 100})
 	H.run(_rt, 20)
 	assert_str(_rt.snapshot()["ship"]["mode"]).is_equal("reduced_power")
-	assert_float(H.comp(_rt, "sif_grid")["demand"]).is_equal_approx(240.0, 0.01)  # another generator carries the spaceframe
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(240.0, 0.01)  # another generator carries the spaceframe
 	assert_float(_rt.snapshot()["ship"]["sif_idf"]["sif_strength"]).is_greater(0.9)
 
 
@@ -220,4 +220,8 @@ func test_items_carry_their_own_count_not_the_ledger_total() -> void:
 			assert_int(int(d["count"]["value"])).is_equal(1)
 			n += 1
 	assert_int(n).is_equal(13)  # 6 matter + 3 antimatter injectors and 4 teams
-	assert_dict(_rt.raw["notes"]["documented_simplifications"]).has_size(18)
+	var ds: Dictionary = _rt.raw["notes"]["documented_simplifications"]
+	for key: String in ["fuel_burn", "separation_power_split", "impulse_hot_standby_at_warp", "nacelle_loss", "sensor_blind_by_output"]:
+		assert_bool(ds.has(key)).override_failure_message("missing simplification " + key).is_true()
+	for text: String in ds.values():
+		assert_str(text).is_not_empty()

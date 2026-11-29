@@ -81,11 +81,16 @@ func _update_controls(_snap_data: Dictionary) -> void:
 
 func _update_extra(_snap_data: Dictionary) -> void:
 	var step := int(ship("warp").get("step", 0))
-	set_seg("step", step, 3, UiStatus.OK if step >= 3 else UiStatus.INFO)
+	var online: bool = str(ship("warp").get("stage", "")) == "online" or str(comp(reactor_id()).get("state", "")) == "online"
+	if online:
+		set_seg("step", 3, 3, UiStatus.OK, "ONLINE")
+	else:
+		set_seg("step", step, 3, UiStatus.INFO)
 	var id := reactor_id()
 	if id == "":
 		return
 	var c := comp(id)
 	var cd := float(c.get("countdown", 0.0))
 	var stage := str(ship("warp").get("stage", ""))
-	_core.set_pair("Core " + str(c.get("state", "")) + " " + stage, UiStatus.clock(cd) if cd > 0.0 else fmt(float(c.get("temp", 0.0))), UiStatus.level_of(c))
+	var st := str(c.get("state", ""))
+	_core.set_pair("Core " + st + ("" if stage == "" or stage == st else " " + stage), UiStatus.clock(cd) if cd > 0.0 else fmt(float(c.get("temp", 0.0))), UiStatus.level_of(c))

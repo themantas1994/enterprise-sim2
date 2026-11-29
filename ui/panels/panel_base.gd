@@ -41,6 +41,7 @@ var _ctl_err := {}                  # control key -> true while a rejection is s
 var _pending := {}                  # command signature -> {key, tick}
 var _debounce := {}                 # control key -> {left, make}
 var _dragging := {}
+var _ctl_parent: Container = null     # where add_button puts buttons (a group row), _controls when null
 var _armed := {}                    # confirm button key -> tick of the first press
 var _ro := {}                       # extra readouts, by key
 var _gg := {}                       # extra gauges and segmented bars, by key
@@ -263,7 +264,7 @@ func add_button(key: String, caption: String, on_press: Callable, level: String 
 	b.set_caption(caption, sub)
 	b.set_level(level)
 	b.pressed.connect(on_press)
-	_controls.add_child(b)
+	(_ctl_parent if _ctl_parent != null else _controls).add_child(b)
 	_ctl[key] = b
 	_ctl_base[key] = {"caption": caption, "sub": sub, "level": level}
 	return b
@@ -751,6 +752,42 @@ func _refresh_armed() -> void:
 			_show_base(key)
 
 
+## Starts a labelled row of controls: a heading and a wrapping row in the rows column. Buttons added after this
+## go into the row until the next begin_group; sliders can be put in the row's box by passing `group_box()`.
+func begin_group(title: String) -> HFlowContainer:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(kit.caption(title))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", int(UiScale.dp(6.0)))
+	row.add_theme_constant_override("v_separation", int(UiScale.dp(6.0)))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(row)
+	_rows.add_child(box)
+	_ctl_parent = row
+	_group_box = box
+	return row
+
+
+func group_box() -> Container:
+	return _group_box if _group_box != null else _rows
+
+
+var _group_box: Container = null
+
+
+## A button whose command needs a second press only when `needs_confirm` says so at press time.
+func add_guarded_button(key: String, caption: String, make: Callable, needs_confirm: Callable, level: String = UiStatus.INFO, sub: String = "") -> PanelButton:
+	return add_button(key, caption, func() -> void: _guarded_press(key, make, needs_confirm), level, sub)
+
+
+func _guarded_press(key: String, make: Callable, needs_confirm: Callable) -> void:
+	if needs_confirm.call():
+		_confirm_press(key, make)
+	else:
+		send_ctl(key, make.call())
+
+
 ## A toggle: caption plus ON or OFF on the button (the marker shape and the text carry the state).
 func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK) -> void:
 	set_button(key, caption, "ON" if on else "OFF", on_level if on else UiStatus.OFF)
@@ -767,6 +804,8 @@ func add_value_slider(key: String, label: String, lo: float, hi: float, step_siz
 	s.setup_display(label, 1.0, decimals, suffix)
 	s.set_value_no_signal(start)
 	(parent if parent != null else _rows).add_child(s)
+	if parent != null and _ctl_parent != null and _ctl_parent.get_parent() == parent:
+		parent.move_child(_ctl_parent, -1)   # the slider sits above the buttons of its row
 	_vals[key] = s
 	return s
 

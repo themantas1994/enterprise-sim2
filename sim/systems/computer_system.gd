@@ -2,15 +2,16 @@ class_name ComputerSystem
 extends ShipSystem
 ## Computer cores and diagnostics (4.1, 4.x, ADR 0003).
 ## Three cores: two in the primary hull and one in the engineering hull (D-COMP-001..003). The two primary cores
-## are 100 percent redundant: when one fails the other takes the whole primary load after a short failover and the
-## secondary and recreational functions are suspended (D-COMP-006, D-COMP-014). The engineering core backs them up
+## are 100 percent redundant: when one fails the other takes the whole primary load with no interruption and the
+## secondary and recreational functions are suspended (D-COMP-006). Only when both primary cores are gone does the
+## engineering core take over, after a failover delay (D-COMP-014, estimate). The engineering core backs them up
 ## and serves the Battle Section while the ship is separated (D-COMP-007). Each bridge has local subprocessors that
 ## work without the cores (D-COMP-011).
-## Compensation of the shield/warp coupling (D3, D-SHLD-020) is a software function of a primary core: it is
-## unavailable during a failover and when no core works.
+## Compensation of the shield/warp coupling (D3, D-SHLD-020) is a software function: it is unavailable during the
+## failover to the engineering core and when no core works.
 ## Diagnostics Levels 1 to 5 (D-DIAG-001..005): durations are game-scaled and keep the order of the manual; a faster
-## level finds fewer of the latent faults (D-DIAG-008, D-DIAG-009, estimate). Levels 1 and 2 take a consumer target out
-## of service while they run (estimate, D-DIAG-009). A found fault is cleared before it breaks the component; one not
+## level finds fewer of the latent faults (D-DIAG-008, D-DIAG-009, estimate). Level 1, the most thorough check, takes a
+## consumer target out of service while it runs (D-DIAG-001, "system often must go off-line"). A found fault is cleared before it breaks the component; one not
 ## found becomes damage when its time comes (hook add_latent_fault).
 ## Commands: computer_core_set {target p1|p2|e1, value bool}, diag_run {level 1..5, target}, diag_cancel {}.
 
@@ -53,19 +54,25 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	match type:
 		"computer_core_set":
-			var t: Variant = cmd.get("target", null)
-			if typeof(t) != TYPE_STRING or not CORES.has(t):
-				return no("target must be p1, p2 or e1")
-			offline[t] = not bool(cmd.get("value", true))
+			var e0 := chk_str(cmd, "target", CORES.keys())
+			if e0 == "":
+				e0 = chk_bool(cmd)
+			if e0 != "":
+				return no(e0)
+			var t: String = cmd["target"]
+			offline[t] = not cmd["value"]
 			rt.cmd({"type": "set_allocation", "target": CORES[t], "value": 0.0 if offline[t] else 1.0})
 			rt.event("computer_core", {"target": t, "online": not offline[t]})
 			return ok()
 		"diag_run":
-			var lv: Variant = cmd.get("level", null)
-			var tg: Variant = cmd.get("target", null)
-			if not finite(lv) or int(lv) < 1 or int(lv) > 5 or absf(float(lv) - roundf(float(lv))) > 1e-9:
-				return no("level must be an integer within 1..5")
-			if typeof(tg) != TYPE_STRING or not rt.components().has(tg):
+			var e1 := chk_int(cmd, "level", 1, 5)
+			if e1 == "":
+				e1 = chk_str(cmd, "target")
+			if e1 != "":
+				return no(e1)
+			var lv: Variant = cmd["level"]
+			var tg: String = cmd["target"]
+			if not rt.components().has(tg):
 				return no("target must be an existing component")
 			if not running.is_empty():
 				return no("a diagnostic is already running")
@@ -73,7 +80,7 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 				return no("no computer core is available")
 			var ticks := int(rt.tune("computer", "diag_ticks")[int(lv) - 1])
 			running = {"level": int(lv), "target": tg, "left_s": float(ticks) * Sim.DT, "_left": ticks}
-			if int(lv) <= 2 and rt.components()[tg]["kind"] == "consumer":
+			if int(lv) <= 1 and rt.components()[tg]["kind"] == "consumer":
 				_held_alloc = float(rt.comp(tg).get("allocation", 1.0))
 				rt.cmd({"type": "set_allocation", "target": tg, "value": 0.0})
 				running["_out"] = true
@@ -111,7 +118,10 @@ func update(_snap: Dictionary) -> void:
 	if rt.sim.tick < 2:
 		_prev_primary_ok = p
 	if p < _prev_primary_ok:
-		failover_left = int(rt.tune("computer", "failover_ticks"))
+		# one primary core failing is covered by the other with no interruption (D-COMP-006); a delay applies only when
+		# the engineering core has to take over (D-COMP-014)
+		if p == 0:
+			failover_left = int(rt.tune("computer", "failover_ticks"))
 		rt.event("computer_failover", {"primary_ok": p})
 	_prev_primary_ok = p
 	if failover_left > 0:

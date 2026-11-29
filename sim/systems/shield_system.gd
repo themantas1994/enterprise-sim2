@@ -37,7 +37,9 @@ const ORDER := [
 ]
 const SECONDARY_STANDBY := ["shield_gen_s1", "shield_gen_s2", "shield_gen_s3"]
 const BACKUPS := ["shield_backup_primary", "shield_backup_secondary"]
-const GRID := "shield_grid"
+## One grid consumer per hull (D-SEP-015): the primary hull generators (Deck 10) feed shield_grid in the saucer, the
+## secondary hull and nacelle pylon generators feed shield_grid_battle in the Battle Section.
+const GRIDS := ["shield_grid", "shield_grid_battle"]
 
 var frequency: int = 500
 var modulation: int = 500
@@ -114,7 +116,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 				weights[k] = w[k] / total
 			return ok()
 		"shield_compensation_set":
-			compensation = bool(cmd.get("value", true))
+			var ec := chk_bool(cmd)
+			if ec != "":
+				return no(ec)
+			compensation = cmd["value"]
 			rt.event("shield_compensation", {"value": compensation})
 			return ok()
 		"shield_set_level":
@@ -130,6 +135,17 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 func match_of() -> float:
 	var dist := (absf(frequency - borg["freq"]) + absf(modulation - borg["mod"])) / 2.0
 	return clampf(1.0 - dist / float(rt.tune("shields", "match_width")), 0.0, 1.0)
+
+
+## Delivered share of the wanted power over both hull grids (1 when nothing is wanted).
+func _pf_total() -> float:
+	var want := 0.0
+	var got := 0.0
+	for id: String in GRIDS:
+		var c: Dictionary = rt.comp(id)
+		want += float(c.get("demand", 0.0)) * float(c.get("allocation", 1.0))
+		got += float(c.get("power", 0.0))
+	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
 
 
 func update(_snap: Dictionary) -> void:
@@ -157,13 +173,20 @@ func update(_snap: Dictionary) -> void:
 	backups_used = mini(shortfall, units)
 	var eff_gens := float(active.size()) + float(backups_used) * float(rt.tune("shields", "backup_fraction"))
 	var gen_mw := float(rt.tune("shields", "gen_mw"))
-	var demand := eff_gens * gen_mw * draw
+	var per_gen := gen_mw * draw
+	var want := [0.0, 0.0]
+	for id: String in active:
+		want[0 if id.begins_with("shield_gen_p") else 1] += per_gen
+	var backup_mw := float(backups_used) * float(rt.tune("shields", "backup_fraction")) * per_gen
+	want[0] += backup_mw * 0.5  # backup units are shared between the hulls (estimate, D-SEP-015)
+	want[1] += backup_mw * 0.5
 	if mode == "yellow_alert":
 		for id: String in SECONDARY_STANDBY:
 			if rt.alive(id):
-				demand += gen_mw * float(rt.tune("shields", "yellow_standby_level"))
-	rt.set_demand(GRID, demand)
-	var pf: float = rt.pf(GRID)
+				want[1] += gen_mw * float(rt.tune("shields", "yellow_standby_level"))
+	rt.set_demand(GRIDS[0], want[0])
+	rt.set_demand(GRIDS[1], want[1])
+	var pf := _pf_total()
 	output_level = lvl * pf * float(active.size()) / float(rt.tune("shields", "max_gens"))
 	capacity = clampf(eff_gens / float(n), 0.0, 1.0)
 	var norm := lvl / float(rt.tune("shields", "alert_level"))

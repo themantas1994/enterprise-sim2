@@ -109,14 +109,14 @@ func test_shield_level_is_at_least_85_percent_at_alert() -> void:
 	_rt.send({"type": "set_alert", "value": "yellow"})
 	H.run(_rt, 10)
 	# yellow: the three running generators are at the alert level, not at the cruise level
-	assert_float(H.comp(_rt, "shield_grid")["demand"]).is_greater(3.0 * 384.0 * 0.89)
+	assert_float(H.demand(_rt, "shield")).is_greater(3.0 * 384.0 * 0.89)
 	assert_float(_rt.snapshot()["ship"]["shields"]["alert_level"]).is_equal(0.9)
 
 
 func test_cruise_draw_is_the_nominal_1152_mw_while_the_level_stays_five_percent() -> void:
 	_rt = H.make()
 	H.run(_rt, 60)
-	assert_float(H.comp(_rt, "shield_grid")["demand"]).is_equal_approx(1152.0, 0.01)
+	assert_float(H.demand(_rt, "shield")).is_equal_approx(1152.0, 0.01)
 	assert_float(_rt.snapshot()["ship"]["shields"]["strength"]).is_between(0.04, 0.08)
 
 
@@ -139,7 +139,7 @@ func test_losing_both_engineering_idf_generators_in_cruise_degrades_the_idf() ->
 	assert_array(sec["degraded_hulls"]["idf"]).is_equal(["secondary"])
 	# two backups-worth: 3 backup units cover both at 65% -> (2 + 1.3) / 4
 	assert_float(sec["idf_strength"]).is_equal_approx(3.3 / 4.0, 0.01)
-	assert_float(H.comp(_rt, "idf_grid")["demand"]).is_equal_approx(3.3 * 6.0, 0.01)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(3.3 * 6.0, 0.01)
 
 
 func test_backup_service_timer_only_ticks_for_backups_in_use() -> void:

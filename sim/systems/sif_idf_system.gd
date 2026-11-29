@@ -76,11 +76,13 @@ func _warn(system: String, hulls: Array) -> void:
 ## One field system, evaluated hull by hull. Returns {ratio (supply ratio 0..1), lost, uncovered, degraded: [hull]}.
 ## Cruise requires `required_per` generators in EACH hull (D-SIF-013, D-IDF-014); alerts run every generator.
 ## A hull's backups cover its own lost generators; the service timer of a hull only runs while its backups are in use.
-func _field(prefix: String, grid: String, hulls: Array, backups: Array, units: int, frac: float, gen_mw: float, required_per: int, reduced_total: int) -> Dictionary:
+func _field(prefix: String, grids: Array, hulls: Array, backups: Array, units: int, frac: float, gen_mw: float, required_per: int, reduced_total: int) -> Dictionary:
 	var lost_total := 0
 	var uncovered := false
+	var standby_mw := 0.0
 	var eff_total := 0.0
 	var req_total := 0
+	var delivered := 0.0  # effective generators weighted by the power their hull grid receives
 	var degraded: Array = []
 	var mode_name: String = rt.modes.eff_mode()
 	var cruise: bool = mode_name == "cruise"
@@ -129,30 +131,28 @@ func _field(prefix: String, grid: String, hulls: Array, backups: Array, units: i
 		var eff := float(run) + float(cov_used) * frac
 		eff_total += eff
 		req_total += required
+		# one grid consumer per hull (D-SEP-015): the primary hull grid sits in the saucer, the other in the Battle Section
+		var hull_standby := 0.0
+		if mode_name == "yellow_alert" or mode_name == "red_alert":
+			hull_standby = float(left) * gen_mw * float(rt.tune("sif" if prefix == "sif" else "idf", "standby_fraction")) if rt.alive(backups[h]) else 0.0
+		standby_mw += hull_standby
+		rt.set_demand(grids[h], eff * gen_mw + hull_standby)
+		delivered += eff * rt.pf(grids[h])
 		if eff < float(required) - 1e-9:
 			degraded.append(left_key)
-	# D5: in Yellow and Red Alert the backup generators idle at hot standby and draw a share of their rating (D-SIF-021,
-	# D-IDF-018, D-SIF-027, D-IDF-022; the 20 percent is an estimate, the manual gives none)
-	var standby_mw := 0.0
-	if mode_name == "yellow_alert" or mode_name == "red_alert":
-		for h in 2:
-			var left_units: int = sif_backup_left["primary" if h == 0 else "secondary"] if prefix == "sif" else idf_backup_left["primary" if h == 0 else "secondary"]
-			if rt.alive(backups[h]):
-				standby_mw += float(left_units) * gen_mw * float(rt.tune("sif" if prefix == "sif" else "idf", "standby_fraction"))
 	if prefix == "sif":
 		sif_standby_mw = standby_mw
 	else:
 		idf_standby_mw = standby_mw
-	rt.set_demand(grid, eff_total * gen_mw + standby_mw)
-	var ratio: float = clampf(eff_total / float(req_total), 0.0, 1.0) * rt.pf(grid)
+	var ratio: float = clampf(delivered / float(req_total), 0.0, 1.0)
 	return {"ratio": ratio, "lost": lost_total, "uncovered": uncovered, "degraded": degraded}
 
 
 func update(_snap: Dictionary) -> void:
-	var sif := _field("sif", "sif_grid", [SIF_P, SIF_S], ["sif_backup_primary", "sif_backup_secondary"],
+	var sif := _field("sif", ["sif_grid", "sif_grid_battle"], [SIF_P, SIF_S], ["sif_backup_primary", "sif_backup_secondary"],
 		int(rt.tune("sif", "backup_units")), float(rt.tune("sif", "backup_fraction")), float(rt.tune("sif", "gen_mw")),
 		int(rt.tune("sif", "cruise_per_hull")), int(rt.tune("sif", "reduced_total")))
-	var idf := _field("idf", "idf_grid", [IDF_P, IDF_E], ["idf_backup_primary", "idf_backup_secondary"],
+	var idf := _field("idf", ["idf_grid", "idf_grid_battle"], [IDF_P, IDF_E], ["idf_backup_primary", "idf_backup_secondary"],
 		int(rt.tune("idf", "backup_units")), float(rt.tune("idf", "backup_fraction")), float(rt.tune("idf", "gen_mw")),
 		int(rt.tune("idf", "cruise_per_hull")), int(rt.tune("idf", "reduced_total")))
 	sif_strength = sif["ratio"]

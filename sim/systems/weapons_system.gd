@@ -2,8 +2,9 @@ class_name WeaponsSystem
 extends ShipSystem
 ## Weapons power, 3 torpedo launchers and the auto-destruct end state (ADR 0003).
 ## Phasers: 12 arrays (D-PHAS-013), fed from the EPS (D-PHAS-002); the standby level is the allocation of the
-## phaser_array consumer: cold, partial or full (D-MODE-017, D-MODE-019, D-MODE-020); the mode sets it too (ModeSystem);
-## Reduced Power shuts the phasers down (D-MODE-027).
+## phaser_array consumer: cold, partial or full (D-MODE-017, D-MODE-019, D-MODE-020), allocations from the ship file; the
+## mode sets it too (ModeSystem). At least 40 percent of the arrays (5 of 12) stand ready at cold standby whatever the
+## allocation (D-MODE-017); Reduced Power shuts the phasers down (D-MODE-027).
 ## Torpedoes: launchers forward (Deck 25), aft (Deck 35) and one aft-firing in the Saucer Module (D-TORP-002, D-TORP-010);
 ## up to 10 loaded each (D-TORP-003), 275 casings aboard (D-TORP-004), prime with 1.5 kg (D-TORP-005), 1.02 s arming
 ## (D-TORP-008). Load, prime and reload times are game-sized (D-TORP-013). The saucer launcher is closed to space while the
@@ -36,11 +37,17 @@ func setup(runtime: Variant) -> void:
 
 func standby_name() -> String:
 	var a: float = float(rt.comp("phaser_array").get("allocation", 0.0))
-	if a >= 0.99:
+	var al: Dictionary = rt.tune("weapons", "standby_alloc")
+	if a >= float(al["full"]) - 0.01:
 		return "full"
-	if a >= 0.4:
+	if a >= float(al["partial"]) - 0.01:
 		return "partial"
 	return "cold"
+
+
+## Arrays that stand ready at cold standby: 40 percent of 12 (D-MODE-017), none while the phasers are shut in Reduced Power.
+func _cold_arrays() -> int:
+	return 0 if rt.modes.mode == "reduced_power" else int(rt.tune("weapons", "cold_arrays"))
 
 
 func usable(key: String) -> bool:
@@ -56,12 +63,12 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	match type:
 		"phaser_standby_set":
-			var v: Variant = cmd.get("value", null)
-			if not ["cold", "partial", "full"].has(v):
-				return no("standby must be cold, partial or full")
+			var ev := chk_str(cmd, "value", ["cold", "partial", "full"])
+			if ev != "":
+				return no(ev)
 			if rt.modes.mode == "reduced_power":
 				return no("phasers are cold-shut in Reduced Power (D-MODE-027)")
-			rt.cmd({"type": "set_allocation", "target": "phaser_array", "value": {"cold": 0.1, "partial": 0.5, "full": 1.0}[v]})
+			rt.cmd({"type": "set_allocation", "target": "phaser_array", "value": float(rt.tune("weapons", "standby_alloc")[cmd["value"]])})
 			return ok()
 		"torpedo_load", "torpedo_prime", "torpedo_fire":
 			return _torpedo(type, cmd)
@@ -71,9 +78,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 
 
 func _torpedo(type: String, cmd: Dictionary) -> Dictionary:
-	var l: Variant = cmd.get("launcher", null)
-	if typeof(l) != TYPE_STRING or not LAUNCHERS.has(l):
-		return no("launcher must be fwd, aft or saucer")
+	var el := chk_str(cmd, "launcher", LAUNCHERS.keys())
+	if el != "":
+		return no(el)
+	var l: String = cmd["launcher"]
 	if rt.modes.mode == "reduced_power":
 		return no("launchers are cold-shut in Reduced Power (D-MODE-027)")
 	var st: Dictionary = launchers[l]
@@ -81,9 +89,10 @@ func _torpedo(type: String, cmd: Dictionary) -> Dictionary:
 		return no("the %s launcher is lost or closed" % l)
 	match type:
 		"torpedo_load":
-			var n: Variant = cmd.get("count", null)
-			if not finite(n) or int(n) < 1 or absf(float(n) - roundf(float(n))) > 1e-9:
-				return no("count must be a positive integer")
+			var en := chk_int(cmd, "count", 1, 1000)
+			if en != "":
+				return no(en)
+			var n: Variant = cmd["count"]
 			if int(st["loaded"]) + int(n) > int(rt.tune("weapons", "launcher_capacity")):
 				return no("a launcher holds at most 10 torpedoes (D-TORP-003)")
 			if int(n) > stock:
@@ -103,7 +112,7 @@ func _torpedo(type: String, cmd: Dictionary) -> Dictionary:
 		return no("the launcher is not primed and armed (D-TORP-005, D-TORP-008)")
 	if int(st["reload"]) > 0:
 		return no("the launcher is reloading")
-	if rt.pf(LAUNCHERS[l]) < 0.5:
+	if rt.pf(LAUNCHERS[l]) < float(rt.tune("weapons", "launcher_pf_min")):
 		return no("the launcher has no power")
 	st["loaded"] = int(st["loaded"]) - 1
 	st["reload"] = int(rt.tune("weapons", "reload_ticks"))
@@ -114,16 +123,18 @@ func _torpedo(type: String, cmd: Dictionary) -> Dictionary:
 
 
 func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
-	var by: Variant = cmd.get("by", null)
-	if typeof(by) != TYPE_STRING or not AUTH.has(by):
-		return no("by must be captain, xo or ops (D-DEST-001)")
+	var eby := chk_str(cmd, "by", AUTH)
+	if eby != "":
+		return no(eby + " (D-DEST-001)")
+	var by: String = cmd["by"]
 	match type:
 		"autodestruct_start":
 			if ad_state != "idle" and ad_state != "aborted":
 				return no("auto-destruct already %s" % ad_state)
 			var s: Variant = cmd.get("seconds", null)
-			if not finite(s) or float(s) < float(rt.tune("weapons", "autodestruct_min_s")) or float(s) > float(rt.tune("weapons", "autodestruct_max_s")):
-				return no("seconds must be within %s..%s" % [str(rt.tune("weapons", "autodestruct_min_s")), str(rt.tune("weapons", "autodestruct_max_s"))])
+			var esec := chk_num(cmd, "seconds", float(rt.tune("weapons", "autodestruct_min_s")), float(rt.tune("weapons", "autodestruct_max_s")))
+			if esec != "":
+				return no(esec)
 			ad_state = "started"
 			ad_by = by
 			ad_left = int(float(s) / Sim.DT)
@@ -182,7 +193,7 @@ func section() -> Dictionary:
 	tubes["stock"] = stock
 	return {
 		"phasers": {
-			"standby": standby_name(), "arrays_on": mini(int(roundf(alloc * ARRAYS)), arr),
+			"standby": standby_name(), "arrays_on": mini(maxi(int(roundf(alloc * ARRAYS)), _cold_arrays()), arr),
 			"mw": float(rt.comp("phaser_array").get("power", 0.0)), "charge": charge,
 		},
 		"torpedoes": tubes,

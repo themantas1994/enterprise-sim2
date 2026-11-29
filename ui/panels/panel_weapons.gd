@@ -34,16 +34,19 @@ func _set_by(who: String) -> void:
 
 
 func _build_controls() -> void:
+	begin_group("Phasers")
 	for s in STANDBY:
 		var st: String = s
 		add_button("standby_" + st, "PHASERS " + st.to_upper(), func() -> void: send_ctl("standby_" + st, {"type": "phaser_standby_set", "value": st}), UiStatus.INFO)
-	add_value_slider("count", "Torpedoes to load", 1.0, 10.0, 1.0, 1.0, 0, "", _rows)
+	begin_group("Torpedoes")
+	add_value_slider("count", "Torpedoes to load", 1.0, 10.0, 1.0, 1.0, 0, "", group_box())
 	for l in LAUNCHERS:
 		var la: String = l
 		add_button("load_" + la, "LOAD " + la.to_upper(), func() -> void: send_ctl("load_" + la, {"type": "torpedo_load", "launcher": la, "count": int(val("count"))}))
 		add_button("prime_" + la, "PRIME " + la.to_upper(), func() -> void: send_ctl("prime_" + la, {"type": "torpedo_prime", "launcher": la}), UiStatus.CAUTION)
-		add_button("fire_" + la, "FIRE " + la.to_upper(), func() -> void: send_ctl("fire_" + la, {"type": "torpedo_fire", "launcher": la}), UiStatus.ALARM)
-	add_value_slider("seconds", "Auto-destruct delay", SECONDS_MIN, SECONDS_MAX, 10.0, 60.0, 0, " s", _rows)
+		add_confirm_button("fire_" + la, "FIRE " + la.to_upper(), func() -> Dictionary: return {"type": "torpedo_fire", "launcher": la})
+	begin_group("Auto-destruct")
+	add_value_slider("seconds", "Auto-destruct delay", SECONDS_MIN, SECONDS_MAX, 10.0, 60.0, 0, " s", group_box())
 	for a in AUTHORITIES:
 		var au: String = a
 		add_button("by_" + au, "AUTHORITY " + au.to_upper(), func() -> void: _set_by(au), UiStatus.INFO)
@@ -98,7 +101,7 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	set_seg("arrays", arrays, 12, UiStatus.OK if arrays > 0 else UiStatus.OFF)
 	set_ro("pmw", "%s %s" % [fmt(float(p.get("mw", 0.0))), unit()], UiStatus.INFO)
 	var ch := float(p.get("charge", 0.0))
-	set_bar("charge", ch, 1.0, frac_level(ch, 0.5, 0.2), "%d%%" % int(round(ch * 100.0)))
+	set_bar("charge", ch, 1.0, UiStatus.INFO, "%d%%" % int(round(ch * 100.0)))
 	var tubes: Dictionary = ship("weapons").get("torpedoes", {})
 	set_ro("stock", "%d / 275" % int(tubes.get("stock", 0)), UiStatus.OK if int(tubes.get("stock", 0)) > 0 else UiStatus.ALARM)
 	for l in LAUNCHERS:

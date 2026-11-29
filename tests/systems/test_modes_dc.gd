@@ -26,7 +26,7 @@ func test_yellow_alert_holds_the_core_at_20_percent_and_one_backup_reactor_at_st
 	assert_float(s["ship"]["warp"]["setpoint"]).is_equal_approx(1000.0, 0.01)  # 20% of 5000 MW (D-MODE-001)
 	assert_str(s["components"]["impulse_saucer_1"]["state"]).is_equal("standby")  # D-MODE-003
 	assert_str(s["components"]["impulse_saucer_2"]["state"]).is_equal("cold")
-	assert_float(s["components"]["shield_grid"]["demand"]).is_greater(58.0)  # secondary generators on partial standby (D-MODE-004)
+	assert_float(H.demand(_rt, "shield")).is_greater(58.0)  # secondary generators on partial standby (D-MODE-004)
 
 
 func test_red_alert_raises_core_to_75_percent_and_starts_all_backups() -> void:

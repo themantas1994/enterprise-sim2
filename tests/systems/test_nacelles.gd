@@ -123,3 +123,33 @@ func test_an_injection_fault_overheats_the_coils_and_the_nacelle_is_lost() -> vo
 	var n := H.run_until(_rt, func() -> bool: return _rt.destroyed, 800)
 	assert_int(n).is_less(800)
 	assert_str(_rt.destroyed_reason).is_equal("nacelle_loss_at_warp")
+
+
+func test_the_snapshot_shows_whether_the_injectors_are_shut() -> void:
+	H.run(_rt, 5)
+	assert_bool(_nac()["port"]["injectors_closed"]).is_false()
+	assert_bool(_nac()["stbd"]["injectors_closed"]).is_false()
+	_rt.send({"type": "nacelle_injector_set", "target": "port", "value": false})
+	H.run(_rt, 3)
+	assert_bool(_nac()["port"]["injectors_closed"]).is_true()
+	assert_bool(_nac()["stbd"]["injectors_closed"]).is_false()
+	assert_float(_nac()["port"]["inj_hz"]).is_equal(0.0)
+	_rt.send({"type": "nacelle_injector_set", "target": "port", "value": true})
+	H.run(_rt, 3)
+	assert_bool(_nac()["port"]["injectors_closed"]).is_false()
+
+
+func test_the_open_time_at_warp_8_to_9_9_is_40_to_50_ns_and_flattens() -> void:
+	var n: NacelleSystem = _rt.nacelles
+	assert_float(n.injector(8.0)["ns"]).is_equal_approx(40.0, 0.001)  # D-NAC-008
+	assert_float(n.injector(9.9)["ns"]).is_equal_approx(50.0, 0.001)
+	var mid: float = n.injector(9.0)["ns"]
+	assert_float(mid).is_greater(40.0 + 10.0 * (1.0 / 1.9) + 1.0)  # above the straight line: the curve flattens
+	var prev := 0.0
+	for w in [8.0, 8.5, 9.0, 9.5, 9.9]:
+		assert_float(n.injector(w)["ns"]).is_greater_equal(prev)
+		assert_float(n.injector(w)["ns"]).is_less_equal(50.0)
+		prev = n.injector(w)["ns"]
+	assert_float(float(_rt.tune("nacelles", "alarm_ns"))).is_equal(53.0)  # D-NAC-007: the alarm limit
+	H.run(_rt, 5)
+	assert_bool(_nac()["port"]["inj_alarm"]).is_false()

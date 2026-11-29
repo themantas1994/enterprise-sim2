@@ -57,6 +57,8 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		if not finite(v) or float(v) < 0.0 or float(v) > float(rt.tune("propulsion", "warp_max")):
 			return no("warp factor must be within 0..%s" % str(rt.tune("propulsion", "warp_max")))
 		var w := float(v)
+		if rt.nacelles.retune == "retuning":
+			return no("the nacelle controller is retuning the field to the changed ship shape (D-NAC-014)")
 		if rt.modes.mode == "reduced_power" and absf(w - roundf(w)) > 1e-9:
 			return no("Reduced Power allows integral warp factors only (D-MODE-026)")
 		if w > 0.0:

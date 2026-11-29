@@ -25,19 +25,29 @@ func _zone(z: String) -> Dictionary:
 	return f if typeof(f) == TYPE_DICTIONARY else {}
 
 
+func _sheltering() -> bool:
+	var e := _env()
+	return bool(e.get("evacuating", false)) or bool(e.get("evacuated", false))
+
+
 func _build_controls() -> void:
+	begin_group("Life support")
 	for s in ["a", "b"]:
 		var sys: String = s
 		add_button("system_" + sys, "SYSTEM " + sys.to_upper(), func() -> void: send_ctl("system_" + sys, {"type": "env_system_set", "value": sys}), UiStatus.INFO)
 	add_button("reserve", "RESERVE", func() -> void: send_ctl("reserve", {"type": "env_reserve_set", "value": not _env().get("reserve_on", false)}))
-	add_button("shelter", "SHELTER ORDER", func() -> void: send_ctl("shelter", {"type": "shelter_order", "value": not _env().get("evacuated", false)}), UiStatus.CAUTION)
-	var lim := add_slider("limit", "Supply limit", LIMIT_MIN, 1.0, 0.05, func(v: float) -> Dictionary: return {"type": "env_limit_set", "value": snappedf(v, 0.05)}, 100.0, 0, "%", _controls)
+	var lim := add_slider("limit", "Supply limit", LIMIT_MIN, 1.0, 0.05, func(v: float) -> Dictionary: return {"type": "env_limit_set", "value": snappedf(v, 0.05)}, 100.0, 0, "%", group_box())
 	lim.set_value_no_signal(1.0)
+	group_box().move_child(_ctl_parent, -1)
+	begin_group("Shelters")
+	# While an evacuation runs or is complete the same button cancels it; it never sends a second start order.
+	add_button("shelter", "SHELTER ORDER", func() -> void: send_ctl("shelter", {"type": "shelter_order", "value": not _sheltering()}), UiStatus.CAUTION)
 	for z in ZONES:
 		var zone: String = z
+		begin_group("Fire zone " + zone)
 		add_button("contain_" + zone, "CONTAIN " + zone.to_upper(), func() -> void: send_ctl("contain_" + zone, {"type": "fire_contain", "zone": zone}))
 		add_button("isolate_" + zone, "ISOLATE " + zone.to_upper(), func() -> void: send_ctl("isolate_" + zone, {"type": "fire_isolate", "zone": zone, "value": not _zone(zone).get("isolated", false)}), UiStatus.INFO)
-		add_confirm_button("vent_" + zone, "VENT " + zone.to_upper(), func() -> Dictionary: return {"type": "fire_vent", "zone": zone})
+		add_confirm_button("vent_" + zone, "VENT " + zone.to_upper(), func() -> Dictionary: return {"type": "fire_vent", "zone": zone, "co_order": true})
 
 
 func _build_extra(c: VBoxContainer) -> void:
@@ -69,7 +79,11 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	for s in ["a", "b"]:
 		set_button("system_" + s, "SYSTEM " + s.to_upper(), "ACTIVE" if s == act else "", UiStatus.OK if s == act else UiStatus.INFO)
 	set_toggle("reserve", "RESERVE", e.get("reserve_on", false), UiStatus.CAUTION)
-	set_toggle("shelter", "SHELTER ORDER", e.get("evacuated", false), UiStatus.ALARM)
+	var evacuating: bool = e.get("evacuating", false)
+	if _sheltering():
+		set_button("shelter", "CANCEL SHELTER", "EVACUATING" if evacuating and not e.get("evacuated", false) else "EVACUATED", UiStatus.ALARM)
+	else:
+		set_button("shelter", "SHELTER ORDER", "OFF", UiStatus.OFF)
 	sync_slider("limit", float(ship("modes").get("env_limit", 1.0)))
 	for z in ZONES:
 		var f := _zone(z)

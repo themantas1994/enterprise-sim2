@@ -3,10 +3,12 @@ extends ShipSystem
 ## Navigational deflector, its sensor blind zone, the tractor emitters and the RCS (ADR 0003, sections deflector,
 ## tractor and rcs).
 ## Deflector: 3 generators of 6 sources x 128 MW (D-NAVD-001..003); the demand follows the speed: 27 MW at impulse
-## (D-NAVD-006), 80 percent of each running generator at warp (D-NAVD-008), 2 generators above warp 8 and 3 above warp 9.2
-## (D-NAVD-011). `gens_cmd` is the player's wish (deflector_set); the speed sets the minimum. Output percent = delivered
-## power over the rating of the running generators; above 55 percent some sensors stop giving usable data (D-NAVD-010),
-## wide mode; narrow mode shifts the limit up (estimate, D-NAVD-015). The saucer has 4 fixed-focus units (D-NAVD-014).
+## (D-NAVD-006), then a monotonic curve (propulsion.nav_curve, estimate points) up to 80 percent of normal output at
+## Warp 8 (D-NAVD-008), 2 generators above warp 8 and 3 above warp 9.2 (D-NAVD-011). `gens_cmd` is the player's wish
+## (deflector_set); the speed sets the minimum. Output percent = delivered power over the rating of the running generators;
+## above 55 percent the subspace and gravimetric sensors stop giving usable data (D-NAVD-010), wide mode; narrow mode shifts
+## the limit up (estimate, D-NAVD-015). The long-range array sees through the field mesh and is never blind (5.x, D-MODE-018).
+## The saucer has 4 fixed-focus units (D-NAVD-014).
 ## Tractor: 3 main emitters on 2 sources of 16 MW (D-TRAC-001, D-TRAC-002, D-TRAC-004); capacity falls with range from
 ## 7.5 million t under 1 km to about 1 t at 20,000 km (D-TRAC-007, log interpolation estimate D-TRAC-009); tied to the SIF
 ## (D-TRAC-008), sublight only (estimate, D-TRAC-009).
@@ -74,10 +76,21 @@ func nav_mw(wd: float) -> float:
 		return 0.0
 	if wd <= 0.0:
 		return float(rt.tune("propulsion", "nav_impulse_mw"))
-	var frac := float(rt.tune("propulsion", "nav_warp_fraction"))
-	if wd > float(rt.tune("propulsion", "nav_fraction_until")):
-		frac = float(rt.tune("propulsion", "nav_high_fraction"))
-	return float(g) * float(rt.tune("propulsion", "nav_gen_mw")) * frac
+	return float(g) * float(rt.tune("propulsion", "nav_gen_mw")) * curve(wd)
+
+
+## Share of the rating of a running generator needed at warp factor `w`: linear between the points of the ship file
+## curve, [warp, share], rising from the 27 MW of impulse (D-NAVD-006) to 0.80 at Warp 8 (D-NAVD-008).
+func curve(w: float) -> float:
+	var pts: Array = rt.tune("propulsion", "nav_curve")
+	if w <= float(pts[0][0]):
+		return float(pts[0][1])
+	for i in range(1, pts.size()):
+		if w <= float(pts[i][0]):
+			var a: Array = pts[i - 1]
+			var b: Array = pts[i]
+			return lerpf(float(a[1]), float(b[1]), (w - float(a[0])) / (float(b[0]) - float(a[0])))
+	return float(pts[pts.size() - 1][1])
 
 
 func capacity_t(range_km: float) -> float:
@@ -92,22 +105,26 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	match type:
 		"deflector_set":
-			var g: Variant = cmd.get("gens", null)
-			if not finite(g) or float(g) < 0.0 or float(g) > 3.0 or absf(float(g) - roundf(float(g))) > 1e-9:
-				return no("gens must be an integer within 0..3")
+			var eg := chk_int(cmd, "gens", 0, 3)
+			if eg != "":
+				return no(eg)
+			var g: Variant = cmd["gens"]
 			var wd: float = maxf(rt.propulsion.warp, rt.propulsion.warp_target)
 			if int(g) < required_gens(wd):
 				return no("at warp %.1f the deflector needs at least %d generator(s) (D-NAVD-011)" % [wd, required_gens(wd)])
 			gens_cmd = int(g)
 			return ok()
 		"sensor_mode_set":
-			var v: Variant = cmd.get("value", null)
-			if v != "narrow" and v != "wide":
-				return no("sensor mode must be narrow or wide")
-			sensor_mode = v
+			var es := chk_str(cmd, "value", ["narrow", "wide"])
+			if es != "":
+				return no(es)
+			sensor_mode = cmd["value"]
 			return ok()
 		"rcs_set":
-			var on := bool(cmd.get("value", true))
+			var er := chk_bool(cmd)
+			if er != "":
+				return no(er)
+			var on: bool = cmd["value"]
 			if on and (rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0):
 				return no("RCS is for sublight manoeuvring only (D-RCS-008)")
 			rcs_active = on
@@ -115,9 +132,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		"tractor_engage":
 			return _engage(cmd)
 		"tractor_release":
-			var e: Variant = cmd.get("emitter", null)
-			if typeof(e) != TYPE_STRING or not tractor.has(e):
-				return no("emitter must be tractor_fore, tractor_aft or tractor_dorsal")
+			var ee := chk_str(cmd, "emitter", EMITTERS)
+			if ee != "":
+				return no(ee)
+			var e: String = cmd["emitter"]
 			if not tractor[e]["on"]:
 				return no("that emitter holds nothing")
 			_release(e, "released")
@@ -126,13 +144,16 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 
 
 func _engage(cmd: Dictionary) -> Dictionary:
-	var e: Variant = cmd.get("emitter", null)
-	if typeof(e) != TYPE_STRING or not tractor.has(e):
-		return no("emitter must be tractor_fore, tractor_aft or tractor_dorsal")
-	var r: Variant = cmd.get("range_km", null)
-	var m: Variant = cmd.get("mass_t", null)
-	if not finite(r) or float(r) <= 0.0 or not finite(m) or float(m) <= 0.0:
-		return no("range_km and mass_t must be positive numbers")
+	var ee := chk_str(cmd, "emitter", EMITTERS)
+	if ee == "":
+		ee = chk_num(cmd, "range_km", 1e-9, 1e12)
+	if ee == "":
+		ee = chk_num(cmd, "mass_t", 1e-12, 1e15)
+	if ee != "":
+		return no(ee)
+	var e: String = cmd["emitter"]
+	var r: Variant = cmd["range_km"]
+	var m: Variant = cmd["mass_t"]
 	if not rt.alive(e):
 		return no("the emitter is lost")
 	if tractor[e]["on"]:
@@ -170,11 +191,11 @@ func _deflector() -> void:
 		limit += float(rt.tune("deflector", "narrow_bonus_pct"))
 	blind = output_pct > limit
 	for id: String in SENSORS:
-		var lim := limit if id != "sensor_longrange" else float(rt.tune("deflector", "longrange_pct"))
+		var lim := limit
 		var q := 1.0
-		if output_pct > lim:
+		if id != "sensor_longrange" and output_pct > lim:  # the long-range array is never blinded by the mesh
 			q = maxf(0.0, 1.0 - (output_pct - lim) / float(rt.tune("deflector", "blind_span_pct")))
-		var up: bool = rt.alive(id) and output_pct <= lim
+		var up: bool = rt.alive(id) and (id == "sensor_longrange" or output_pct <= lim)
 		sensors[id] = {"usable": up, "quality": q if rt.alive(id) else 0.0}
 
 
@@ -207,16 +228,15 @@ func _rcs() -> void:
 	var on := 0
 	for id: String in QUADS:
 		rt.set_demand(id, float(rt.tune("rcs", "quad_mw")) if rcs_active and rt.alive(id) else 0.0)
-		if rcs_active and rt.alive(id) and rt.pf(id) >= 0.5:
+		if rcs_active and rt.alive(id) and rt.pf(id) >= float(rt.tune("rcs", "quad_pf_min")):
 			on += 1
 	rcs_quads_on = on
 	var cap := float(rt.tune("rcs", "tank_m3"))
 	if rcs_active and on > 0 and rcs_fuel > 0.0:
 		rcs_fuel = maxf(0.0, rcs_fuel - float(on) * float(rt.tune("rcs", "fuel_per_quad_tick")))
-	elif rcs_fuel < cap and rt.fuel.levels[FuelSystem.MAIN] > 0.0:
-		var refill := minf(cap - rcs_fuel, float(rt.tune("rcs", "refill_per_tick")))
-		rcs_fuel += refill  # replenished from the main tank by 3 pump sets (D-RCS-007)
-		rt.fuel.levels[FuelSystem.MAIN] -= refill
+	elif rcs_fuel < cap:
+		# replenished from the main tank by 3 pump sets (D-RCS-007); the fuel system hands out only what the tank holds
+		rcs_fuel += rt.fuel.draw_main(minf(cap - rcs_fuel, float(rt.tune("rcs", "refill_per_tick"))))
 	if rcs_fuel <= 0.0:
 		rcs_quads_on = 0
 

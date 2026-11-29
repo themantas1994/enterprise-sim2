@@ -21,12 +21,23 @@ func _collapse_numbered() -> bool:
 	return true
 
 
+func _closed(side: String) -> bool:
+	var n := _nac(side)
+	return bool(n["injectors_closed"]) if n.has("injectors_closed") else float(n.get("inj_hz", 0.0)) <= 0.0
+
+
 func _build_controls() -> void:
+	begin_group("Nacelle release (second press confirms)")
 	for side: String in SIDES:
 		var s := side
 		add_confirm_button("release_" + s, "RELEASE " + s.to_upper(), func() -> Dictionary: return {"type": "nacelle_eject", "target": s})
-		add_button("inj_" + s, "INJECTORS " + s.to_upper(), func() -> void: send_ctl("inj_" + s, {"type": "nacelle_injector_set", "target": s, "value": float(_nac(s).get("inj_hz", 0.0)) <= 0.0}), UiStatus.INFO)
 	add_confirm_button("pods", "EJECT PODS", func() -> Dictionary: return {"type": "pods_eject"})
+	begin_group("Injectors")
+	for side: String in SIDES:
+		var s := side
+		# value true opens the injectors (ADR 0003): a closed pair is opened, an open pair is closed
+		add_button("inj_" + s, "INJECTORS " + s.to_upper(), func() -> void: send_ctl("inj_" + s, {"type": "nacelle_injector_set", "target": s, "value": _closed(s)}), UiStatus.INFO)
+	begin_group("Fuel and shields")
 	add_button("generator", "GENERATOR", func() -> void: send_ctl("generator", {"type": "antimatter_generator_set", "value": not ship("fuel").get("generator_on", false)}))
 	add_button("bussard", "BUSSARD", func() -> void: send_ctl("bussard", {"type": "bussard_set", "value": not ship("fuel").get("bussard_on", false)}))
 	add_button("compensation", "SHIELD COMP", func() -> void: send_ctl("compensation", {"type": "shield_compensation_set", "value": not ship("shields").get("compensation", true)}))
@@ -68,7 +79,7 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	set_toggle("compensation", "SHIELD COMP", ship("shields").get("compensation", true))
 	for side: String in SIDES:
 		var n := _nac(side)
-		set_button("inj_" + side, "INJECTORS " + side.to_upper(), "CLOSED" if float(n.get("inj_hz", 0.0)) <= 0.0 else "OPEN", UiStatus.OFF if float(n.get("inj_hz", 0.0)) <= 0.0 else UiStatus.INFO)
+		set_button("inj_" + side, "INJECTORS " + side.to_upper(), "CLOSED" if _closed(side) else "OPEN", UiStatus.OFF if _closed(side) else UiStatus.INFO)
 		set_button("release_" + side, "RELEASE " + side.to_upper(), "GONE" if not n.get("attached", true) else "", UiStatus.OFF if not n.get("attached", true) else UiStatus.CAUTION)
 
 

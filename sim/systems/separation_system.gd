@@ -2,29 +2,33 @@ class_name SeparationSystem
 extends ShipSystem
 ## Saucer separation (5.x, ADR 0003): 18 docking latches modelled as 9 pairs (D-SEP-001, D-SEP-014), quick-disconnect
 ## umbilicals (D-SEP-006), the separation sequence (D-SEP-010) after a confirmed signal and an assigned Battle Bridge crew
-## (D-SEP-008), and the power graph that splits in two ships: the EPS links of the saucer (eps_sub_saucer, eps_interface_a,
-## eps_interface_b, sif_interface) are cut and the saucer lives on its impulse reactors and auxiliary fusion generators.
-## Separation at warp: the latches retract at once (D-SEP-011); the saucer needs about 2 minutes to decay its warp field
-## and return to sublight (D-SEP-012, `warp_decay_s`). A saucer whose essential supply stays below the breakup limit for the
-## hold time breaks up (reason saucer_breakup, estimate, D-SEP-012). The nacelle controller retunes to the altered shape
-## (NacelleSystem.on_separation, D2). The mode becomes separated_flight (D-MODE-024).
+## (D-SEP-008), and the power graph that splits in two ships: the saucer EPS link eps_sub_saucer is cut and the saucer lives on
+## its impulse reactors and auxiliary fusion generators. SIF, IDF and shields have one grid consumer per hull (D-SEP-015), so
+## each ship keeps its own fields (D-MODE-010, D-SEP-012).
+## Separation at warp: the latches retract at once (D-SEP-011: the sequence is short, prep_warp_ticks); the saucer needs about
+## 2 minutes to decay its warp field and return to sublight (D-SEP-012, `warp_decay_s`). A saucer whose essential supply
+## stays below the breakup limit for the hold time breaks up (reason saucer_breakup, D-SEP-016). The nacelle controller
+## retunes the field to the altered shape (D-NAC-014); the Battle Section keeps its warp and a nacelle lost at warp is fatal
+## also after separation (D2). The mode becomes separated_flight (D-MODE-024).
 ## Rejoin (sublight, decay finished): latches seat pair by pair with a small random failure share (D-SEP-004); a failed
 ## pair shares its load; the manual latching option (D-SEP-005) seats every working pair, slower.
-## Commands: sep_crew_battle_bridge {value}, sep_start {}, sep_abort {}, sep_rejoin {manual}.
+## Commands: sep_crew_battle_bridge {value}, sep_start {}, sep_abort {}, sep_rejoin {manual?}.
 
-const LINKS := ["eps_sub_saucer", "eps_interface_a", "eps_interface_b", "sif_interface"]
+const LINKS := ["eps_sub_saucer"]
 const SAUCER_PRODUCERS := ["impulse_saucer_1", "impulse_saucer_2", "aux_fusion_1", "aux_fusion_2"]
 const BATTLE_PRODUCERS := ["warp_core", "impulse_main"]
-const SAUCER_ESSENTIAL := ["life_support", "computer_core_p1", "computer_core_p2", "idf_grid"]
-const BATTLE_ESSENTIAL := ["sif_grid", "computer_core_e1", "warp_core_aux", "antimatter_containment"]
+const SAUCER_ESSENTIAL := ["life_support", "computer_core_p1", "computer_core_p2", "sif_grid", "idf_grid", "shield_grid"]
+const BATTLE_ESSENTIAL := ["sif_grid_battle", "idf_grid_battle", "shield_grid_battle", "computer_core_e1", "warp_core_aux", "antimatter_containment"]
 
 var state: String = "docked"
+var started_at_warp: bool = false
 var battle_crewed: bool = false
 var decay_left: int = 0
 var seat_failed: Array = []
 var _prep_left: int = 0
 var _rejoin_left: int = 0
 var _manual: bool = false
+var _online_sent: Dictionary = {}
 var _weak: int = 0
 
 
@@ -59,9 +63,12 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	match type:
 		"sep_crew_battle_bridge":
+			var e1 := chk_bool(cmd)
+			if e1 != "":
+				return no(e1)
 			if state != "docked" and state != "preparing":
 				return no("the ship is already separated")
-			battle_crewed = bool(cmd.get("value", true))
+			battle_crewed = cmd["value"]
 			return ok()
 		"sep_start":
 			if state != "docked":
@@ -71,12 +78,13 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			if not umbilicals_safe():
 				return no("the umbilicals cannot be safed; the computer holds the interface closed (D-SEP-009)")
 			state = "preparing"
-			_prep_left = int(rt.tune("separation", "prep_ticks"))
+			started_at_warp = rt.propulsion.warp > 0.0
+			_prep_left = int(rt.tune("separation", "prep_warp_ticks" if started_at_warp else "prep_ticks"))
 			# the saucer reactors start while the sequence runs, the aux generators go to full
 			for id: String in ["impulse_saucer_1", "impulse_saucer_2"]:
 				if rt.comp(id).get("state", "") == "cold":
 					rt.cmd({"type": "reactor_start", "target": id})
-			for id: String in ["aux_fusion_1", "aux_fusion_2"]:
+			for id: String in ["impulse_saucer_1", "impulse_saucer_2", "aux_fusion_1", "aux_fusion_2"]:
 				rt.setpoints[id] = float(rt.def(id)["max_output"])
 			rt.event("separation_started", {"warp": rt.propulsion.warp})
 			return ok()
@@ -89,6 +97,9 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			rt.event("separation_aborted", {})
 			return ok()
 		"sep_rejoin":
+			var e2 := chk_bool(cmd, "manual", false)
+			if e2 != "":
+				return no(e2)
 			if state != "separated":
 				return no("the ship is not separated")
 			if rt.propulsion.warp > 0.0 or decay_left > 0:
@@ -115,7 +126,31 @@ func _side(producers: Array, essential: Array) -> Dictionary:
 			continue
 		want += float(c["demand"]) * float(c["allocation"])
 		got += float(c["power"])
-	return {"supply_mw": supply, "load_mw": want, "ratio": 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)}
+	var out := {"supply_mw": supply, "load_mw": want, "ratio": 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)}
+	# delivered share of each field grid of the hull (SIF, IDF, shields)
+	for k: String in ["sif", "idf", "shield"]:
+		var ids: Array = essential.filter(func(i: String) -> bool: return i.begins_with(k + "_grid"))
+		out[k] = _delivered(ids)
+	return out
+
+
+func _delivered(ids: Array) -> float:
+	var want := 0.0
+	var got := 0.0
+	for id: String in ids:
+		var c: Dictionary = rt.comp(id)
+		want += float(c.get("demand", 0.0)) * float(c.get("allocation", 1.0))
+		got += float(c.get("power", 0.0))
+	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
+
+
+## Both ships hold their fields: SIF, IDF and shield power delivered on each side at or above `ratio`.
+func fields_delivered(ratio: float) -> bool:
+	for side: Dictionary in [_side(SAUCER_PRODUCERS, SAUCER_ESSENTIAL), _side(BATTLE_PRODUCERS, BATTLE_ESSENTIAL)]:
+		for k: String in ["sif", "idf", "shield"]:
+			if float(side[k]) < ratio:
+				return false
+	return true
 
 
 func saucer_ratio() -> float:
@@ -123,6 +158,7 @@ func saucer_ratio() -> float:
 
 
 func update(_snap: Dictionary) -> void:
+	_bring_saucer_reactors_online()
 	match state:
 		"preparing":
 			_prep_left -= 1
@@ -145,10 +181,18 @@ func update(_snap: Dictionary) -> void:
 				_join()
 
 
-func _separate() -> void:
+## The saucer reactors go online as soon as their start-up is done, from the moment the sequence runs (D-MODE-024).
+func _bring_saucer_reactors_online() -> void:
 	for id: String in ["impulse_saucer_1", "impulse_saucer_2"]:
-		if rt.comp(id).get("state", "") == "standby":
+		var st: String = rt.comp(id).get("state", "")
+		if st != "standby":
+			_online_sent[id] = false
+		elif (state == "preparing" or state == "separated") and not _online_sent.get(id, false):
+			_online_sent[id] = true
 			rt.cmd({"type": "reactor_online", "target": id})
+
+
+func _separate() -> void:
 	for id: String in LINKS:
 		rt.cmd({"type": "cut_conduit", "target": id})
 	state = "separated"

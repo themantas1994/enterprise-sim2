@@ -33,6 +33,7 @@ var _applied: String = ""
 var core_follow: bool = true
 var docked: bool = false
 var env_limit: float = 1.0
+var _online_sent: bool = false
 var load_pct: float = 0.0
 
 
@@ -46,6 +47,12 @@ func setup(runtime: Variant) -> void:
 	_applied = mode
 
 
+## True while the mode is bound to the ship state: separated flight while the ship is separated, external support while
+## it is docked. Alert changes (player or SIF ladder) then change the alert only.
+func locked() -> bool:
+	return (mode == "separated_flight" and rt.separation.state != "docked") or (mode == "external_support" and docked)
+
+
 func rank(a: String) -> int:
 	return ShipRuntime.ALERTS.find(a)
 
@@ -53,7 +60,10 @@ func rank(a: String) -> int:
 func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	if type == "dock_set":
-		var want := bool(cmd.get("value", true))
+		var e := chk_bool(cmd)
+		if e != "":
+			return no(e)
+		var want: bool = cmd["value"]
 		if want and (rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0 or rt.propulsion.impulse > 0.0 or rt.propulsion.impulse_target > 0.0):
 			return no("a hard dock needs speed and warp at zero (D-MODE-023)")
 		if want and rt.separation.state != "docked":
@@ -71,7 +81,9 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 		if typeof(v) != TYPE_STRING or not ShipRuntime.ALERTS.has(v):
 			return no("alert must be green, yellow or red")
 		alert = v
-		if not (v == "green" and mode == "reduced_power"):
+		if locked():
+			pass  # separated flight and external support are left only by rejoining or undocking
+		elif not (v == "green" and mode == "reduced_power"):
 			mode = MODE_OF[v]
 	else:
 		if typeof(v) != TYPE_STRING or not ShipRuntime.MODES.has(v):
@@ -92,7 +104,8 @@ func require_alert(level: String, why: String) -> bool:
 	if rank(alert) >= rank(level):
 		return false
 	alert = level
-	mode = MODE_OF[level]
+	if not locked():
+		mode = MODE_OF[level]
 	rt.event("alert_forced", {"value": level, "reason": why})
 	return true
 
@@ -108,6 +121,14 @@ func eff_mode() -> String:
 
 func update(_snap: Dictionary) -> void:
 	_load()
+	# D-MODE-001, D-MODE-005, D-WARP-033: an alert brings a core whose start-up is complete (standby) online; a cold core
+	# still needs the player's start-up sequence (documented simplification)
+	var core_state: String = rt.comp("warp_core").get("state", "")
+	if core_state != "standby":
+		_online_sent = false
+	elif not _online_sent and (mode == "yellow_alert" or mode == "red_alert" or mode == "separated_flight"):
+		_online_sent = true
+		rt.cmd({"type": "reactor_online", "target": "warp_core"})
 	if mode == "cruise" and core_follow:
 		_cruise_core()
 	if mode == _applied:

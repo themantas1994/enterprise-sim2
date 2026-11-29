@@ -3,9 +3,10 @@ extends ShipSystem
 ## Warp nacelles (5.3): 18 field coils per nacelle fed by 18 injectors (D-NAC-001), injector firing frequency and open
 ## time by warp factor (D-NAC-002..008), coil heating and wear (game-sized, estimate, D-NAC-017), emergency separation of
 ## a nacelle with 10 latches (D-NAC-009, D-NAC-010, D-NAC-015).
-## Loss of a nacelle at warp while the ship is intact tears it apart (D2, D-NAC-014): shape `torn`, ship destroyed with
-## reason nacelle_loss_at_warp. After saucer separation the controller retunes the field to the altered shape (shape
-## `altered`, retune retuning then done) and the loss is survivable.
+## Loss of a nacelle (or the nacelles starved of power) while any hull holds warp tears the ship apart (D2, D-NAC-014):
+## shape `torn`, ship destroyed with reason nacelle_loss_at_warp; also after separation. After saucer separation the
+## controller retunes the field to the changed ship shape (D-NAC-014): shape `altered`, retune `retuning` then `done`;
+## while it retunes the warp factor cannot be changed (PropulsionSystem.set_warp).
 ## Commands: nacelle_eject {target port|stbd}, nacelle_injector_set {target, value bool} (sublight only, D-NAC-016).
 ## Hooks for scenarios and tests: inject_fault(side, heat_per_tick), on_separation(), on_rejoin().
 
@@ -68,9 +69,12 @@ func injector(w: float) -> Dictionary:
 			band = b
 			break
 	var t := clampf((w - float(band["from"])) / maxf(0.001, float(band["to"]) - float(band["from"])), 0.0, 1.0)
+	var tn := t
+	if band.get("flat", false):
+		tn = 1.0 - (1.0 - t) * (1.0 - t)  # the open time flattens towards the top of the band (D-NAC-008)
 	return {
 		"hz": lerpf(float(band["hz"][0]), float(band["hz"][1]), t),
-		"ns": lerpf(float(band["ns"][0]), float(band["ns"][1]), t),
+		"ns": lerpf(float(band["ns"][0]), float(band["ns"][1]), tn),
 	}
 
 
@@ -78,14 +82,17 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	var type: Variant = cmd.get("type", null)
 	if type != "nacelle_eject" and type != "nacelle_injector_set":
 		return null
-	var t: Variant = cmd.get("target", null)
-	if typeof(t) != TYPE_STRING or not SIDES.has(t):
-		return no("target must be port or stbd")
-	var side: String = t
+	var e := chk_str(cmd, "target", SIDES)
+	if e != "":
+		return no(e)
+	var side: String = cmd["target"]
 	if type == "nacelle_injector_set":
+		var eb := chk_bool(cmd)
+		if eb != "":
+			return no(eb)
 		if rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0:
 			return no("injectors can only be closed at sublight (D-NAC-016)")
-		closed[side] = not bool(cmd.get("value", true))
+		closed[side] = not cmd["value"]
 		return ok()
 	if not attached[side]:
 		return no("the %s nacelle is already gone" % side)
@@ -105,9 +112,9 @@ func _lose(side: String, why: String) -> void:
 	flow[side] = 0.0
 	rt.cmd({"type": "damage", "target": "warp_nacelle_" + side, "amount": 100.0})
 	rt.event("nacelle_lost", {"target": side, "reason": why})
-	if shape == "intact" and (rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0):
+	if rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0:
 		shape = "torn"
-		rt.destroy_ship("nacelle_loss_at_warp")  # D2, D-NAC-014
+		rt.destroy_ship("nacelle_loss_at_warp")  # D2, D-NAC-014: fatal while any hull holds warp
 	elif shape != "torn":
 		shape = "altered"
 
@@ -149,7 +156,8 @@ func section() -> Dictionary:
 			"attached": attached[side], "coils_ok": coils_ok(side) if attached[side] else 0,
 			"inj_hz": inj["hz"] if attached[side] and not closed[side] else 0.0,
 			"inj_open_ns": inj["ns"] if attached[side] and not closed[side] else 0.0,
-			"plasma_flow": flow[side], "coil_heat": minf(1.0, heat[side]), "wear": wear[side],
+			"inj_alarm": inj["ns"] > float(rt.tune("nacelles", "alarm_ns")),
+			"injectors_closed": closed[side], "plasma_flow": flow[side], "coil_heat": minf(1.0, heat[side]), "wear": wear[side],
 		}
 	return out
 

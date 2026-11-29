@@ -35,19 +35,27 @@ func _sep() -> Dictionary:
 	return ship("separation")
 
 
+func _core_online(core: String) -> bool:
+	return str(_comp().get("cores", {}).get(core, {}).get("state", "ok")) == "ok"
+
+
 func _build_controls() -> void:
+	begin_group("Computer cores")
 	for c in CORES:
 		var core: String = c
-		add_button("core_" + core, "CORE " + core.to_upper(), func() -> void: send_ctl("core_" + core, {"type": "computer_core_set", "target": core, "value": str(_comp().get("cores", {}).get(core, {}).get("state", "ok")) != "ok"}), UiStatus.INFO)
+		add_guarded_button("core_" + core, "CORE " + core.to_upper(), func() -> Dictionary: return {"type": "computer_core_set", "target": core, "value": not _core_online(core)}, func() -> bool: return _core_online(core))
+	begin_group("Diagnostics")
 	for lv in LEVELS:
 		var level: int = lv
-		add_button("diag_%d" % level, "DIAGNOSTIC L%d" % level, func() -> void: send_ctl("diag_%d" % level, {"type": "diag_run", "level": level, "target": diag_target()}), UiStatus.INFO)
+		add_guarded_button("diag_%d" % level, "DIAGNOSTIC L%d" % level, func() -> Dictionary: return {"type": "diag_run", "level": level, "target": diag_target()}, func() -> bool: return level == 1)   # level 1 takes a consumer target out of service (ADR 0003)
 	add_button("diag_cancel", "CANCEL DIAGNOSTIC", func() -> void: send_ctl("diag_cancel", {"type": "diag_cancel"}), UiStatus.CAUTION)
+	begin_group("Separation")
 	add_button("crew", "BATTLE BRIDGE CREW", func() -> void: send_ctl("crew", {"type": "sep_crew_battle_bridge", "value": not _sep().get("battle_crewed", false)}))
 	add_confirm_button("sep_start", "SEPARATE", func() -> Dictionary: return {"type": "sep_start"})
 	add_button("sep_abort", "ABORT SEPARATION", func() -> void: send_ctl("sep_abort", {"type": "sep_abort"}), UiStatus.CAUTION)
 	add_button("rejoin", "REJOIN", func() -> void: send_ctl("rejoin", {"type": "sep_rejoin", "manual": false}), UiStatus.INFO)
 	add_button("rejoin_manual", "REJOIN MANUAL", func() -> void: send_ctl("rejoin_manual", {"type": "sep_rejoin", "manual": true}), UiStatus.INFO)
+	begin_group("Repair")
 	add_button("assign", "ASSIGN TEAM", func() -> void: _assign_first())
 
 
@@ -66,8 +74,9 @@ func _assign_first() -> void:
 		if str(teams[id].get("state", "idle")) == "idle":
 			team = id
 			break
-	if team == "" and not _teams().is_empty():
-		team = str(_teams()[0])
+	if team == "":
+		_ctl_error("assign", "no team free")     # never pull a busy team off its job
+		return
 	send_ctl("assign", {"type": "assign_team", "team": team, "target": diag_target()})
 
 

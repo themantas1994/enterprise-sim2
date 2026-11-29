@@ -36,21 +36,48 @@ func test_at_rest_one_generator_gives_27_mw_and_all_sensors_work() -> void:
 	assert_int(_defl()["saucer_units_on"]).is_equal(0)
 
 
-func test_output_grows_with_speed_and_blinds_sensors_above_55_percent() -> void:
-	_warp_to(4.0)
-	assert_float(_defl()["output_pct"]).is_greater(55.0)  # 80 percent of the running generator (D-NAVD-008)
-	assert_bool(_defl()["blind"]).is_true()  # D-NAVD-010
+func test_output_grows_with_speed_along_a_monotonic_curve_to_80_percent_at_warp_8() -> void:
+	var prev := 0.0
+	for w in [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 9.9]:
+		var f: float = _rt.deflector.curve(w)
+		assert_float(f).is_greater_equal(prev)  # monotonic
+		prev = f
+	assert_float(_rt.deflector.curve(0.0)).is_equal_approx(27.0 / 768.0, 0.002)  # 27 MW at impulse (D-NAVD-006)
+	assert_float(_rt.deflector.curve(8.0)).is_equal_approx(0.8, 0.0001)  # D-NAVD-008
+	assert_float(_rt.deflector.nav_mw(0.0)).is_equal_approx(27.0, 0.001)
+	assert_float(_rt.deflector.nav_mw(0.0)).is_less(_rt.deflector.nav_mw(1.0))
+
+
+func test_sensors_at_warp_1_5_and_8() -> void:
+	_warp_to(1.0)
+	assert_float(_defl()["output_pct"]).is_between(10.0, 40.0)
+	assert_bool(_defl()["blind"]).is_false()  # below 55 percent (D-NAVD-010)
+	assert_bool(_defl()["sensors"]["sensor_subspace"]["usable"]).is_true()
+	_rt.send({"type": "set_warp", "value": 5.0})
+	H.run(_rt, 200)
+	assert_float(_defl()["output_pct"]).is_greater(55.0)
+	assert_bool(_defl()["blind"]).is_true()
 	assert_bool(_defl()["sensors"]["sensor_subspace"]["usable"]).is_false()
 	assert_bool(_defl()["sensors"]["sensor_gravimetric"]["usable"]).is_false()
 	assert_float(_defl()["sensors"]["sensor_subspace"]["quality"]).is_less(1.0)
-	assert_bool(_defl()["sensors"]["sensor_longrange"]["usable"]).is_true()  # D-MODE-018: long-range sensors work at warp
+	_rt.send({"type": "set_warp", "value": 8.0})
+	H.run(_rt, 300)
+	assert_float(_defl()["output_pct"]).is_equal_approx(80.0, 2.0)  # D-NAVD-008
+	assert_bool(_defl()["blind"]).is_true()
+	assert_bool(_defl()["sensors"]["sensor_longrange"]["usable"]).is_true()  # the long-range array is never blind
+	assert_float(_defl()["sensors"]["sensor_longrange"]["quality"]).is_equal(1.0)
 
 
 func test_narrow_mode_moves_the_blind_limit_up() -> void:
-	_warp_to(2.0)
+	_warp_to(6.0)
+	assert_bool(_defl()["blind"]).is_true()  # 67 percent is above 55 in wide mode
 	assert_bool(H.accepted(_rt, {"type": "sensor_mode_set", "value": "narrow"})).is_true()
 	H.run(_rt, 3)
-	assert_bool(_defl()["blind"]).is_true()  # 80 percent is still above 70
+	assert_bool(_defl()["blind"]).is_false()  # but below 70 in narrow mode (D-NAVD-015)
+	assert_bool(_defl()["sensors"]["sensor_subspace"]["usable"]).is_true()
+	_rt.send({"type": "set_warp", "value": 8.0})
+	H.run(_rt, 300)
+	assert_bool(_defl()["blind"]).is_true()  # 80 percent is above 70
 	assert_bool(H.accepted(_rt, {"type": "sensor_mode_set", "value": "huge"})).is_false()
 
 
@@ -107,9 +134,11 @@ func test_tractor_capacity_falls_with_range() -> void:
 
 func test_tractor_needs_the_sif_and_sublight() -> void:
 	_rt.send({"type": "cut_conduit", "target": "ld_sif_grid"})
+	_rt.send({"type": "cut_conduit", "target": "ld_sif_grid_battle"})
 	H.run(_rt, 10)
 	assert_bool(H.accepted(_rt, {"type": "tractor_engage", "emitter": "tractor_fore", "range_km": 1.0, "mass_t": 10.0})).is_false()  # D-TRAC-008
 	_rt.send({"type": "restore_conduit", "target": "ld_sif_grid"})
+	_rt.send({"type": "restore_conduit", "target": "ld_sif_grid_battle"})
 	H.run(_rt, 20)
 	assert_bool(H.accepted(_rt, {"type": "tractor_engage", "emitter": "tractor_fore", "range_km": 1.0, "mass_t": 10.0})).is_true()
 	_warp_to(2.0)
@@ -137,3 +166,15 @@ func test_a_lost_rcs_quad_cuts_the_count() -> void:
 	_rt.send_debug({"type": "damage", "target": "rcs_quad_p2", "amount": 100})
 	H.run(_rt, 20)
 	assert_int(_rt.snapshot()["ship"]["rcs"]["quads_on"]).is_equal(5)
+
+
+func test_the_rcs_refill_never_takes_the_main_tank_below_zero() -> void:
+	_rt.fuel.set_level("deuterium_tank_main", 0.01)
+	_rt.send({"type": "rcs_set", "value": true})
+	H.run(_rt, 400)
+	_rt.send({"type": "rcs_set", "value": false})
+	H.run(_rt, 400)
+	assert_float(_rt.fuel.levels["deuterium_tank_main"]).is_greater_equal(0.0)
+	assert_float(_rt.snapshot()["ship"]["rcs"]["fuel_m3"]).is_less_equal(36.0)
+	assert_float(_rt.fuel.draw_main(5.0)).is_less_equal(0.01)
+	assert_float(_rt.fuel.levels["deuterium_tank_main"]).is_greater_equal(0.0)

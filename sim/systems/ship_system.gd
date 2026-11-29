@@ -53,3 +53,37 @@ static func ok() -> Dictionary:
 
 static func no(reason: String) -> Dictionary:
 	return {"accepted": false, "reason": reason}
+
+
+# ---- payload checks shared by the Phase 6 commands (never coerce: wrong or missing fields are rejected) -------------
+
+## "" when `cmd[key]` is a bool (a missing key counts as valid only when `required` is false), else the reason.
+static func chk_bool(cmd: Dictionary, key: String = "value", required: bool = true) -> String:
+	if not cmd.has(key):
+		return "" if not required else "%s is required (true or false)" % key
+	return "" if typeof(cmd[key]) == TYPE_BOOL else "%s must be true or false" % key
+
+
+## "" when `cmd[key]` is a String (one of `options` when given), else the reason.
+static func chk_str(cmd: Dictionary, key: String, options: Array = []) -> String:
+	if typeof(cmd.get(key, null)) != TYPE_STRING:
+		return "%s must be text" % key
+	if not options.is_empty() and not options.has(cmd[key]):
+		return "%s must be one of %s" % [key, ", ".join(options.map(func(o: Variant) -> String: return str(o)))]
+	return ""
+
+
+## "" when `cmd[key]` is a finite number within lo..hi, else the reason.
+static func chk_num(cmd: Dictionary, key: String, lo: float, hi: float) -> String:
+	if not finite(cmd.get(key, null)):
+		return "%s must be a finite number" % key
+	var v := float(cmd[key])
+	return "" if v >= lo and v <= hi else "%s must be within %s..%s" % [key, str(lo), str(hi)]
+
+
+## Same for a whole number.
+static func chk_int(cmd: Dictionary, key: String, lo: int, hi: int) -> String:
+	var e := chk_num(cmd, key, float(lo), float(hi))
+	if e != "":
+		return e
+	return "" if absf(float(cmd[key]) - roundf(float(cmd[key]))) < 1e-9 else "%s must be a whole number" % key

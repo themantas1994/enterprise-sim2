@@ -48,3 +48,9 @@ static func set_state(raw: Dictionary, id: String, state: String) -> void:
 ## Stable text form of a snapshot for equality checks.
 static func fingerprint(rt: ShipRuntime) -> String:
 	return JSON.stringify(rt.snapshot())
+
+
+## Demand of a field over both hull grids (D-SEP-015): kind is "sif", "idf" or "shield".
+static func demand(rt: ShipRuntime, kind: String) -> float:
+	var c: Dictionary = rt.snapshot()["components"]
+	return float(c[kind + "_grid"]["demand"]) + float(c[kind + "_grid_battle"]["demand"])

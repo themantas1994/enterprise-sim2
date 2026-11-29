@@ -18,12 +18,15 @@ func _group_defs() -> Array:
 
 
 func _build_controls() -> void:
+	begin_group("Alert")
 	for a in ALERTS:
 		var al: String = a
 		add_button("alert_" + al, al.to_upper() + " ALERT", func() -> void: send_ctl("alert_" + al, {"type": "set_alert", "value": al}), UiStatus.INFO)
+	begin_group("Mode")
 	for m in MODES:
 		var mode: String = m
-		add_button("mode_" + mode, UiStatus.pretty(mode), func() -> void: send_ctl("mode_" + mode, {"type": "set_mode", "value": mode}), UiStatus.INFO)
+		add_button("mode_" + mode, "MODE " + UiStatus.pretty(mode), func() -> void: send_ctl("mode_" + mode, {"type": "set_mode", "value": mode}), UiStatus.INFO)
+	begin_group("Hard dock")
 	add_button("dock", "DOCK", func() -> void: send_ctl("dock", {"type": "dock_set", "value": true}), UiStatus.INFO)
 	add_button("undock", "UNDOCK", func() -> void: send_ctl("undock", {"type": "dock_set", "value": false}), UiStatus.INFO)
 
@@ -50,7 +53,7 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	var mode := str(ship("modes").get("mode", ""))
 	var alert := str(_snap().get("ship", {}).get("alert", "green"))
 	for m in MODES:
-		set_button("mode_" + m, UiStatus.pretty(m), "CURRENT" if m == mode else "", UiStatus.OK if m == mode else UiStatus.INFO)
+		set_button("mode_" + m, "MODE " + UiStatus.pretty(m), "CURRENT" if m == mode else "", UiStatus.OK if m == mode else UiStatus.INFO)
 	for a in ALERTS:
 		set_button("alert_" + a, a.to_upper() + " ALERT", "CURRENT" if a == alert else "", UiStatus.OK if a == alert else UiStatus.INFO)
 

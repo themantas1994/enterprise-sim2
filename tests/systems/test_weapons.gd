@@ -128,3 +128,15 @@ func test_auto_destruct_can_be_aborted_before_t_zero() -> void:
 	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_false()
 	assert_bool(H.accepted(_rt, {"type": "autodestruct_abort", "by": "captain"})).is_false()
 	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "captain", "seconds": 30})).is_true()  # can start again
+
+
+func test_cruise_keeps_five_of_twelve_arrays_ready_at_cold_standby() -> void:
+	assert_str(_w()["phasers"]["standby"]).is_equal("cold")
+	assert_int(_w()["phasers"]["arrays_on"]).is_equal(5)  # at least 40 percent (D-MODE-017), whatever the charge allocation
+	_rt.send_debug({"type": "damage", "target": "phaser_arr_02", "amount": 100})
+	_rt.send_debug({"type": "damage", "target": "phaser_arr_03", "amount": 100})
+	H.run(_rt, 10)
+	assert_int(_w()["phasers"]["arrays_on"]).is_equal(5)
+	_rt.send({"type": "set_mode", "value": "reduced_power"})
+	H.run(_rt, 30)
+	assert_int(_w()["phasers"]["arrays_on"]).is_equal(0)  # D-MODE-027

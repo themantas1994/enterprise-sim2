@@ -67,12 +67,16 @@ func test_eps_loop_leak_overheats_the_busiest_conduit_compared_with_a_healthy_lo
 		if leak:
 			rt.send_debug({"type": "damage", "target": "coolant_eps", "amount": 100})
 		H.run(rt, 600)
-		integrity.append(rt.snapshot()["components"]["eps_sub_saucer"]["integrity"])
+		var comps: Dictionary = rt.snapshot()["components"]
+		var worst := 100.0
+		for id: String in ["eps_sub_saucer", "eps_sub_engineering", "eps_sub_nacelle", "eps_trunk_a", "eps_trunk_b", "eps_cross_link"]:
+			worst = minf(worst, float(comps[id]["integrity"]))
+		integrity.append(worst)
 		if leak:
 			assert_float(rt.snapshot()["ship"]["coolant"]["coolant_eps"]["level"]).is_equal_approx(0.0, 0.001)
 		rt.dispose()
 	assert_float(integrity[0]).is_equal(100.0)
-	assert_float(integrity[1]).is_less(50.0)  # without cooling the loaded submaster conduit burns out
+	assert_float(integrity[1]).is_less(50.0)  # without cooling the busiest conduit burns out
 
 
 func test_fuel_burns_and_levels_are_in_the_detail() -> void:

@@ -343,10 +343,14 @@ func _auto_eject(fsm: String) -> void:
 	rt.event("core_auto_eject", {"reason": "safety forcefield failed, ejection system powered (D-SAFE-003, D-SAFE-009)"})
 
 
+## Cold-start step 0..3 (D-WARP-032): 0 for a cold core that is not starting, 1 to 3 during the three steps, 3 once the
+## start-up is complete (the core is in startup, standby or online).
 func step_number() -> int:
+	if fsm_state() != "cold":
+		return 3 if fsm_state() in ["startup", "standby", "online", "overload", "containment_failing"] else 0
 	match stage:
 		"heating", "heated":
-			return 1 if fsm_state() == "cold" else 0
+			return 1
 		"injecting", "idle":
 			return 2
 		"pressurizing", "ready":

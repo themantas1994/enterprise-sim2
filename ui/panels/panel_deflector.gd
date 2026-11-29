@@ -19,15 +19,19 @@ func _group_defs() -> Array:
 
 
 func _build_controls() -> void:
+	begin_group("Generators")
 	for n in range(0, 4):
 		var gens := n
 		add_button("gens_%d" % gens, "GENERATORS %d" % gens, func() -> void: send_ctl("gens_%d" % gens, {"type": "deflector_set", "gens": gens}), UiStatus.INFO)
+	begin_group("Sensor mode")
 	for mode in ["narrow", "wide"]:
 		var m: String = mode
 		add_button("sensor_" + m, "SENSORS " + m.to_upper(), func() -> void: send_ctl("sensor_" + m, {"type": "sensor_mode_set", "value": m}), UiStatus.INFO)
+	begin_group("Thrusters")
 	add_button("rcs", "RCS", func() -> void: send_ctl("rcs", {"type": "rcs_set", "value": not ship("rcs").get("active", false)}))
-	add_value_slider("range", "Tractor range", 0.0, RANGE_MAX_KM, 50.0, 100.0, 0, " km", _rows)
-	add_value_slider("mass", "Tractor mass", 0.0, MASS_MAX_T, 1000.0, 1000.0, 0, " t", _rows)
+	begin_group("Tractor beam")
+	add_value_slider("range", "Tractor range", 0.0, RANGE_MAX_KM, 50.0, 100.0, 0, " km", group_box())
+	add_value_slider("mass", "Tractor mass", 0.0, MASS_MAX_T, 1000.0, 1000.0, 0, " t", group_box())
 	for e in EMITTERS:
 		var em: String = e
 		add_button("engage_" + em, "HOLD " + em.to_upper(), func() -> void: send_ctl("engage_" + em, {"type": "tractor_engage", "emitter": em, "range_km": val("range"), "mass_t": val("mass")}))
