@@ -46,6 +46,7 @@ func _ready() -> void:
 		kit = TngKit.new()
 	if load_settings:
 		UiSettings.load_file()
+		UiSettings.apply_orientation()
 	_audio = UiAudio.new()
 	_audio.name = "Audio"
 	add_child(_audio)

@@ -9,7 +9,7 @@ const SECTION := "ui"
 const DEFAULT_PATH := "user://settings.cfg"
 const TEXT_SCALE_MIN := 0.8
 const TEXT_SCALE_MAX := 1.6
-const DEFAULTS := {"master_volume": 0.7, "muted": false, "reduced_motion": false, "alert_shapes": true, "text_scale": 1.0}
+const DEFAULTS := {"master_volume": 0.7, "muted": false, "reduced_motion": false, "alert_shapes": true, "text_scale": 1.0, "lock_landscape": false}
 
 
 ## Change notifications (static classes cannot own signals).
@@ -25,6 +25,7 @@ static var muted: bool = DEFAULTS["muted"]
 static var reduced_motion: bool = DEFAULTS["reduced_motion"]
 static var alert_shapes: bool = DEFAULTS["alert_shapes"]
 static var text_scale: float = DEFAULTS["text_scale"]
+static var lock_landscape: bool = DEFAULTS["lock_landscape"]
 
 
 static func reset_defaults() -> void:
@@ -33,6 +34,7 @@ static func reset_defaults() -> void:
 	reduced_motion = DEFAULTS["reduced_motion"]
 	alert_shapes = DEFAULTS["alert_shapes"]
 	text_scale = DEFAULTS["text_scale"]
+	lock_landscape = DEFAULTS["lock_landscape"]
 
 
 ## Tests: defaults, a private file, no persistence unless a path is given.
@@ -64,6 +66,9 @@ static func load_file() -> bool:
 	v = cfg.get_value(SECTION, "alert_shapes", null)
 	if typeof(v) == TYPE_BOOL:
 		alert_shapes = v
+	v = cfg.get_value(SECTION, "lock_landscape", null)
+	if typeof(v) == TYPE_BOOL:
+		lock_landscape = v
 	v = cfg.get_value(SECTION, "text_scale", null)
 	if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) and is_finite(float(v)):
 		text_scale = clamp_scale(float(v))
@@ -78,6 +83,7 @@ static func save_file() -> bool:
 	cfg.set_value(SECTION, "reduced_motion", reduced_motion)
 	cfg.set_value(SECTION, "alert_shapes", alert_shapes)
 	cfg.set_value(SECTION, "text_scale", text_scale)
+	cfg.set_value(SECTION, "lock_landscape", lock_landscape)
 	var tmp := path + ".tmp"
 	if cfg.save(tmp) != OK:
 		return false
@@ -117,3 +123,23 @@ static func set_alert_shapes(v: bool) -> void:
 static func set_text_scale(v: float) -> void:
 	text_scale = clamp_scale(v)
 	_changed("text_scale")
+
+
+static func set_lock_landscape(v: bool) -> void:
+	lock_landscape = v
+	apply_orientation()
+	_changed("lock_landscape")
+
+
+## Screen orientation wanted: landscape only when locked, otherwise follow the sensor (rotation).
+static func orientation_mode(lock: bool) -> int:
+	return DisplayServer.SCREEN_LANDSCAPE if lock else DisplayServer.SCREEN_SENSOR
+
+
+## Applies the orientation option on Android only (`feature` is the OS feature that must be present).
+## Returns the mode wanted; DisplayServer is called only where the platform has the feature.
+static func apply_orientation(feature: String = "android") -> int:
+	var mode := orientation_mode(lock_landscape)
+	if OS.has_feature(feature):
+		DisplayServer.screen_set_orientation(mode)
+	return mode

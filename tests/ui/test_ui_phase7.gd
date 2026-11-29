@@ -794,3 +794,26 @@ func test_weapons_offers_only_the_authorities_the_real_sim_accepts() -> void:
 	assert_str(host.snapshot["ship"]["weapons"]["autodestruct"]["state"]).is_equal("counting")
 	main.queue_free()
 	await _frames(3)
+
+
+func test_lock_to_landscape_option_defaults_off_persists_and_picks_the_mode() -> void:
+	assert_bool(UiSettings.lock_landscape).is_false()
+	assert_int(UiSettings.orientation_mode(false)).is_equal(DisplayServer.SCREEN_SENSOR)
+	assert_int(UiSettings.orientation_mode(true)).is_equal(DisplayServer.SCREEN_LANDSCAPE)
+	assert_int(UiSettings.apply_orientation()).is_equal(DisplayServer.SCREEN_SENSOR)
+	UiSettings.set_lock_landscape(true)
+	assert_int(UiSettings.apply_orientation()).is_equal(DisplayServer.SCREEN_LANDSCAPE)
+	UiSettings.reset_defaults()
+	assert_bool(UiSettings.load_file()).is_true()
+	assert_bool(UiSettings.lock_landscape).is_true()
+	# the options screen has the control
+	_size("desktop")
+	var hr := _fake_host()
+	var main := _main(hr[0])
+	await _frames()
+	main.show_options()
+	await _frames(2)
+	main._node.find_child("opt_lock_landscape", true, false).pressed.emit()
+	assert_bool(UiSettings.lock_landscape).is_false()
+	main.queue_free()
+	await _frames(3)

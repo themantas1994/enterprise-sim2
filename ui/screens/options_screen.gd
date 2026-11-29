@@ -33,6 +33,7 @@ func _build_body() -> void:
 	var r2 := row()
 	_toggle(r2, "reduced_motion", "Reduced motion", func() -> void: UiSettings.set_reduced_motion(not UiSettings.reduced_motion), func() -> bool: return UiSettings.reduced_motion)
 	_toggle(r2, "alert_shapes", "Alert shapes", func() -> void: UiSettings.set_alert_shapes(not UiSettings.alert_shapes), func() -> bool: return UiSettings.alert_shapes)
+	_toggle(r2, "lock_landscape", "Lock to landscape", func() -> void: UiSettings.set_lock_landscape(not UiSettings.lock_landscape), func() -> bool: return UiSettings.lock_landscape)
 	_text = kit.slider()
 	_text.name = "opt_text_scale"
 	_text.min_value = UiSettings.TEXT_SCALE_MIN
