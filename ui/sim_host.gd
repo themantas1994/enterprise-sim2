@@ -219,12 +219,12 @@ func start_free_play(seed_in: int = -1) -> bool:
 
 # --- save slots --------------------------------------------------------------------------
 
-static func valid_slot(name: String) -> bool:
-	return SimHostNames.valid(name)
+static func valid_slot(slot: String) -> bool:
+	return SimHostNames.valid(slot)
 
 
-func slot_path(name: String) -> String:
-	return "%s/%s.json" % [save_dir, name]
+func slot_path(slot: String) -> String:
+	return "%s/%s.json" % [save_dir, slot]
 
 
 func _slot_fail(message: String) -> bool:
@@ -232,10 +232,10 @@ func _slot_fail(message: String) -> bool:
 	return false
 
 
-## Writes runtime.save() as JSON text to <name>.json.tmp and renames it over <name>.json.
-func save_slot(name: String) -> bool:
-	if not valid_slot(name):
-		return _slot_fail("invalid slot name")
+## Writes runtime.save() as JSON text to <slot>.json.tmp and renames it over <slot>.json.
+func save_slot(slot: String) -> bool:
+	if not valid_slot(slot):
+		return _slot_fail("invalid slot slot")
 	if _runtime == null or not _runtime.has_method("save"):
 		return _slot_fail("no ship running")
 	var d: Variant = _runtime.call("save")
@@ -243,7 +243,7 @@ func save_slot(name: String) -> bool:
 		return _slot_fail("the ship could not be saved")
 	if DirAccess.make_dir_recursive_absolute(save_dir) != OK:
 		return _slot_fail("cannot create " + save_dir)
-	var final_path := slot_path(name)
+	var final_path := slot_path(slot)
 	var tmp := final_path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -265,16 +265,16 @@ func save_slot(name: String) -> bool:
 	return true
 
 
-## Reads <name>.json and swaps the runtime for ShipRuntime.from_save(...) only when that is non-null.
-func load_slot(name: String) -> bool:
-	if not valid_slot(name):
-		return _slot_fail("invalid slot name")
-	var path := slot_path(name)
+## Reads <slot>.json and swaps the runtime for ShipRuntime.from_save(...) only when that is non-null.
+func load_slot(slot: String) -> bool:
+	if not valid_slot(slot):
+		return _slot_fail("invalid slot slot")
+	var path := slot_path(slot)
 	if not FileAccess.file_exists(path):
-		return _slot_fail("no such save: " + name)
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		return _slot_fail("no such save: " + slot)
+	var parsed: Variant = _parse(path)
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return _slot_fail("save file is damaged: " + name)
+		return _slot_fail("save file is damaged: " + slot)
 	if not ResourceLoader.exists(runtime_script):
 		return _slot_fail("ship runtime not available")
 	var script: Script = load(runtime_script)
@@ -282,7 +282,7 @@ func load_slot(name: String) -> bool:
 	if rt == null or not bool((rt as Object).get("valid")):
 		if rt != null and rt.has_method("dispose"):
 			rt.call("dispose")
-		return _slot_fail("save file is damaged or from another ship: " + name)
+		return _slot_fail("save file is damaged or from another ship: " + slot)
 	var map := _panels
 	var unit := _unit
 	if map.is_empty():
@@ -294,16 +294,24 @@ func load_slot(name: String) -> bool:
 	return true
 
 
-func delete_slot(name: String) -> bool:
-	if not valid_slot(name) or not FileAccess.file_exists(slot_path(name)):
+## JSON file as a Variant, null when it does not parse (no engine error message).
+func _parse(path: String) -> Variant:
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	return j.data
+
+
+func delete_slot(slot: String) -> bool:
+	if not valid_slot(slot) or not FileAccess.file_exists(slot_path(slot)):
 		return _slot_fail("no such save")
-	if DirAccess.remove_absolute(slot_path(name)) != OK:
-		return _slot_fail("cannot delete " + name)
+	if DirAccess.remove_absolute(slot_path(slot)) != OK:
+		return _slot_fail("cannot delete " + slot)
 	last_error = ""
 	return true
 
 
-## Slot names (files <name>.json in the save directory), sorted.
+## Slot names (files <slot>.json in the save directory), sorted.
 func slot_names() -> Array[String]:
 	var out: Array[String] = []
 	var dir := DirAccess.open(save_dir)
@@ -316,15 +324,15 @@ func slot_names() -> Array[String]:
 	return out
 
 
-## {name, ok, tick, modified (unix seconds), error}: tick comes from the file; ok is false when it cannot be read.
-func slot_info(name: String) -> Dictionary:
-	var path := slot_path(name)
-	var info := {"name": name, "ok": false, "tick": 0, "modified": 0, "error": ""}
+## {slot, ok, tick, modified (unix seconds), error}: tick comes from the file; ok is false when it cannot be read.
+func slot_info(slot: String) -> Dictionary:
+	var path := slot_path(slot)
+	var info := {"slot": slot, "ok": false, "tick": 0, "modified": 0, "error": ""}
 	if not FileAccess.file_exists(path):
 		info["error"] = "missing"
 		return info
 	info["modified"] = FileAccess.get_modified_time(path)
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = _parse(path)
 	if typeof(parsed) != TYPE_DICTIONARY or not (parsed as Dictionary).has("tick"):
 		info["error"] = "damaged"
 		return info

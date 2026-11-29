@@ -31,7 +31,7 @@ func _ready() -> void:
 func _add_readout(label: String) -> Readout:
 	var w := kit.readout(label)
 	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	w.custom_minimum_size = Vector2(UiScale.dp(150.0) * maxf(1.0, UiSettings.text_scale), UiScale.row_h())
+	w.custom_minimum_size = Vector2(UiScale.dp(150.0) * maxf(1.0, UiScale.text_factor()), UiScale.row_h())
 	w.compact = true
 	add_child(w)
 	return w

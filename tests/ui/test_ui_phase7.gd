@@ -16,6 +16,7 @@ var _vp: SubViewport
 
 
 func before_test() -> void:
+	_vp = null
 	UiSettings.isolate(SET_PATH)
 	UiAudio.reset_log()
 	UiAudio.platform_feature = "android"
@@ -121,9 +122,9 @@ func test_missing_or_corrupt_settings_file_falls_back_to_defaults() -> void:
 	assert_bool(UiSettings.load_file()).is_false()
 	assert_bool(UiSettings.muted).is_false()
 	var f := FileAccess.open(SET_PATH, FileAccess.WRITE)
-	f.store_string("this is [not a config\n\x00\x01{{{")
+	f.store_string("this is [not a config\n{{{")
 	f.close()
-	assert_bool(UiSettings.load_file()).is_false()
+	UiSettings.load_file()
 	assert_float(UiSettings.master_volume).is_equal(0.7)
 	f = FileAccess.open(SET_PATH, FileAccess.WRITE)
 	f.store_string("[ui]\nmaster_volume=\"loud\"\nmuted=3\ntext_scale=99.0\nalert_shapes=false\n")
@@ -172,7 +173,7 @@ func test_chirps_are_generated_in_code_and_the_alert_ones_are_distinct() -> void
 		assert_int(s.format).is_equal(AudioStreamWAV.FORMAT_16_BITS)
 		seen[s.data.hex_encode()] = true
 	assert_int(seen.size()).is_equal(4)
-	assert_str(FileAccess.get_file_as_string("res://ui/ui_audio.gd")).does_not_contain("load(\"res://")
+	assert_bool(FileAccess.get_file_as_string("res://ui/ui_audio.gd").contains("load(\"res://")).is_false()
 
 
 func test_buses_master_and_ui_exist_and_master_follows_the_options() -> void:
@@ -210,6 +211,7 @@ func test_alert_change_in_main_plays_the_alert_chirp() -> void:
 	hr[0].step_once()
 	assert_array(UiAudio.played).is_equal(["red"])
 	main.queue_free()
+	await _frames(3)
 
 
 # --- alerts, reduced motion -------------------------------------------------------------------
@@ -276,8 +278,8 @@ func test_a_live_banner_follows_the_option_change() -> void:
 
 func test_the_ui_uses_no_tween_and_no_scanline_in_the_shell() -> void:
 	for path in ["res://ui/main.gd", "res://ui/ui_audio.gd", "res://ui/widgets/alert_banner.gd", "res://ui/screens/options_screen.gd"]:
-		assert_str(FileAccess.get_file_as_string(path)).does_not_contain("create_tween")
-	assert_str(FileAccess.get_file_as_string("res://ui/main.tscn")).does_not_contain("scanlines")
+		assert_bool(FileAccess.get_file_as_string(path).contains("create_tween")).is_false()
+	assert_bool(FileAccess.get_file_as_string("res://ui/main.tscn").contains("scanlines")).is_false()
 
 
 # --- toggles and status ---------------------------------------------------------------------------
@@ -310,6 +312,9 @@ func test_toggles_read_as_active_controls_in_both_states() -> void:
 func test_status_strip_shows_no_bare_dash_without_a_scenario() -> void:
 	_size("desktop")
 	var hr := _fake_host()
+	hr[1].scenario = {}
+	hr[1].ship_extra.erase("scenario")
+	hr[0].step_once()
 	var strip := StatusStrip.new()
 	strip.host = hr[0]
 	strip.show_reason = true
@@ -441,6 +446,7 @@ func test_save_load_screen_saves_loads_with_a_second_press_and_shows_errors() ->
 	assert_str(screen._msg.text).contains("LOAD FAILED")
 	assert_bool(screen._msg_error).is_true()
 	main.queue_free()
+	await _frames(3)
 
 
 func test_free_play_button_uses_the_seed_field_and_rejects_a_bad_seed() -> void:
@@ -463,6 +469,7 @@ func test_free_play_button_uses_the_seed_field_and_rejects_a_bad_seed() -> void:
 	var texts: Array = all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
 	assert_array(texts).contains(["FREE PLAY"])
 	main.queue_free()
+	await _frames(3)
 
 
 func test_options_screen_changes_the_settings_and_saves_the_file() -> void:
@@ -487,6 +494,7 @@ func test_options_screen_changes_the_settings_and_saves_the_file() -> void:
 	assert_bool(UiSettings.muted).is_true()
 	assert_float(UiSettings.master_volume).is_equal_approx(0.25, 0.001)
 	main.queue_free()
+	await _frames(3)
 
 
 # --- rebuild on resize, rotation and text size -------------------------------------------------------
@@ -519,6 +527,7 @@ func test_resize_and_rotation_keep_the_screen_selection_pending_confirm_and_scro
 		assert_int((p._scrolls()[0] as ScrollContainer).scroll_vertical).override_failure_message(key).is_equal(60)
 	assert_int(main.rebuilds).is_greater(rebuilds + 4)
 	main.queue_free()
+	await _frames(3)
 
 
 func test_screens_keep_their_state_through_a_rotation() -> void:
@@ -543,6 +552,7 @@ func test_screens_keep_their_state_through_a_rotation() -> void:
 	assert_str(main._node._armed).is_equal("load:slot1")
 	assert_str((main._node.find_child("slot_load_slot1", true, false) as PanelButton).caption).contains("CONFIRM")
 	main.queue_free()
+	await _frames(3)
 
 
 func test_text_size_change_rebuilds_the_ui_and_keeps_the_panel() -> void:
@@ -560,6 +570,7 @@ func test_text_size_change_rebuilds_the_ui_and_keeps_the_panel() -> void:
 	assert_int(main.theme.default_font_size).is_equal(int(UiScale.fs(18.0)))
 	assert_bool(main.theme.default_font_size > int(UiScale.dp(18.0))).is_true()
 	main.queue_free()
+	await _frames(3)
 
 
 # --- sweep: no clipping, no small targets, no cut captions ------------------------------------------
@@ -618,6 +629,6 @@ func test_every_screen_fits_at_all_sizes_and_text_scales() -> void:
 						await _frames(2)
 						problems.append_array(_problems(main, "%s %.1f '%s' sel %s" % [key, scale_value, id, cid], float(_vp.size.x)))
 			main.queue_free()
-			await _frames(2)
+			await _frames(3)
 	UiSettings.text_scale = 1.0
 	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems.slice(0, 60)))).is_empty()

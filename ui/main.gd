@@ -96,6 +96,8 @@ func _build_ui(state: Dictionary) -> void:
 		_ui.queue_free()
 		_ui = null
 		_node = null
+	var vis := get_viewport().get_visible_rect().size
+	UiScale.view_w_dp = vis.x / maxf(UiScale.dp(1.0), 0.01)
 	theme = TngTheme.build()
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,8 +110,12 @@ func _build_ui(state: Dictionary) -> void:
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
 	col.add_theme_constant_override("separation", int(UiScale.dp(4.0)))
 	_ui.add_child(col)
-	var portrait := UiScale.is_portrait(self)
-	var head: BoxContainer = VBoxContainer.new() if portrait else HBoxContainer.new()
+	var portrait := UiScale.is_stacked(self)
+	var head: BoxContainer
+	if portrait:
+		head = VBoxContainer.new()
+	else:
+		head = HBoxContainer.new()
 	col.add_child(head)
 	_banner = kit.banner()
 	_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL

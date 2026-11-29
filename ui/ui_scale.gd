@@ -20,6 +20,7 @@ static func set_override(density_value: float, px_per_unit_value: float) -> void
 static func clear_override() -> void:
 	_density_override = -1.0
 	_ppu_override = -1.0
+	view_w_dp = 0.0
 
 
 static func density() -> float:
@@ -49,9 +50,24 @@ static func touch_min() -> float:
 	return dp(MIN_TOUCH_DP)
 
 
-## Font size in layout units: dp(value) times the text size option (UiSettings.text_scale).
+## Width of the window in dp, set by the main shell on every rebuild (0 = unknown, no limit on the text size).
+static var view_w_dp := 0.0
+## Narrowest window (dp) that gets the whole text size range: below it the size is capped in proportion, so a
+## row of label, bar and value still fits (1.6 needs about 530 dp; a 432 dp portrait phone gets 1.3).
+const FULL_TEXT_DP := 330.0
+
+
+## The text size in effect: the option, capped on a narrow window.
+static func text_factor() -> float:
+	var f := UiSettings.text_scale
+	if view_w_dp > 0.0:
+		f = minf(f, maxf(1.0, view_w_dp / FULL_TEXT_DP))
+	return f
+
+
+## Font size in layout units: dp(value) times the text size in effect.
 static func fs(value: float) -> float:
-	return dp(value) * UiSettings.text_scale
+	return dp(value) * text_factor()
 
 
 ## Height of one text row (readout, gauge, slider label line): 32 dp, taller when the text size option grows.
@@ -66,3 +82,12 @@ static func is_portrait(node: Node) -> bool:
 		return false
 	var r := vp.get_visible_rect().size
 	return r.y > r.x
+
+
+## Layout in one column: a tall window, or a narrow one (under 1000 dp) with a larger text size.
+static func is_stacked(node: Node) -> bool:
+	if is_portrait(node):
+		return true
+	if text_factor() <= 1.2 or node == null or not node.is_inside_tree():
+		return false
+	return node.get_viewport().get_visible_rect().size.x / dp(1.0) < 1000.0

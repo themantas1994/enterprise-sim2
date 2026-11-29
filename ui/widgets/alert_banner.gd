@@ -17,7 +17,7 @@ var _clock := 0.0
 
 func _init() -> void:
 	apply_settings()
-	custom_minimum_size = Vector2(UiScale.dp(160.0), UiScale.dp(40.0) * maxf(1.0, UiSettings.text_scale))
+	custom_minimum_size = Vector2(UiScale.dp(160.0), UiScale.dp(40.0) * maxf(1.0, UiScale.text_factor()))
 	set_process(true)
 
 

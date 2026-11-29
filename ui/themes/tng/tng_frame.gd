@@ -5,7 +5,7 @@ extends FrameBox
 
 
 static func bar_h() -> float:
-	return UiScale.dp(26.0) * maxf(1.0, UiSettings.text_scale)
+	return UiScale.dp(26.0) * maxf(1.0, UiScale.text_factor())
 
 
 func _init() -> void:

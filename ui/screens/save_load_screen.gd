@@ -138,7 +138,7 @@ func _refresh(force: bool = false) -> void:
 			ro.set_pair(n, "Damaged file", UiStatus.ALARM)
 		ro.name = "slot_info_" + n
 		ro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ro.custom_minimum_size.x = UiScale.dp(260.0) * maxf(1.0, UiSettings.text_scale)
+		ro.custom_minimum_size.x = UiScale.dp(260.0) * maxf(1.0, UiScale.text_factor())
 		box.add_child(ro)
 		var lb := kit.button()
 		lb.name = "slot_load_" + n

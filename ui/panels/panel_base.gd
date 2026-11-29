@@ -57,7 +57,7 @@ func _ready() -> void:
 	if theme == null:
 		theme = TngTheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_portrait = UiScale.is_portrait(self)
+	_portrait = UiScale.is_stacked(self)
 	_refresh_ids()
 	_build()
 	if host != null:
@@ -242,7 +242,11 @@ func _build() -> void:
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, m)
 	add_child(margin)
-	var split: BoxContainer = VBoxContainer.new() if _portrait else HBoxContainer.new()
+	var split: BoxContainer
+	if _portrait:
+		split = VBoxContainer.new()
+	else:
+		split = HBoxContainer.new()
 	margin.add_child(split)
 	var title: String = host.panel_title(panel_id) if host != null else panel_id
 	var left := kit.frame(title)
@@ -282,7 +286,7 @@ func _build() -> void:
 	_build_controls()
 	_build_extra(_extra)
 	var right := kit.frame("INSPECTOR")
-	right.custom_minimum_size = Vector2(UiScale.dp(250.0), 0)
+	right.custom_minimum_size = Vector2(UiScale.dp(250.0) * maxf(1.0, UiScale.text_factor()), 0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
 	split.add_child(right)

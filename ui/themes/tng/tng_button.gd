@@ -49,7 +49,7 @@ func _grow_to_fit() -> void:
 	var small := maxi(min_fs, int(int(UiScale.fs(18.0)) * 0.75))
 	var need := maxf(font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, min_fs).x, font.get_string_size(sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, min_fs).x)
 	need = need + float(m["text_x"]) + float(m["pad"]) * 0.6 + UiScale.dp(4.0)
-	custom_minimum_size.x = maxf(custom_minimum_size.x, minf(need, UiScale.dp(MAX_GROW_DP)))
+	custom_minimum_size.x = maxf(custom_minimum_size.x, minf(need, minf(UiScale.dp(MAX_GROW_DP) * maxf(1.0, UiScale.text_factor()), UiScale.dp(maxf(UiScale.view_w_dp * 0.8, 130.0)) if UiScale.view_w_dp > 0.0 else 1.0e9)))
 	# Taller for a bigger text size: caption, sub-caption and the fill bar line must fit.
 	var need_h := float(int(UiScale.fs(18.0))) + UiScale.dp(16.0)
 	if sub_caption != "":

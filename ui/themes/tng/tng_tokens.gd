@@ -34,6 +34,30 @@ static func min_font() -> int:
 	return int(ceilf(UiScale.fs(16.0)))
 
 
+## Label and value widths of gauges and segmented bars: shares of the width, capped in dp and growing with
+## the text size option.
+static func bar_label_w(width: float) -> float:
+	return minf(width * 0.42, UiScale.dp(150.0) * maxf(1.0, UiScale.text_factor()))
+
+
+static func bar_value_w(width: float) -> float:
+	return minf(width * 0.24, UiScale.dp(90.0) * maxf(1.0, UiScale.text_factor()))
+
+
+## Smallest size a label or value may shrink to before it is cut: the 16 dp floor of the normal text size.
+static func floor_font() -> int:
+	return int(ceilf(UiScale.dp(16.0)))
+
+
+## Largest font size from `fs` down to the floor at which `text` fits `width`.
+static func fit_size(font: Font, text: String, fs: int, width: float) -> int:
+	var size := fs
+	var lo := mini(floor_font(), fs)
+	while size > lo and width > 0.0 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
+
+
 ## `text` cut with an ellipsis so that it fits in `width` at font size `fs`.
 static func fit(font: Font, text: String, fs: int, width: float) -> String:
 	if width <= 0.0 or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= width:
