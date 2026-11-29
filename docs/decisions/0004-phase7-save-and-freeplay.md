@@ -58,17 +58,25 @@ at `raised_tick = warned_tick + lead`, then, if the existing state crosses the e
 
 | family (D8) | raised by | precondition | warning lead (ticks) | survival response (player commands) | estimate and reason |
 |---|---|---|---|---|---|
-| coolant leak | `damage {target coolant_core, amount leak_damage 25}` (the scenario hook, smaller) | warp core online, `coolant_core` integrity 100 | 300 | `coolant_isolate coolant_core` then `assign_team` on `coolant_core`, `coolant_refill`; within 900 ticks of the effect; escalation when core temp passes `esc_core_temp` | D-FREE-003: slower than the 2 min of D-CORE-001 so the player has a margin |
-| SIF/IDF generator loss | `latent_fault {target, amount 100, at raised_tick}` on one random running `sif_gen_*` or `idf_gen_*` | at least 2 generators of that set healthy | 300 | backup engages (D-SIF-025); `assign_team` on the lost generator within 3000 ticks, ladder stays below 3; never two sets lost at once | D-FREE-004: repair time is `dc` base, no manual value |
-| computer core loss | `latent_fault {target computer_core_p1, _p2 or _e1, amount 100, at raised_tick}` | the other two cores `ok` | 300 | the survivors cover (D-COMP-006); `assign_team` on the core within 3000 ticks; secondary functions may drop meanwhile | D-FREE-005 |
-| fire | `fire_ignite {zone, level 0.15}` (zone drawn from the three) | that zone level 0, not vented | 100 | `fire_contain {zone}` within 600 ticks (D-FIRE-001); `fire_isolate` if level above `esc_fire` 0.5 (D-FIRE-002); vent only after `shelter_order` (D-FIRE-003) | D-FREE-006: D-FIRE-005 has no rates |
-| nacelle injector fault | `nacelle_fault {target port or stbd, rate 0.0015}` (coil heat per tick) | nacelle attached, `injectors_closed` false | 600 (the `inj_alarm` flag shows later) | `set_warp 0` (a nacelle below half power only drops out of warp, D6), `nacelle_injector_set {value false}` within 1200 ticks; FreePlaySystem then calls `inject_fault(side, 0)`; escalation at coil heat 0.7 | D-FREE-007: never a nacelle loss without both warnings |
+| coolant leak | `damage {target coolant_core, amount leak_damage 25}` (the scenario hook, smaller) | warp core online, `coolant_core` integrity 100 | 300 | `coolant_isolate coolant_core` then `assign_team` on `coolant_core`, `coolant_refill`; within 600 ticks of the effect; second warning when core temp passes `esc_core_temp` 90 | D-FREE-003: slower than the 2 min of D-CORE-001 so the player has a margin |
+| SIF/IDF generator loss | `latent_fault {target, amount 100, at raised_tick}` on one random running `sif_gen_*` or `idf_gen_*` | at least 2 generators of that set healthy | 300 | backup engages (D-SIF-025); `assign_team` on the lost generator within 1500 ticks, ladder stays below 3; never two sets lost at once | D-FREE-004: repair time is `dc` base, no manual value |
+| computer core loss | `latent_fault {target computer_core_p1, _p2 or _e1, amount 100, at raised_tick}` | the other two cores `ok` | 300 | the survivors cover (D-COMP-006); `assign_team` on the core within 1500 ticks; secondary functions may drop meanwhile | D-FREE-005 |
+| fire | `fire_ignite {zone, level 0.15}` (zone drawn from the three) | that zone level 0, not vented | 100 | `fire_contain {zone}` within 400 ticks (D-FIRE-001); second warning at level 0.5, `fire_isolate` (D-FIRE-002); vent only after `shelter_order` (D-FIRE-003) | D-FREE-006: D-FIRE-005 has no rates |
+| nacelle injector fault | `nacelle_fault {target port or stbd, rate 0.0006}` (coil heat per tick) | nacelle attached, `injectors_closed` false | 600 (the `inj_alarm` flag shows later) | `set_warp 0` (a nacelle below half power only drops out of warp, D6), `nacelle_injector_set {value false}` within 600 ticks; FreePlaySystem then calls `inject_fault(side, 0)`; second warning at coil heat 0.6 | D-FREE-007: never a nacelle loss without both warnings |
 
 No family raises a nacelle loss or a core breach itself; the only paths to them are the existing sim rules after an ignored
-fault, and each such path passes the second warning (coil heat 0.7, core temp `esc_core_temp`, fire 0.5) at least
+fault, and each such path passes the second warning (coil heat 0.6, core temp 90, fire 0.5) at least
 `esc_gap_ticks` (600) before the destructive state. Pacing: D-FREE-001 `grace_ticks` 3000, `mean_gap` 6000 (about 6 faults in
 a simulated hour), `min_gap` 1800, D-FREE-002 `max_active` 1, D-FREE-008 `esc_gap_ticks` 600. All are tuning starting points; Part B
 may change them, never the testable rules below.
+
+Measured in Part B (probe runs, ship flying Warp 5, scripted player; `tests/systems/test_free_play.gd`): the answer windows in
+the table are the latest delays after the effect that still resolve the fault without destruction. Unanswered, the leak drains the
+loop to 0 in about 1600 ticks, the core overheats (second warning at 90, about 1000 ticks after the effect) and the existing D1
+rule ejects it (no breach, no destruction in 3000 ticks); an unanswered fire reaches level 0.5 at +90 (second warning) and 1.0 at
++300 and destroys nothing in 3000 ticks; an unanswered injector fault warns at +1000 (coil heat 0.6) and loses the nacelle, and so
+the ship at warp, at +2000 (`nacelle_loss_at_warp`), 1000 ticks after the second warning; generator and computer faults destroy
+nothing. The player answers 100 ticks after the effect by default. A Warp 5 to 0 drop took about 100 ticks.
 
 "Survivable" (tests): (a) every `raised_tick` has a `free_play_warning` at least its lead earlier; (b) for each family a
 probe run with no response shows no destruction before `raised_tick + esc_gap_ticks` and a `free_play_escalation` event before

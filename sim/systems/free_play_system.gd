@@ -24,6 +24,162 @@ func start(seed_value: int) -> void:
 	next_fault_ticks = int(rt.tune("free_play", "grace_ticks"))
 
 
+const FAMILIES := ["coolant_leak", "sif_idf_loss", "computer_core_loss", "fire", "nacelle_injector"]
+const GENERATORS := [
+	"sif_gen_p1", "sif_gen_p2", "sif_gen_p3", "sif_gen_s1", "sif_gen_s2",
+	"idf_gen_p1", "idf_gen_p2", "idf_gen_p3", "idf_gen_p4", "idf_gen_e1", "idf_gen_e2",
+]
+const CORES := ["computer_core_p1", "computer_core_p2", "computer_core_e1"]
+const LEAD_KEY := {
+	"coolant_leak": "leak_lead", "sif_idf_loss": "gen_lead", "computer_core_loss": "comp_lead", "fire": "fire_lead",
+	"nacelle_injector": "inj_lead",
+}
+
+
+func _t(key: String) -> float:
+	return float(rt.tune("free_play", key))
+
+
+func update(_snap: Dictionary) -> void:
+	if not active:
+		return
+	elapsed += 1
+	for f: Dictionary in faults:
+		if not f["resolved"]:
+			_advance(f)
+	if _busy():
+		return
+	if next_fault_ticks > 0:
+		next_fault_ticks -= 1
+	if next_fault_ticks == 0:
+		_decide()
+
+
+## One decision: always three draws from rt.rng (family, target, gap), whether or not a fault can be raised.
+func _decide() -> void:
+	var u_family: float = rt.rng.randf()
+	var u_target: float = rt.rng.randf()
+	var u_gap: float = rt.rng.randf()
+	var fam: String = FAMILIES[mini(int(u_family * FAMILIES.size()), FAMILIES.size() - 1)]
+	next_fault_ticks = int(_t("min_gap")) + int(-log(1.0 - u_gap) * _t("mean_gap"))
+	var cands := _candidates(fam)
+	if cands.is_empty():
+		next_fault_ticks = int(_t("retry_ticks"))
+		return
+	raise_fault(fam, cands[mini(int(u_target * cands.size()), cands.size() - 1)])
+
+
+## Starts a fault: the warning now, the effect after the family's lead. Internal call of the draw above; the
+## survivability tests use it to probe one family at a time.
+func raise_fault(fam: String, target: String) -> void:
+	faults_raised += 1
+	var lead := int(_t(LEAD_KEY[fam]))
+	var f := {
+		"id": "fp_%03d" % faults_raised, "family": fam, "target": target, "raised_tick": -1,
+		"warned_tick": rt.sim.tick, "resolved": false, "applied": false, "escalated": false, "due": rt.sim.tick + lead,
+	}
+	faults.append(f)
+	last_warning = _text(fam, target)
+	rt.event("free_play_warning", {"id": f["id"], "family": fam, "target": target, "lead_ticks": lead, "text": last_warning})
+
+
+func _text(fam: String, target: String) -> String:
+	match fam:
+		"coolant_leak":
+			return "Warning: coolant pressure falling in the warp core loop."
+		"sif_idf_loss":
+			return "Warning: %s is reporting a failing field coil." % target
+		"computer_core_loss":
+			return "Warning: %s is reporting a hardware fault." % target
+		"fire":
+			return "Warning: smoke detected in %s." % target
+	return "Warning: plasma injector timing drift on the %s nacelle." % target
+
+
+## Targets a fault of the family may use right now (its precondition, ADR 0004 section 2).
+func _candidates(fam: String) -> Array:
+	var out: Array = []
+	match fam:
+		"coolant_leak":
+			if rt.comp("warp_core").get("state", "") == "online" and float(rt.comp("coolant_core").get("integrity", 0.0)) >= 100.0:
+				out.append("coolant_core")
+		"sif_idf_loss":
+			var healthy := {"sif": [], "idf": []}
+			for id: String in GENERATORS:
+				if float(rt.comp(id).get("integrity", 0.0)) >= 100.0:
+					healthy[id.left(3)].append(id)
+			for k: String in healthy:
+				if healthy[k].size() >= 2:
+					out.append_array(healthy[k])
+		"computer_core_loss":
+			var okc: Array = []
+			for id: String in CORES:
+				if float(rt.comp(id).get("integrity", 0.0)) >= 100.0:
+					okc.append(id)
+			if okc.size() == 3:
+				out.append_array(okc)
+		"fire":
+			for z: String in EnvironmentSystem.ZONES:
+				var fz: Dictionary = rt.environment.fire[z]
+				if float(fz["level"]) <= 0.0 and not fz["vented"]:
+					out.append(z)
+		"nacelle_injector":
+			for side: String in NacelleSystem.SIDES:
+				if rt.nacelles.attached[side] and not rt.nacelles.closed[side] and rt.nacelles.fault_rate[side] <= 0.0:
+					out.append(side)
+	return out
+
+
+func _advance(f: Dictionary) -> void:
+	var now: int = rt.sim.tick
+	if not f["applied"]:
+		if now >= int(f["due"]):
+			_apply(f)
+		return
+	var fam: String = f["family"]
+	var esc := false
+	var res := false
+	match fam:
+		"coolant_leak":
+			res = float(rt.comp("coolant_core")["integrity"]) >= 100.0 and rt.coolant.level["coolant_core"] >= _t("ok_level")
+			esc = float(rt.comp("warp_core")["temp"]) >= _t("esc_core_temp")
+		"sif_idf_loss", "computer_core_loss":
+			res = float(rt.comp(f["target"])["integrity"]) >= 100.0
+		"fire":
+			res = float(rt.environment.fire[f["target"]]["level"]) <= 0.0
+			esc = float(rt.environment.fire[f["target"]]["level"]) >= _t("esc_fire")
+		"nacelle_injector":
+			var side: String = f["target"]
+			if rt.nacelles.closed[side] and rt.nacelles.fault_rate[side] > 0.0:
+				rt.nacelles.inject_fault(side, 0.0)  # closing the injectors stops the fault (D-NAC-016)
+			res = rt.nacelles.fault_rate[side] <= 0.0
+			esc = float(rt.nacelles.heat[side]) >= _t("esc_coil_heat")
+	if res:
+		f["resolved"] = true
+		resolved_n += 1
+		rt.event("free_play_resolved", {"id": f["id"], "family": fam, "target": f["target"], "text": "%s resolved" % f["id"]})
+		return
+	if esc and not f["escalated"]:
+		f["escalated"] = true
+		last_warning = "Second warning: %s is getting worse (%s)." % [f["id"], fam]
+		rt.event("free_play_escalation", {"id": f["id"], "family": fam, "target": f["target"], "text": last_warning})
+
+
+func _apply(f: Dictionary) -> void:
+	f["applied"] = true
+	f["raised_tick"] = rt.sim.tick
+	match f["family"]:
+		"coolant_leak":
+			rt.cmd({"type": "damage", "target": "coolant_core", "amount": _t("leak_damage")})
+		"sif_idf_loss", "computer_core_loss":
+			rt.cmd({"type": "damage", "target": f["target"], "amount": 100.0})
+		"fire":
+			rt.environment.fire_ignite(f["target"], _t("fire_level"))
+		"nacelle_injector":
+			rt.nacelles.inject_fault(f["target"], _t("inj_rate"))
+	rt.event("free_play_fault", {"id": f["id"], "family": f["family"], "target": f["target"], "text": "fault %s raised on %s" % [f["id"], f["target"]]})
+
+
 func sections() -> Dictionary:
 	var out: Array = []
 	for f: Dictionary in faults:

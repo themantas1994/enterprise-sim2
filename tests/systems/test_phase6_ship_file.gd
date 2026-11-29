@@ -79,9 +79,10 @@ func test_every_system_and_scenario_tuning_is_present() -> void:
 
 func test_documented_simplifications_follow_d1_to_d5() -> void:
 	var ds: Dictionary = _rt.raw["notes"]["documented_simplifications"]
-	for gone: String in ["core_ejection", "nacelle_loss_at_warp", "main_impulse_after_ejection"]:
+	# Phase 7 (ADR 0004 section 4) closed five more: alert diagnostics, torpedo readiness, cold core at alert, authority order, save and load
+	for gone: String in ["core_ejection", "nacelle_loss_at_warp", "main_impulse_after_ejection", "alert_diagnostics", "alert_torpedo_readiness", "cold_core_at_alert", "autodestruct_authority", "save_load_phase6"]:
 		assert_bool(ds.has(gone)).override_failure_message("resolved simplification still listed: " + gone).is_false()
-	for kept: String in ["automatic_core_ejection", "nacelle_loss", "shield_warp_coupling", "impulse_hot_standby_at_warp", "sif_idf_hot_standby", "separation_power_split", "cold_core_at_alert", "alert_diagnostics", "alert_torpedo_readiness", "reduced_power_details", "autodestruct_authority", "fire_forcefield", "saucer_launcher_capacity", "evacuation_time", "save_load_phase6"]:
+	for kept: String in ["automatic_core_ejection", "nacelle_loss", "shield_warp_coupling", "impulse_hot_standby_at_warp", "sif_idf_hot_standby", "separation_power_split", "reduced_power_details", "fire_forcefield", "saucer_launcher_capacity", "evacuation_time", "free_play_faults"]:
 		assert_bool(ds.has(kept)).is_true()
 	assert_str(ds["shield_warp_coupling"]).contains("compensation")
 	assert_bool(ds["core_rated_vs_separated_flight"].contains("not modelled")).is_false()

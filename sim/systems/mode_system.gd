@@ -9,9 +9,12 @@ extends ShipSystem
 ##     (D-MODE-003); red: core at least 75% (D-MODE-005), all backup impulse reactors at hot standby (D-MODE-008);
 ##   reduced power: warp core shut down when not at warp (D-MODE-011), main impulse at the minimum that covers
 ##     onboard use (D-MODE-012), auxiliary fusion kept off-line (D-MODE-013).
-## Reduced power keeps the core when it is the last power source (D-MODE-011 exception). Yellow and red only raise
-## the core setpoint of a core that is already running; they never cold-start a core (start-up is the player's
-## sequence, see WarpCoreSystem). Shield, SIF and IDF generator counts follow the mode in their own systems.
+## Reduced power keeps the core when it is the last power source (D-MODE-011 exception). Yellow and red raise the core
+## setpoint of a running core; a core that is cold when the alert starts is started by the alert itself through the three
+## start-up steps (D-WARP-032, D-WARP-033, event core_start_auto) and brought online at 20 or 75 percent. Phase 7 alert
+## diagnostics (D-MODE-002, D-MODE-006, D-MODE-007, D-MODE-027): Yellow queues Level 4 on `yellow_targets`, Red Level 3 on
+## `red_targets` and Level 4 again every `repeat_ticks` (5 minutes), Reduced Power Level 5 on `reduced_targets`; the queue
+## runs one diagnostic at a time through ComputerSystem (log kind diag_auto). Shield, SIF and IDF generator counts follow the mode in their own systems.
 ## Core ejection is automatic when the safety forcefield fails and the ejection system is powered (D1; D-SAFE-003,
 ## D-SAFE-004, D-SAFE-009, see WarpCoreSystem); the manual command stays. Separated Flight holds the core at 90% or
 ## more (D-MODE-009). Reduced Power caps the environment at 50% (D-MODE-025) and lists the restricted systems
@@ -35,6 +38,9 @@ var docked: bool = false
 var env_limit: float = 1.0
 var _online_sent: bool = false
 var load_pct: float = 0.0
+var diag_pending: Array = []  # {level, target} queued by the alert, run one at a time
+var diag_repeat_at: int = -1  # tick of the next Red Alert Level 4 series
+var core_auto: bool = false  # the alert is starting a cold core
 
 
 func setup(runtime: Variant) -> void:
@@ -121,6 +127,8 @@ func eff_mode() -> String:
 
 func update(_snap: Dictionary) -> void:
 	_load()
+	_pump_diag()
+	_auto_core()
 	# D-MODE-001, D-MODE-005, D-WARP-033: an alert brings a core whose start-up is complete (standby) online; a cold core
 	# still needs the player's start-up sequence (documented simplification)
 	var core_state: String = rt.comp("warp_core").get("state", "")
@@ -135,6 +143,7 @@ func update(_snap: Dictionary) -> void:
 		return
 	_apply(false)
 	_applied = mode
+	_on_mode_change()
 	rt.cmd({"type": "set_alert", "value": alert})
 	rt.cmd({"type": "set_mode", "value": mode})
 
@@ -223,3 +232,60 @@ func section() -> Dictionary:
 		"restricted": RESTRICTED.duplicate() if mode == "reduced_power" else [],
 		"env_limit": effective_env_limit(),
 	}
+
+
+# ---- Phase 7 carry-over: diagnostics and cold core at an alert (ADR 0004 section 4) ----------------------------------
+
+func _queue_diag(level: int, key: String) -> void:
+	for t: Variant in rt.tune("alert_auto", key):
+		diag_pending.append({"level": level, "target": str(t)})
+
+
+func _on_mode_change() -> void:
+	diag_pending = []
+	diag_repeat_at = -1
+	match mode:
+		"yellow_alert":
+			_queue_diag(4, "yellow_targets")  # D-MODE-002
+		"red_alert":
+			_queue_diag(3, "red_targets")  # D-MODE-006
+			diag_repeat_at = rt.sim.tick + int(rt.tune("alert_auto", "repeat_ticks"))  # D-MODE-007
+		"reduced_power":
+			_queue_diag(5, "reduced_targets")  # D-MODE-027
+	if (mode == "yellow_alert" or mode == "red_alert") and rt.comp("warp_core").get("state", "") == "cold":
+		core_auto = true
+		rt.event("core_start_auto", {"text": "the alert starts the cold warp core (D-WARP-033)"})
+	elif mode != "yellow_alert" and mode != "red_alert":
+		core_auto = false
+
+
+func _pump_diag() -> void:
+	if diag_repeat_at >= 0 and mode == "red_alert" and rt.sim.tick >= diag_repeat_at:
+		_queue_diag(4, "red_targets")
+		diag_repeat_at += int(rt.tune("alert_auto", "repeat_ticks"))
+	if diag_pending.is_empty() or not rt.computer.running.is_empty():
+		return
+	if rt.computer.primary_ok() <= 0 and not rt.computer.core_ok("e1"):
+		return
+	var d: Dictionary = diag_pending.pop_front()
+	var r: Dictionary = rt.send({"type": "diag_run", "level": d["level"], "target": d["target"]})
+	if r.get("accepted", false):
+		rt._log("diag_auto", d["target"], "Level %d diagnostic started by the %s" % [d["level"], alert])
+
+
+func _auto_core() -> void:
+	if not core_auto:
+		return
+	var st: String = rt.comp("warp_core").get("state", "")
+	if st != "cold":
+		core_auto = false  # the start-up is under way in the generic reactor (or the player took over)
+		return
+	if rt.sim.tick % 10 != 0:
+		return
+	match rt.warp.stage:
+		"cold":
+			rt.send({"type": "reactor_start", "target": "warp_core"})
+		"heated":
+			rt.send({"type": "core_inject"})
+		"idle":
+			rt.send({"type": "core_pressurize"})

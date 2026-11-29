@@ -185,7 +185,29 @@ func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
 	return ok()
 
 
+## D-MODE-019, D-MODE-020: Yellow primes one loaded torpedo, Red arms every loaded launcher (log kind torpedo_auto).
+func _alert_readiness() -> void:
+	var m: String = rt.modes.eff_mode()
+	if m != "yellow_alert" and m != "red_alert":
+		return
+	var primed_n := 0
+	for k: String in LAUNCHERS:
+		if launchers[k]["primed"]:
+			primed_n += 1
+	for k: String in LAUNCHERS:
+		var st: Dictionary = launchers[k]
+		if st["primed"] or int(st["loaded"]) < 1 or not usable(k):
+			continue
+		if m == "yellow_alert" and primed_n >= 1:
+			break
+		st["primed"] = true
+		st["prime_left"] = int(rt.tune("weapons", "prime_ticks"))
+		primed_n += 1
+		rt._log("torpedo_auto", k, "%s launcher primed by the %s (D-MODE-019, D-MODE-020)" % [k, "yellow alert" if m == "yellow_alert" else "red alert"])
+
+
 func update(_snap: Dictionary) -> void:
+	_alert_readiness()
 	var alloc: float = float(rt.comp("phaser_array").get("allocation", 0.0))
 	charge = move_toward(charge, alloc * rt.pf("phaser_array"), float(rt.tune("weapons", "charge_rate")))
 	for k: String in LAUNCHERS:
