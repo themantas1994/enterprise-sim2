@@ -62,20 +62,24 @@ func set_caption(main: String, sub: String = "") -> void:
 	_grow_to_fit()
 
 
-func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	var radius := minf(r.size.y * 0.5, UiScale.dp(28.0))
+## Fill colour of the pill: by level, an off toggle keeps the normal colour, a disabled button is darker.
+func base_color() -> Color:
 	var base := TngTokens.PEACH
 	if level == UiStatus.CAUTION:
 		base = TngTokens.AMBER
 	elif level == UiStatus.ALARM:
 		base = TngTokens.SALMON
-	elif level == UiStatus.OFF:
+	elif level == UiStatus.OFF and not toggle:
 		base = TngTokens.DIM
-	if toggle and level == UiStatus.OFF:
-		base = TngTokens.PEACH   # an off toggle keeps normal brightness; its sub-caption and marker say OFF
 	if disabled:
 		base = base.darkened(0.55)
+	return base
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var radius := minf(r.size.y * 0.5, UiScale.dp(28.0))
+	var base := base_color()
 	if button_pressed or is_pressed():
 		base = TngTokens.TEXT
 	var pill := StyleBoxFlat.new()
