@@ -126,7 +126,7 @@ Scenes and code live in `ui/anim/` (new); view-model logic is separate from node
   `core_cutaway` after `warp_core` and `flow_map` after `eps` in the station order; every consumer drawn by name (map scrolls on desktop,
   fit to width with pan and zoom on phones); tap selects and shows a read-only details card; the compact core view in the Warp core panel
   has a collapse toggle (collapsed by default on a phone in portrait); coolant lines are green, not pale blue; a core-view readout without a
-  sim source is dropped only after asking Paulo; automatic downgrade: when the core view's average frame time stays above 33 ms for
+  sim source is dropped only after asking Paulo (hubs and nodes: Q7b C, they show the power passing through them in the ship's power unit, not a percentage); automatic downgrade: when the core view's average frame time stays above 33 ms for
   3 seconds it drops to flow only (no particles, no flicker) and stays there until the view is rebuilt. The map has no particles and is
   not downgraded. Particle budgets come from ADR 0005.
 

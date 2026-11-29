@@ -179,3 +179,21 @@ func test_topology_matches_ship_file() -> void:
 		assert_bool(t.has("from") and t.has("to")).is_true()
 	assert_array(got).contains_exactly(want)
 	assert_int(got.size()).is_greater(0)
+
+
+func test_node_flow_sums_outgoing_conduits() -> void:
+	var topo: Array[Dictionary] = [
+		{"id": "a", "from": "hub", "to": "x"}, {"id": "b", "from": "hub", "to": "y"},
+		{"id": "c", "from": "z", "to": "hub"}, {"id": "d", "from": "z", "to": "hub"},
+	]
+	var snap := F.snap({"components": {
+		"a": F.comp("conduit", "ok", {"power": 300.0}), "b": F.comp("conduit", "ok", {"power": 200.0}),
+		"c": F.comp("conduit", "ok", {"power": 900.0}), "d": F.comp("conduit", "ok", {"power": -50.0}),
+	}})
+	# a and b leave the hub (500), d runs backwards, so it leaves the hub too (50); c arrives (not counted).
+	assert_float(FlowModel.node_flow(snap, topo, "hub")).is_equal(550.0)
+	assert_float(FlowModel.node_flow(snap, topo, "x")).is_equal(0.0)
+	assert_float(FlowModel.node_flow(snap, topo, "unknown")).is_equal(0.0)
+	assert_float(FlowModel.node_flow({}, topo, "hub")).is_equal(0.0)
+	var cut := F.snap({"components": {"a": F.comp("conduit", "cut", {"power": 300.0})}})
+	assert_float(FlowModel.node_flow(cut, topo, "hub")).is_equal(0.0)

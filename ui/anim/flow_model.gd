@@ -155,3 +155,24 @@ static func topology(ship: Dictionary) -> Array[Dictionary]:
 		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
 			out.append({"id": str(c["id"]), "from": str(c.get("from", "")), "to": str(c.get("to", ""))})
 	return out
+
+
+## Power leaving junction `id` in the ship's power unit (Paulo, Q7b C): the sum of the positive flow of its outgoing conduits
+## (power > 0 where `from` is `id`, power < 0 where `to` is `id`). Hubs and nodes have no rating, so this is not a percentage.
+static func node_flow(snap: Dictionary, topo: Array[Dictionary], id: String) -> float:
+	var comps := _dict(snap.get("components", {}))
+	var total := 0.0
+	for t in topo:
+		var out_dir := 0
+		if t["from"] == id:
+			out_dir = 1
+		elif t["to"] == id:
+			out_dir = -1
+		if out_dir == 0:
+			continue
+		var cm := conduit(snap, t["id"])
+		if cm["state"] == S_DEAD:
+			continue
+		var power := float(_dict(comps.get(t["id"], {})).get("power", 0.0))
+		total += maxf(0.0, power * float(out_dir))
+	return total

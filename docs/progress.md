@@ -628,7 +628,7 @@ Orson's session check at start: `get_session` reported model claude-sonnet-5-5, 
 | Q5 | not answered, so DEFAULT A: tap or click selects a line or node and shows a read-only details card (id, load against rated, state, heat, one-line hint) | no jump button, no commands from the map |
 | Q6 | B: compact core view in the Warp core panel with a collapse toggle; expanded on desktop and landscape, collapsed by default on a phone in portrait | Task 8 toggle and a test of the default per layout |
 | Q7a | coolant lines use GREEN (`TngTokens.GREEN`), not pale blue, so they differ from the matter streams | Tasks 5, 7, 9; the coolant row of the state legend and the leak drip keep their shape cues |
-| Q7b | show only readouts the sim provides; if one has no source, ask Paulo how to proceed | see "Open question" below |
+| Q7b | show only readouts the sim provides; if one has no source, ask Paulo how to proceed | asked for the hub and node percentages; answered C, see below |
 | Q7c | DEFAULT: flow map as in the mockup with every conduit covered | plan as written |
 | Q8 | B: automatic downgrade of the core view: average frame time above 33 ms for 3 seconds drops that view to flow only (no particles) | amends design decision C5; new `PerfGuard` (Task 6) and ledger rows |
 
@@ -668,11 +668,14 @@ view is rebuilt (no flapping); it never touches the shared `AnimClock` of other 
 Not verifiable here and reported as "not verified": the Android emulator (needs /dev/kvm), phone performance, Windows and Android runtime,
 Xvfb software-GL timings are a proxy only.
 
-### Open question (Q7b)
+### Q7b answered: option C (Paulo, 2026-11-29)
 
 The mockups show a load percentage on EPS hubs and nodes (EPS HUB A 71%). In the ship data those are `junctions`, which have no
 rating, so the sim gives them `load` 0 and no percentage. Trunks and sub-trunks (`eps_trunk_a`, `eps_sub_*`) are conduits and do have
 `load`. Every other core readout in the mockup has a sim source: stage, output (`cap`, setpoint), ratio, pressure_kpa, field_pct,
 alignment, matter_usable (6 injectors, not 3), antimatter_usable (3), core temp (component `temp`), containment (`breach`, reactor
-state). Waiting for Paulo's answer before Tasks 6 and 7.
+state). Paulo chose C: hubs and nodes show the power passing through them, summed from their outgoing conduits, in the ship's power
+unit (MW), computed in the UI from the snapshot (`FlowModel.node_flow`); it has no rating, so there is no percentage and no overload
+colour on hubs and nodes. The trunk and sub-trunk conduits keep their own load percentage on the line. The mockup percentages on hubs
+and nodes are dropped and listed in the final report.
 
