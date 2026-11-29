@@ -7,6 +7,8 @@ var label := ""
 var value_scale := 1.0      # shown value = value * value_scale
 var value_decimals := 0
 var value_suffix := ""
+## When set, shown instead of the value (a value that is capped elsewhere shows what applies).
+var value_override := ""
 
 
 func _init() -> void:
@@ -26,4 +28,6 @@ func setup_display(label_text: String, scale_factor: float = 1.0, decimals: int 
 
 
 func value_text() -> String:
+	if value_override != "":
+		return value_override
 	return ("%." + str(value_decimals) + "f") % (value * value_scale) + value_suffix

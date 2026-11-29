@@ -56,6 +56,7 @@ func _build_body() -> void:
 	note.add_theme_color_override("font_color", TngTokens.LAVENDER)
 	col.add_child(note)
 	_sync()
+	_text.value_changed.connect(func(_v: float) -> void: _sync_text_label())
 	UiSettings.bus.changed.connect(_on_setting)
 
 
@@ -72,6 +73,15 @@ func _toggle(parent: Container, key: String, caption: String, on_press: Callable
 	b.pressed.connect(on_press)
 	parent.add_child(b)
 	_toggles[key] = [b, caption, state]
+
+
+## The slider shows the size that applies: on a narrow window the option is capped (UiScale.text_factor).
+func _sync_text_label() -> void:
+	var eff := UiScale.text_factor()
+	var capped := eff < UiSettings.text_scale - 0.005
+	_text.setup_display("Text size (capped)" if capped else "Text size", 100.0, 0, "%")
+	_text.value_override = "%d%%" % int(round(eff * 100.0)) if capped else ""
+	_text.queue_redraw()
 
 
 func _on_setting(_key: String) -> void:
@@ -91,4 +101,4 @@ func _sync() -> void:
 		_volume.queue_redraw()
 	if _text != null and not _dragging_text:
 		_text.set_value_no_signal(UiSettings.text_scale)
-		_text.queue_redraw()
+		_sync_text_label()

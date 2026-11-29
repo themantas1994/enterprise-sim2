@@ -817,3 +817,26 @@ func test_lock_to_landscape_option_defaults_off_persists_and_picks_the_mode() ->
 	assert_bool(UiSettings.lock_landscape).is_false()
 	main.queue_free()
 	await _frames(3)
+
+
+func test_text_size_slider_shows_the_capped_value_on_a_narrow_window() -> void:
+	_size("portrait")
+	UiSettings.text_scale = 1.6
+	var hr := _fake_host()
+	var main := _main(hr[0])
+	await _frames()
+	main.show_options()
+	await _frames(2)
+	var s := main._node.find_child("opt_text_scale", true, false) as PanelSlider
+	assert_float(UiScale.text_factor()).is_less(1.6)
+	assert_str(s.value_text()).is_equal("%d%%" % int(round(UiScale.text_factor() * 100.0)))
+	assert_str(s.label).contains("CAPPED")
+	_size("desktop")
+	await _frames(6)
+	main.show_options()
+	await _frames(2)
+	s = main._node.find_child("opt_text_scale", true, false) as PanelSlider
+	assert_str(s.value_text()).is_equal("160%")
+	assert_str(s.label).is_equal("TEXT SIZE")
+	main.queue_free()
+	await _frames(3)
