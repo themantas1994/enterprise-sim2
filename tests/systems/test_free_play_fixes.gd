@@ -154,3 +154,38 @@ func test_computer_core_loss_needs_every_core_online_and_spares_e1_when_separate
 	assert_bool(c.has("computer_core_e1")).is_false()
 	assert_int(c.size()).is_equal(2)
 	rt.dispose()
+
+
+func _sequence(extra: Array, seed_value: int) -> Array:
+	var raw := ShipData.read_file(H.SHIP)
+	var t: Dictionary = raw["systems"]["free_play"]
+	t["grace_ticks"]["value"] = 100
+	t["mean_gap"]["value"] = 300
+	t["min_gap"]["value"] = 200
+	var rt := ShipRuntime.create_from_data(raw, seed_value)
+	rt.start_free_play(seed_value)
+	var pl := P.new()
+	for i in 5000:
+		if i % 5 == 0:
+			pl.act(rt)
+		for c: Dictionary in extra:
+			if c["at"] == i:
+				rt.send_debug(c["cmd"])
+		rt.step()
+	var out: Array = []
+	for f: Dictionary in rt.snapshot()["ship"]["freeplay"]["active_faults"]:
+		out.append([f["family"], f["target"]])
+	rt.dispose()
+	return out
+
+
+func test_other_draws_on_the_ship_generator_do_not_shift_the_faults() -> void:
+	var a := _sequence([], 9)
+	var b := _sequence([
+		{"at": 100, "cmd": {"type": "latent_fault", "target": "sif_gen_p3", "amount": 1.0, "at": 900000}},
+		{"at": 250, "cmd": {"type": "diag_run", "level": 3, "target": "sif_grid"}},
+		{"at": 900, "cmd": {"type": "diag_run", "level": 4, "target": "warp_core"}},
+		{"at": 1700, "cmd": {"type": "diag_run", "level": 5, "target": "sif_grid"}},
+	], 9)
+	assert_int(a.size()).is_greater(2)
+	assert_array(a).is_equal(b)

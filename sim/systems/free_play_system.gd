@@ -11,6 +11,9 @@ var faults: Array = []  # {id, family, target, raised_tick, warned_tick, resolve
 var elapsed: int = 0
 var resolved_n: int = 0
 var last_warning: String = ""
+var fp_seed: int = 0  # free play draws from its own generator, so a diagnostic or Borg draw on rt.rng cannot shift the faults
+var fp_state: int = 0
+var _c_rng: Variant = null  # RandomNumberGenerator rebuilt from fp_seed and fp_state
 
 
 func start(seed_value: int) -> void:
@@ -22,6 +25,11 @@ func start(seed_value: int) -> void:
 	resolved_n = 0
 	last_warning = ""
 	next_fault_ticks = int(rt.tune("free_play", "grace_ticks"))
+	fp_seed = seed_value ^ 0xF4EE
+	_c_rng = null
+	fp_state = 0
+	_rng()  # sets fp_state from the fresh generator
+	fp_state = _c_rng.state
 
 
 const FAMILIES := ["coolant_leak", "sif_idf_loss", "computer_core_loss", "fire", "nacelle_injector"]
@@ -55,11 +63,27 @@ func update(_snap: Dictionary) -> void:
 		_decide()
 
 
-## One decision: always three draws from rt.rng (family, target, gap), whether or not a fault can be raised.
+func _rng() -> RandomNumberGenerator:
+	if _c_rng == null:
+		_c_rng = RandomNumberGenerator.new()
+		_c_rng.seed = fp_seed
+		if fp_state != 0:
+			_c_rng.state = fp_state
+	return _c_rng
+
+
+func after_load(_snap: Dictionary) -> void:
+	_c_rng = null
+
+
+## One decision: always three draws from the free-play generator (family, target, gap), whether or not a fault can be
+## raised.
 func _decide() -> void:
-	var u_family: float = rt.rng.randf()
-	var u_target: float = rt.rng.randf()
-	var u_gap: float = rt.rng.randf()
+	var g := _rng()
+	var u_family: float = g.randf()
+	var u_target: float = g.randf()
+	var u_gap: float = g.randf()
+	fp_state = g.state
 	var fam: String = FAMILIES[mini(int(u_family * FAMILIES.size()), FAMILIES.size() - 1)]
 	next_fault_ticks = int(_t("min_gap")) + int(-log(1.0 - u_gap) * _t("mean_gap"))
 	var cands := _candidates(fam)
