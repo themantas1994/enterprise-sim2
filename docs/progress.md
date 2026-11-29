@@ -679,3 +679,45 @@ unit (MW), computed in the UI from the snapshot (`FlowModel.node_flow`); it has 
 colour on hubs and nodes. The trunk and sub-trunk conduits keep their own load percentage on the line. The mockup percentages on hubs
 and nodes are dropped and listed in the final report.
 
+### Spawn log (Phase 8)
+
+One line per spawn: agent, task, model, effort, result. All ran as `general-purpose` (no `implementer` or `reviewer` type here). Q1 A: everything
+else was done inline by Orson (sonnet/high, confirmed at the start); Kit, Lyra, Nell, Nora, Iris, Pip and Ivy were not used.
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Mae (Task 9, pass 1) | view the 30 first screenshots, text report | sonnet | medium | stopped by a usage limit (HTTP 429) before reporting; resumed after the reset; the resumed run reported 0 tool uses, so its 17 findings were treated as unverified and the ones that mattered were checked by Orson on the images |
+| Mae (Task 9, pass 2) | view all 52 screenshots, text report | sonnet | medium | opened 52 of 52 (56 tool uses); 11 findings, none blocking: MW figures not adding up in the driver data, plasma exit lit in a contained breach, still-mode chevrons read as zigzag, readout values touching the scrollbar, no warp factor readout; all fixed and re-shot |
+| Greta (G1, Task 10) | review of `git diff origin/main...HEAD` | sonnet | high | 11 findings: 1 high (flow direction), 4 medium (idle plasma drawn as dead, "injector fault" is a containment fault in the sim, no leak cue in the core view, vacuous tests), rest low (ledger gaps, rotation default, stale node check, tap tolerance, dash jump, bus cleanup); all fixed or answered below; `sim/` diff empty |
+
+Compared with the AGENTS.md table: models and efforts match (Orson sonnet/high, Mae sonnet/medium, Greta sonnet/high). Mismatches: (1) all three ran as
+`general-purpose`; (2) Mae's first run died on the usage limit and was resumed, as in Phase 6 and 7; (3) the review used `git diff origin/main...HEAD`
+because the local `main` ref is not updated by `git fetch origin main` (I refreshed it afterwards).
+
+### Notes (Phase 8)
+
+- Review answers. Greta 1 (high): the sim reports only the size of the power entering a conduit, never which way (`power_solver.gd`, conduits are
+  "undirected" in `ship_loader.gd`), so `FlowModel.directions` now infers the direction from the topology, producers and consumers and the power
+  balance at each junction; `conduit` and `node_flow` take it. Greta 2: a nacelle that is not at warp has plasma flow 0 but is not broken: the plasma
+  lines are idle (`ok`), `dead` only without a nacelles section. Greta 3: `warp.fault_active` is a containment fault (the core takes damage over time),
+  not an injector fault, so it now flickers the chamber and pulses faster; a lost injector shows from `matter_usable` and `antimatter_usable` (hollow
+  tab, thinner stream, 3 matter tabs for 6 injectors). This differs from the approved states mockup, which shows an "injector fault" on one tab. Greta 4:
+  the core view shows a drop (leak) or a valve (isolated) on the coolant jackets (shared `FlowIcons`); the compact strip has no coolant jackets, so no
+  leak cue there (the Warp core panel has its own coolant rows). Greta 5: vacuous tests replaced (a source scan proves neither view can send a command; the
+  reduced-motion check on the core view applies a running snapshot first; an orphan-node count after panel switching; the speed test pins the ledger value).
+  Greta 6: ledger rows D-ANIM-017 to 021 added and stale references fixed. Greta 7 to 11: the compact core view default follows the layout unless the
+  player toggled it; `layout_gaps` also names layout nodes the ship does not have; tap tolerance is at least 14 screen px; dash position is an offset
+  advanced by speed times the phase moved, so a change of load never makes dashes jump; the settings bus is connected on entering the tree and
+  disconnected on leaving it; PerfGuard compares with a small epsilon.
+- Antimatter appears at cold-start step 3 and the matter stream at step 1, as in the approved start-up mockup; the sim already injects antimatter at step 2.
+- Mockup items that do not exist in the sim and were dropped, as agreed in Q7b: percentages on hubs and nodes (they show the power through them in MW,
+  Q7b C). The matter injector counts read 6 (the ship has six), the mockup's "3/3" was illustrative. Core temperature is the game temperature scale, shown
+  as a bare number. The mockup's "LOOP A 96%" label is the "Coolant loop" readout of the core panel.
+- Panel registration (Q2 A) changes the ship-data hash: every older save is refused once with "the ship data changed since the save"
+  (`test_old_save_refused_with_reason`). Two systems tests that pinned the exact panel key list were updated; three Phase 6 and 7 UI loops that cast every
+  panel to `PanelBase` now skip the two animated panels (swept in `test_ui_phase8.gd`).
+- Text sizes: the map draws labels at a fixed design size inside their pills so they never clip; on a phone held upright the map is fitted to the width
+  (text about 6 px) and zoom up to 5x brings it to the 12 dp floor (`test_map_text_reaches_the_floor_at_max_zoom`). `test_ui_scenarios.gd` exempts
+  labels inside the map from the raw font-size check for this reason. Reduced-motion chevrons on the thinnest core streams (6 design units) are small.
+- Xvfb software-GL frame time is about 5 ms at 1280x720 with or without particles (ADR 0005); the downgrade guard (Q8 B) is therefore not expected to
+  trip there. The screenshot driver sets the clock phase to 0.22 and forces the degraded state itself.
