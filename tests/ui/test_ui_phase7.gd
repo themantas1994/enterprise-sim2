@@ -643,8 +643,7 @@ func test_a_notice_does_not_outlive_its_run() -> void:
 	hr[1].tick = 5000
 	var main := _main(hr[0])
 	await _frames()
-	hr[1].events = [{"type": "free_play_warning", "text": "fire soon"}]
-	hr[1]._next_events = [{"type": "free_play_warning", "text": "fire soon"}]
+	hr[1].ship_extra["events"] = [{"type": "free_play_warning", "text": "fire soon"}]
 	hr[0].step_once()
 	assert_str(main._banner.text).contains("WARNING")
 	# a load: a runtime with a low tick replaces the running one
@@ -656,9 +655,10 @@ func test_a_notice_does_not_outlive_its_run() -> void:
 	# and a plain tick decrease clears it as well
 	hr[1].tick = 100
 	other.tick = 2000
-	other._next_events = [{"type": "free_play_warning", "text": "again"}]
+	other.ship_extra["events"] = [{"type": "free_play_warning", "text": "again"}]
 	hr[0].step_once()
 	assert_str(main._banner.text).contains("WARNING")
+	other.ship_extra.erase("events")
 	other.tick = 3
 	hr[0].step_once()
 	assert_str(main._banner.text).is_equal("CONDITION GREEN")

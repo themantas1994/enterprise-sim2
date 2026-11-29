@@ -34,6 +34,8 @@ var _last_level := ""
 var _rebuild_queued := false
 var _rebuild_token := 0
 var _restore_gen := 0
+var _building := false
+var _pending_state := {}   # the state a scroll restore is still waiting to apply
 var _audio: UiAudio
 
 
@@ -107,7 +109,8 @@ func _do_rebuild() -> void:
 
 
 func rebuild() -> void:
-	var state := capture_state()
+	# A rebuild right after another one: the new screen has not scrolled back yet, so keep the older state.
+	var state := _pending_state.duplicate(true) if not _pending_state.is_empty() else capture_state()
 	_build_ui(state)
 	rebuilds += 1
 
@@ -168,7 +171,9 @@ func _build_ui(state: Dictionary) -> void:
 	_build_tabs()
 	_apply_alert()
 	var id := str(state.get("current", ""))
+	_building = true
 	_open(id)
+	_building = false
 	if _node != null and state.has("node") and _node.has_method("restore_state"):
 		_node.call("restore_state", state["node"])
 	if state.has("node") or state.has("tabs"):
@@ -179,6 +184,7 @@ func _build_ui(state: Dictionary) -> void:
 func _restore_scroll_later(node: Control, state: Dictionary) -> void:
 	_restore_gen += 1
 	var gen := _restore_gen
+	_pending_state = state
 	for i in 3:
 		await get_tree().process_frame
 		if gen != _restore_gen or not is_inside_tree():
@@ -187,6 +193,7 @@ func _restore_scroll_later(node: Control, state: Dictionary) -> void:
 		node.call("restore_scroll", state["node"])
 	if is_instance_valid(_tab_scroll):
 		_tab_scroll.scroll_horizontal = int(state.get("tabs", 0))
+	_pending_state = {}
 
 
 func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
@@ -290,6 +297,9 @@ func current() -> String:
 
 func _open(id: String) -> void:
 	var node: Control = null
+	if not _building:
+		_pending_state = {}
+		_restore_gen += 1
 	match id:
 		"":
 			var m := StationMenu.new()
