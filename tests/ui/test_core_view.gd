@@ -217,3 +217,15 @@ func test_stopped_particles_are_hidden() -> void:
 	v.perf.reset()
 	UiSettings.set_reduced_motion(true)
 	assert_bool(v._particles.visible).is_false()
+
+
+func test_plasma_exit_follows_output_not_glow() -> void:
+	var v := _view()
+	v.apply(F.snap())
+	assert_int(v.beam_state()).is_equal(0)
+	v.apply(_warp({"stage": "breach", "breach": "contained"}))
+	assert_int(v.beam_state()).is_equal(2)          # red chamber, but no power to the trunks
+	v.apply(_warp({"stage": "startup", "step": 3, "cap": 0.0}))
+	assert_int(v.beam_state()).is_equal(2)
+	v.apply(F.snap())
+	assert_int(v.beam_state()).is_equal(0)

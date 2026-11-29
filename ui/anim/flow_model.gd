@@ -79,7 +79,8 @@ static func coolant(snap: Dictionary, loop_id: String) -> Dictionary:
 
 ## The core view model: {view (cold, startup, running, fault, contained, lost, ejected), lit (frame pills lit per stack, 0..6),
 ## intensity (chamber glow 0..1), matter and anti (stream strength 0..1), field (annular forcefield 0..1), pulse_k (glow pulses
-## per loop), misalign (flicker 0..1), fault (injector fault or failing containment)}.
+## per loop), misalign (flicker 0..1), fault (injector fault or failing containment), output (applied output 0..1 that leaves
+## through the plasma exit: the cap of a running core, 0 in every other view, even when the chamber glows)}.
 static func core(snap: Dictionary) -> Dictionary:
 	var w := _ship(snap, "warp")
 	var stage := str(w.get("stage", "cold"))
@@ -88,7 +89,7 @@ static func core(snap: Dictionary) -> Dictionary:
 	var fault := (bool(w.get("fault_active", false)) and stage != "cold") or stage == "containment_failing"
 	var view := _view(stage, breach, fault)
 	var m := {"view": view, "lit": 0, "intensity": 0.0, "matter": 0.0, "anti": 0.0, "field": 0.0,
-		"pulse_k": PULSE_K_FAULT if view == V_FAULT else PULSE_K, "misalign": 0.0, "fault": view == V_FAULT}
+		"pulse_k": PULSE_K_FAULT if view == V_FAULT else PULSE_K, "misalign": 0.0, "fault": view == V_FAULT, "output": 0.0}
 	if view == V_COLD or view == V_EJECTED:
 		return m
 	var matter := clampf(float(w.get("matter_usable", 0)) / MATTER_INJECTORS, 0.0, 1.0)
@@ -105,6 +106,7 @@ static func core(snap: Dictionary) -> Dictionary:
 		V_RUNNING, V_FAULT:
 			m["lit"] = MAX_LIT
 			m["intensity"] = clampf(float(w.get("cap", 0.0)), 0.0, 1.0)
+			m["output"] = m["intensity"]       # only a running core delivers power to the trunks
 			m["matter"] = matter
 			m["anti"] = anti
 			m["field"] = ff

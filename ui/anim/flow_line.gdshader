@@ -22,14 +22,16 @@ uniform vec4 hatch_color : source_color = vec4(0.96, 0.75, 0.29, 1.0);
 uniform vec4 dim_color : source_color = vec4(0.35, 0.31, 0.42, 1.0);
 uniform vec4 isolated_color : source_color = vec4(0.72, 0.60, 0.84, 1.0);
 
-// A ">" mark pointing along the flow, one per chevron_px.
+// A ">" mark pointing along the flow, one per chevron_px: 45 degree arms that span the width of the line, about 2 px thick.
 float chevron(float along, float across, float dir) {
 	float u = fract(along / chevron_px);
 	if (dir < 0.0) {
 		u = 1.0 - u;
 	}
-	float xc = 0.3 + 0.4 * (1.0 - abs(across));
-	return 1.0 - smoothstep(0.09, 0.15, abs(u - xc));
+	float half_w = max(width_px * 0.5, 2.0);
+	float px = (u - 0.5) * chevron_px;
+	float tip = (1.0 - abs(across)) * half_w - half_w * 0.5;
+	return 1.0 - smoothstep(1.0, 1.9, abs(px - tip));
 }
 
 void fragment() {

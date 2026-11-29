@@ -74,6 +74,7 @@ func test_core_views() -> void:
 	assert_int(run["lit"]).is_equal(6)
 	assert_float(run["intensity"]).is_equal(0.9)
 	assert_int(run["pulse_k"]).is_equal(2)
+	assert_float(run["output"]).is_equal(0.9)
 	assert_bool(run["fault"]).is_false()
 	assert_str(FlowModel.core(F.snap({"ship": {"warp": {"stage": "overload"}}}))["view"]).is_equal("running")
 
@@ -87,6 +88,7 @@ func test_core_views() -> void:
 	var cont := FlowModel.core(F.snap({"ship": {"warp": {"stage": "breach", "breach": "contained"}}}))
 	assert_str(cont["view"]).is_equal("contained")
 	assert_int(cont["lit"]).is_equal(6)
+	assert_float(cont["output"]).is_equal(0.0)      # the chamber glows, nothing leaves through the exit
 
 	var lost := FlowModel.core(F.snap({"ship": {"warp": {"stage": "breach", "breach": "uncontained"}}}))
 	assert_str(lost["view"]).is_equal("lost")

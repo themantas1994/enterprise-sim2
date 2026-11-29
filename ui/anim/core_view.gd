@@ -133,6 +133,11 @@ func field_alpha() -> float:
 	return float(_m.get("field", 0.0))
 
 
+## Shader state of the plasma exit (0 ok, 2 dead): it follows the applied output, not the chamber glow.
+func beam_state() -> int:
+	return _beam.shader_state()
+
+
 func degraded() -> bool:
 	return perf.degraded
 
@@ -339,9 +344,8 @@ func apply(snap: Dictionary) -> void:
 	var anti_rate := anti * (0.5 if fault else 1.0)
 	_anti_line.apply({"dir": 1, "rate": anti_rate, "state": FlowModel.S_OK if anti > 0.0 else FlowModel.S_DEAD}, clock)
 	_set_width(_anti_line, 3.0 if fault else 6.0)
-	var intensity := float(_m["intensity"])
-	var out_ok := intensity > 0.0 and not dead_all and view != FlowModel.V_COLD
-	_beam.apply({"dir": 1, "rate": intensity, "state": FlowModel.S_OK if out_ok else FlowModel.S_DEAD}, clock)
+	var output := float(_m["output"])
+	_beam.apply({"dir": 1, "rate": output, "state": FlowModel.S_OK if output > 0.0 and not dead_all else FlowModel.S_DEAD}, clock)
 	for id: String in _trunks:
 		var tm := FlowModel.conduit(snap, id)
 		if dead_all:

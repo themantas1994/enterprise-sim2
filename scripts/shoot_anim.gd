@@ -107,31 +107,48 @@ func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
 func _state(base: Dictionary, st: String) -> Dictionary:
 	var snap := base.duplicate(true)
 	var comps: Dictionary = snap["components"]
-	var running := st != "cold"
+	var running := st != "cold" and st != "breach_contained"
+	# Flows that add up like the real grid: consumers draw, nodes pass it up to the sub-trunks, hubs to the trunks, the core to both.
 	var n := 0
+	var node_in := {}
 	for t in _topo:
 		n += 1
 		var id: String = t["id"]
 		if not comps.has(id):
 			continue
 		var c: Dictionary = comps[id]
-		var load_value := (0.12 + 0.03 * float(n % 20)) if running else 0.0
-		if st == "warp96":
-			load_value = 0.45 + 0.02 * float(n % 20)
 		c["state"] = "ok"
-		c["load"] = load_value
-		c["power"] = load_value * 3000.0 if id.begins_with("eps_") or id.begins_with("feed_") else load_value * 100.0
 		c["temp"] = 40.0
+		c["load"] = 0.0
+		c["power"] = 0.0
+		if running and id.begins_with("ld_"):
+			var load_value := (0.12 + 0.03 * float(n % 20)) if st != "warp96" else (0.45 + 0.02 * float(n % 20))
+			c["load"] = load_value
+			c["power"] = load_value * 500.0
+			node_in[t["from"]] = float(node_in.get(t["from"], 0.0)) + c["power"]
+		elif running and id.begins_with("feed_"):
+			c["load"] = 0.4
+			c["power"] = 300.0
+	var feeds_saucer := 0.0
+	for t in _topo:
+		if str(t["id"]).begins_with("feed_") and t["to"] == "eps_node_saucer" and running:
+			feeds_saucer += 300.0
+	var out := {
+		"eps_sub_saucer": maxf(0.0, float(node_in.get("eps_node_saucer", 0.0)) - feeds_saucer),
+		"eps_sub_weapons": float(node_in.get("eps_node_weapons", 0.0)),
+		"eps_sub_engineering": float(node_in.get("eps_node_engineering", 0.0)),
+		"eps_sub_nacelle": float(node_in.get("eps_node_nacelle", 0.0)),
+	}
+	out["eps_trunk_a"] = float(out["eps_sub_saucer"]) + float(out["eps_sub_weapons"])
+	out["eps_trunk_b"] = maxf(0.0, float(out["eps_sub_engineering"]) + float(out["eps_sub_nacelle"]) - (300.0 if running else 0.0))
+	for id: String in out:
+		if comps.has(id):
+			comps[id]["power"] = out[id]
+			comps[id]["load"] = float(out[id]) / 4000.0
 	if st == "warp96":
 		for id in ["eps_trunk_a", "eps_trunk_b"]:
 			comps[id]["load"] = 1.05
-	elif st == "breach_contained":
-		for t in _topo:
-			if comps.has(t["id"]):
-				comps[t["id"]]["load"] = 0.0
-				comps[t["id"]]["power"] = 0.0
-	# the core's own output is what its two trunks carry
-	comps["warp_core"]["power"] = float(comps["eps_trunk_a"]["power"]) + float(comps["eps_trunk_b"]["power"])
+	comps["warp_core"]["power"] = float(out["eps_trunk_a"]) + float(out["eps_trunk_b"])
 	var warp := F.warp()
 	var prop := {"warp": 9.0, "warp_target": 9.0}
 	var plasma := 0.7

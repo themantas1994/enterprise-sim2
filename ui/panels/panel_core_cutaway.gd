@@ -3,7 +3,7 @@ extends AnimPanel
 ## sim source (ship.warp, ship.coolant, the warp_core component); nothing is invented. Read only: no controls, no commands.
 
 const READOUTS := [
-	["stage", "Stage"], ["output", "Output"], ["ratio", "Ratio"], ["pressure", "Pressure"], ["field", "Field"],
+	["stage", "Stage"], ["warp", "Warp factor"], ["output", "Output"], ["ratio", "Ratio"], ["pressure", "Pressure"], ["field", "Field"],
 	["alignment", "Alignment"], ["matter", "Matter usable"], ["anti", "Antimatter usable"], ["temp", "Core temp"],
 	["containment", "Containment"], ["coolant", "Coolant loop"], ["ring", "Forcefield"],
 ]
@@ -37,7 +37,7 @@ func _build() -> void:
 	if _stacked:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(list)
+		col.add_child(_padded(list))
 		view.custom_minimum_size = Vector2(0, UiScale.dp(400.0))
 		view.size_flags_vertical = Control.SIZE_FILL
 		col.add_child(view)
@@ -47,11 +47,20 @@ func _build() -> void:
 		var row := HBoxContainer.new()
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_scroll.custom_minimum_size = Vector2(UiScale.dp(290.0) * maxf(1.0, UiScale.text_factor()), 0)
-		_scroll.add_child(list)
+		_scroll.add_child(_padded(list))
 		row.add_child(_scroll)
 		row.add_child(view)
 		frame.body.add_child(row)
 	view.host = host
+
+
+## The readout list with a gap on the right, so values never touch the scrollbar.
+func _padded(list: Control) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m.add_theme_constant_override("margin_right", int(UiScale.dp(16.0)))
+	m.add_child(list)
+	return m
 
 
 func _put(key: String, text: String, level: String = UiStatus.INFO) -> void:
@@ -67,6 +76,7 @@ func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
 	var core: Dictionary = (comps as Dictionary).get(core_id, {}) if typeof(comps) == TYPE_DICTIONARY and typeof((comps as Dictionary).get(core_id, {})) == TYPE_DICTIONARY else {}
 	var stage := str(w.get("stage", ""))
 	_put("stage", stage if stage != "" else "-", UiStatus.STATE_LEVEL.get(stage, UiStatus.INFO))
+	_put("warp", "WARP %.1f" % float(ship("propulsion").get("warp", 0.0)))
 	_put("output", "%d%%" % roundi(float(w.get("cap", 0.0)) * 100.0))
 	var ratio := float(w.get("ratio", 0.0))
 	var target := float(w.get("ratio_target", 0.0))
