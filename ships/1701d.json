@@ -2050,7 +2050,7 @@
       "retry_ticks": {"value": 300, "source": "estimate", "reason": "wait before the next try when the drawn family has no eligible target (D-FREE-002)"},
       "leak_lead": {"value": 300, "source": "estimate", "reason": "coolant leak warning lead, 30 s (D-FREE-003)"},
       "leak_damage": {"value": 25, "source": "estimate", "reason": "integrity removed from the core coolant loop, a slow leak far below the scenario value (D-FREE-003)"},
-      "reserve_min": {"value": 60.0, "source": "estimate", "reason": "coolant reserve (percent of a loop) restored when a leak starts, so a late leak can always be refilled to the ok level (D-FREE-003)"},
+      "reserve_min": {"value": 60.0, "source": "estimate", "reason": "coolant reserve (percent of a loop) restored when a leak starts, so a late leak can always be refilled to the ok level (D-FREE-010)"},
       "ok_level": {"value": 60.0, "source": "estimate", "reason": "loop level (percent) at which the leak counts as resolved, as the coolant_leak scenario (D-FREE-003)"},
       "esc_core_temp": {"value": 90.0, "source": "estimate", "reason": "core temperature (K scale of the sim, 67 at rest, 150 overload) that raises the second warning (D-FREE-003)"},
       "gen_lead": {"value": 300, "source": "estimate", "reason": "SIF or IDF generator loss warning lead (D-FREE-004)"},
@@ -2389,6 +2389,14 @@
       "fire_forcefield": "Manual: a containment forcefield seals a small fire, larger fires use isolation doors (D-FIRE-001, D-FIRE-002). Sim: the forcefield can be commanded on a fire of any size.",
       "saucer_launcher_capacity": "Manual: each launcher holds up to 10 torpedoes (D-TORP-003; 11.4 gives it for the forward and aft launchers). Sim: the saucer launcher is given the same capacity.",
       "evacuation_time": "Manual: evacuation to the shelters takes over 50 minutes (D-ENVS-006). Sim: 30 s of game time (estimate, D-ENVS-012); the 30-minute contingency supply of the corridor modules (D-ENVS-009, D-ENVS-011) is not modelled.",
+      "red_alert_torpedoes_on_a_fresh_ship": "Manual: Red Alert arms one torpedo per launcher (D-MODE-020). Sim: only launchers that hold a torpedo are armed, and the launchers start empty, so a fresh ship arms nothing until the player loads them (torpedo_load).",
+      "phaser_level3_at_red": "Manual: Red Alert also runs a Level 3 check on the phasers (D-MODE-020). Sim: the automatic Level 3 covers the warp core only (systems.alert_auto.red_targets, D-MODE-028).",
+      "separated_flight_alert_automation": "Manual: Separated Flight is Cruise-like when benign and a Red subset in an emergency (D-MODE-024). Sim: alert diagnostics and the cold core start follow the mode name (yellow_alert, red_alert, reduced_power), so Separated Flight starts none; the torpedo readiness uses the effective mode and does arm.",
+      "torpedo_reprime": "Manual: one torpedo is primed at Yellow and one per launcher is armed at Red (D-MODE-019, D-MODE-020). Sim: the readiness is held every tick while the alert lasts, so a launcher with torpedoes left is armed again right after a shot (design choice).",
+      "nacelle_injector_close_clears_fault": "Manual: plasma injectors are repairable in flight (D-NAC-016). Sim: in free play, closing the injectors of the faulty nacelle at sublight ends the injector fault without a repair.",
+      "free_play_computer_core": "Manual: one primary core carries the whole primary load (D-COMP-006) and the engineering core backs both (D-COMP-007). Sim: free play loses one core only while all three are healthy and online, and never the engineering core while the ship is separated.",
+      "alert_diagnostic_slot": "Game rule, not in the manual (D-DIAG-009): one diagnostic runs at a time; the alert's automatic diagnostics queue for the slot and a player diag_run is refused while one runs (Level 4: 5 s, Level 3: 15 s).",
+      "autodestruct_interval": "Manual: the computer asks for the interval after the confirmation (D-DEST-002). Sim: the interval is chosen with autodestruct_start.",
       "free_play_faults": "Free play (ADR 0004, D8): the five fault families, their warning leads, rates and answer windows are game tuning, not manual values (D-FREE-001..008). The second warning before a destructive state is a game rule; the manual describes no such announcement."
     }
   }

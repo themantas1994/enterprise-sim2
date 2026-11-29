@@ -126,6 +126,6 @@ All thresholds and timers are `estimate` under `systems.<id>` in the ship file; 
 - Containment power is cut with `cut_conduit ld_antimatter_containment` (a consumer with allocation 0 counts as satisfied).
 - D4 rule: the main impulse engine goes to `hot_standby` while warp is above 0, the core is online in warp mode and its setpoint times the capacity factors covers every consumer demand (5 percent headroom to enter); at the default Warp 6 preset the core does not (measured cap factor 0.88), so it stays `active` until the core setpoint is raised (for example `set_output warp_core 5000`).
 - D1 trigger: core in `containment_failing`, field at or below 20 percent (D-SAFE-013), annular forcefield not holding, ejection system powered.
-- Alerts bring a core with a finished start-up (state standby) online at 20 or 75 percent (D-MODE-001, D-MODE-005, D-WARP-033); a cold core is not started (documented simplification `cold_core_at_alert`).
+- Alerts bring a core with a finished start-up (state standby) online at 20 or 75 percent (D-MODE-001, D-MODE-005, D-WARP-033); a cold core is started by the alert itself since Phase 7 (ADR 0004 section 4; the simplification `cold_core_at_alert` is gone).
 - Nacelles below half power still drop the ship out of warp (field collapse); only a lost nacelle is fatal.
 - The saucer reactors are bigger than in the first draft (800 MW each) so that the saucer carries its SIF, IDF and shields alone (D-MODE-010).
