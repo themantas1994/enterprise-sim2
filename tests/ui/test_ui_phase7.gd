@@ -787,7 +787,7 @@ func test_weapons_offers_only_the_authorities_the_real_sim_accepts() -> void:
 	assert_str(host.snapshot["ship"]["weapons"]["autodestruct"]["auth"]["started_by"]).is_equal("xo")
 	await _frames(2)
 	# every authority the panel offers is accepted by the sim at each step (no rejection shown)
-	assert_array(p.allowed_authorities()).is_equal(["ops"])
+	assert_array(p.allowed_authorities()).is_equal(["xo", "ops"])   # xo may still abort; ops confirms
 	var confirm := p.find_child("ctl_ad_confirm", true, false) as PanelButton
 	confirm.pressed.emit()
 	confirm.pressed.emit()
@@ -924,3 +924,90 @@ func test_station_menu_reason_wraps_and_priority_row_is_legible() -> void:
 			assert_str(b.sub_caption).is_empty()
 	main.queue_free()
 	await _frames(3)
+
+
+func _press_ctl(p: Node, key: String, times: int = 1) -> void:
+	for i in times:
+		(p.find_child("ctl_" + key, true, false) as PanelButton).pressed.emit()
+
+
+func test_authority_rules_follow_the_sim_for_start_confirm_and_abort() -> void:
+	_size("desktop")
+	var host := _real_host()
+	var main := _main(host)
+	await _frames()
+	main.show_panel("weapons")
+	await _frames(2)
+	var p: PanelBase = main._node
+	_press_ctl(p, "avail_captain")
+	_press_ctl(p, "avail_xo")
+	host.step_once()
+	await _frames(2)
+	assert_array(p.allowed_authorities()).is_equal(["ops"])
+	_press_ctl(p, "ad_start", 2)
+	host.step_once()
+	await _frames(2)
+	var auth: Dictionary = host.snapshot["ship"]["weapons"]["autodestruct"]["auth"]
+	assert_str(auth["started_by"]).is_equal("ops")
+	# the captain returns: only the captain can confirm an ops start; ops cannot abort now
+	_press_ctl(p, "avail_captain")
+	host.step_once()
+	await _frames(2)
+	assert_array(p.allowed_authorities()).is_equal(["captain"])
+	assert_bool(host.send({"type": "autodestruct_abort", "by": "ops"})["accepted"]).is_false()
+	_press_ctl(p, "ad_confirm", 2)
+	host.step_once()
+	await _frames(2)
+	assert_str(host.snapshot["ship"]["weapons"]["autodestruct"]["state"]).is_equal("counting")
+	# both away again: now ops may abort, and the panel sends it as ops
+	_press_ctl(p, "avail_captain")
+	host.step_once()
+	await _frames(2)
+	assert_array(p.allowed_authorities()).is_equal(["ops"])
+	assert_str(p.acting("abort")).is_equal("ops")
+	_press_ctl(p, "ad_abort")
+	host.step_once()
+	assert_str(host.snapshot["ship"]["weapons"]["autodestruct"]["state"]).is_equal("aborted")
+	main.queue_free()
+	await _frames(3)
+
+
+func test_a_refused_load_shows_the_reason_from_the_runtime() -> void:
+	_size("desktop")
+	var host := _real_host()
+	for i in 4:
+		host.step_once()
+	assert_bool(host.save_slot("good")).is_true()
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_DIR + "/good.json"))
+	var cases := {"future": {"version": 99}, "otherboat": {"ship_id": "not-this-ship"}}
+	for k: String in cases:
+		var bad: Dictionary = (d as Dictionary).duplicate(true)
+		bad.merge(cases[k], true)
+		var f := FileAccess.open(SAVE_DIR + "/%s.json" % k, FileAccess.WRITE)
+		f.store_string(JSON.stringify(bad))
+		f.close()
+	var main := _main(host)
+	await _frames()
+	main.show_saves()
+	await _frames(2)
+	var reasons := {}
+	for k: String in cases:
+		assert_bool(host.load_slot(k)).is_false()
+		assert_str(host.last_error).override_failure_message(k).is_not_empty()
+		assert_bool(host.last_error.contains("damaged or from another ship")).is_false()
+		reasons[host.last_error] = true
+		assert_int(int(host.snapshot["tick"])).is_equal(4)
+	assert_int(reasons.size()).is_equal(2)
+	var screen: SaveLoadScreen = main._node
+	screen._refresh(true)
+	await _frames(2)
+	_press_load_twice(screen, "future")
+	assert_str(screen._msg.text).contains("LOAD FAILED")
+	assert_str(screen._msg.text).contains(host.last_error.to_upper())
+	main.queue_free()
+	await _frames(3)
+
+
+func _press_load_twice(screen: Node, slot: String) -> void:
+	for i in 2:
+		(screen.find_child("slot_load_" + slot, true, false) as PanelButton).pressed.emit()

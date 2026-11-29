@@ -31,10 +31,52 @@ func _available(who: String) -> bool:
 	return not (un is Array and (un as Array).has(who))
 
 
-## The authorities the sim accepts now for the step the sequence is at (D-DEST-001 to D-DEST-003): the captain
-## starts, the first officer only while the captain is unavailable, the operations manager only while both are;
-## the first officer confirms, the captain only after the operations manager started, the operations manager
-## only while the first officer is unavailable or started it; the captain or first officer abort.
+func _can_start(a: String) -> bool:
+	return a == "captain" or (a == "xo" and not _available("captain")) or (a == "ops" and not _available("captain") and not _available("xo"))
+
+
+func _can_confirm(a: String, started_by: String) -> bool:
+	if a == started_by:
+		return false
+	if a == "ops":
+		return not _available("xo") or started_by == "xo"
+	if a == "captain":
+		return started_by == "ops"
+	return true
+
+
+## The operations manager aborts only while both captain and first officer are unavailable (D-DEST-003).
+func _can_abort(a: String) -> bool:
+	return a != "ops" or (not _available("captain") and not _available("xo"))
+
+
+## The officer a step is sent as: the selected authority when the sim accepts it for that step, else the first
+## available officer who may do it (so the second step of a sequence does not need a manual switch).
+func acting(step: String) -> String:
+	var started_by := str(_ad().get("auth", {}).get("started_by", ""))
+	var order: Array[String] = [_by]
+	for a in AUTHORITIES:
+		if not order.has(a):
+			order.append(a)
+	for a in order:
+		if not _available(a):
+			continue
+		match step:
+			"start":
+				if _can_start(a):
+					return a
+			"confirm":
+				if _can_confirm(a, started_by):
+					return a
+			"abort":
+				if _can_abort(a):
+					return a
+	return _by
+
+
+## The authorities the sim accepts now for the step the sequence is at (weapons_system.gd, D-DEST-001 to 003):
+## idle or aborted: who may start; started: who may confirm or abort; counting: who may abort.
+## An unavailable officer never acts.
 func allowed_authorities() -> Array[String]:
 	var ad := _ad()
 	var state := str(ad.get("state", "idle"))
@@ -46,12 +88,11 @@ func allowed_authorities() -> Array[String]:
 		var ok := false
 		match state:
 			"idle", "aborted":
-				ok = a == "captain" or (a == "xo" and not _available("captain")) or (a == "ops" and not _available("captain") and not _available("xo"))
+				ok = _can_start(a)
 			"started":
-				if a != started_by:
-					ok = (a == "xo") or (a == "captain" and started_by == "ops") or (a == "ops" and (not _available("xo") or started_by == "xo"))
+				ok = _can_confirm(a, started_by) or _can_abort(a)
 			"counting", "confirmed":
-				ok = a == "captain" or a == "xo"
+				ok = _can_abort(a)
 		if ok:
 			out.append(a)
 	return out
@@ -96,9 +137,9 @@ func _build_controls() -> void:
 		var of: String = o
 		add_button("avail_" + of, OFFICER_NAME[of], func() -> void: send_ctl("avail_" + of, {"type": "officer_available", "officer": of, "value": not _available(of)}), UiStatus.INFO)
 	begin_group("Auto-destruct sequence")
-	add_confirm_button("ad_start", "START DESTRUCT", func() -> Dictionary: return {"type": "autodestruct_start", "by": _by, "seconds": int(val("seconds"))})
-	add_confirm_button("ad_confirm", "2ND AUTHORITY", func() -> Dictionary: return {"type": "autodestruct_confirm", "by": _by})
-	add_button("ad_abort", "ABORT DESTRUCT", func() -> void: send_ctl("ad_abort", {"type": "autodestruct_abort", "by": _by}), UiStatus.CAUTION)
+	add_confirm_button("ad_start", "START DESTRUCT", func() -> Dictionary: return {"type": "autodestruct_start", "by": acting("start"), "seconds": int(val("seconds"))})
+	add_confirm_button("ad_confirm", "2ND AUTHORITY", func() -> Dictionary: return {"type": "autodestruct_confirm", "by": acting("confirm")})
+	add_button("ad_abort", "ABORT DESTRUCT", func() -> void: send_ctl("ad_abort", {"type": "autodestruct_abort", "by": acting("abort")}), UiStatus.CAUTION)
 
 
 func _build_extra(c: VBoxContainer) -> void:

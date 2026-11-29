@@ -472,7 +472,7 @@ func test_weapons_authority_choice_and_destruct_values_reach_the_command() -> vo
 	m[1].ship_extra["weapons"]["autodestruct"] = {"state": "started", "kind": "primary", "left_s": 300.0, "auth": {"started_by": "xo", "confirmed_by": "", "unavailable": ["captain"]}}
 	m[2].step_once()
 	await get_tree().process_frame
-	assert_array(p.allowed_authorities()).is_equal(["ops"])
+	assert_array(p.allowed_authorities()).is_equal(["xo", "ops"])   # the starter may still abort
 	_press_ctl(m, "ad_confirm", true)
 	assert_dict(m[1].commands[-1]).is_equal({"type": "autodestruct_confirm", "by": "ops"})
 	(p.find_child("val_count", true, false) as PanelSlider).value = 7.0

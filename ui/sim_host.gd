@@ -293,7 +293,8 @@ func load_slot(slot: String) -> bool:
 	if rt == null or not bool((rt as Object).get("valid")):
 		if rt != null and rt.has_method("dispose"):
 			rt.call("dispose")
-		return _slot_fail("save file is damaged or from another ship: " + slot)
+		var why := str(script.get("load_error")) if script.get("load_error") != null else ""
+		return _slot_fail("%s: %s" % [slot, why if why != "" else "damaged or from another ship"])
 	var map := _panels
 	var unit := _unit
 	if map.is_empty():
