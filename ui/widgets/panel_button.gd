@@ -9,12 +9,16 @@ var sub_caption := ""
 var level := UiStatus.OK
 var fill := -1.0
 var selected := false
+## A toggle shows its state: `is_on` lights the frame (ON), an off toggle keeps the normal colour (OFF).
+var toggle := false
+var is_on := false
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(UiScale.touch_min(), UiScale.touch_min())
 	focus_mode = Control.FOCUS_ALL
 	add_to_group("touch_target")
+	button_down.connect(UiAudio.touch)
 
 
 func set_caption(main: String, sub: String = "") -> void:
@@ -46,4 +50,11 @@ func drawn_font_sizes() -> Array:
 
 func set_selected(value: bool) -> void:
 	selected = value
+	queue_redraw()
+
+
+## Turns the button into a toggle control and sets its state (the era draws the lit frame).
+func set_toggle_state(on: bool) -> void:
+	toggle = true
+	is_on = on
 	queue_redraw()

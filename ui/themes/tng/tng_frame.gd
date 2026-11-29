@@ -4,9 +4,13 @@ extends FrameBox
 ## inner corner, title in the top bar. The body sits inside the black interior.
 
 
+static func bar_h() -> float:
+	return UiScale.dp(26.0) * maxf(1.0, UiSettings.text_scale)
+
+
 func _init() -> void:
 	super._init()
-	var bar := UiScale.dp(26.0)
+	var bar := bar_h()
 	add_theme_constant_override("margin_top", int(bar + UiScale.dp(6.0)))
 	add_theme_constant_override("margin_left", int(bar + UiScale.dp(8.0)))
 	add_theme_constant_override("margin_right", int(UiScale.dp(4.0)))
@@ -14,7 +18,7 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	var bar := UiScale.dp(26.0)
+	var bar := bar_h()
 	var color: Color = TngTokens.FRAME_COLORS[accent % TngTokens.FRAME_COLORS.size()]
 	var outer := StyleBoxFlat.new()
 	outer.bg_color = color

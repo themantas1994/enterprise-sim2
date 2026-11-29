@@ -13,7 +13,7 @@ func _init() -> void:
 	min_value = 0.0
 	max_value = 1.0
 	step = 0.05
-	custom_minimum_size = Vector2(UiScale.dp(180.0), UiScale.dp(52.0))
+	custom_minimum_size = Vector2(UiScale.dp(180.0), maxf(UiScale.dp(52.0), UiScale.fs(18.0) * 2.4))
 	add_to_group("touch_target")
 
 

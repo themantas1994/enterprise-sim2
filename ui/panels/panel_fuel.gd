@@ -28,7 +28,7 @@ func _build_extra(c: VBoxContainer) -> void:
 
 func _update_controls(_snap_data: Dictionary) -> void:
 	var on: bool = ship("fuel").get("generator_on", false)
-	set_button("generator", "GENERATOR", "ON" if on else "OFF", UiStatus.OK if on else UiStatus.OFF)
+	set_toggle("generator", "GENERATOR", on)
 	set_toggle("bussard", "BUSSARD", ship("fuel").get("bussard_on", false))
 
 

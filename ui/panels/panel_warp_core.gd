@@ -67,7 +67,7 @@ func _build_extra(c: VBoxContainer) -> void:
 func _update_controls(_snap_data: Dictionary) -> void:
 	var w := ship("warp")
 	var on := UiStatus.OK
-	set_button("field", "FIELD", "ON" if w.get("forcefield_on", false) else "OFF", on if w.get("forcefield_on", false) else UiStatus.OFF)
+	set_toggle("field", "FIELD", w.get("forcefield_on", false), on)
 	set_button("mode", "MODE", str(w.get("mode", "")), UiStatus.INFO)
 	var armed := tick_now() - _arm_tick <= EJECT_ARM_TICKS
 	set_button("eject", "CONFIRM EJECT" if armed else "EJECT", "", UiStatus.ALARM if armed else UiStatus.CAUTION)

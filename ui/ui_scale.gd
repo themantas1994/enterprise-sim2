@@ -47,3 +47,22 @@ static func dp(value: float) -> float:
 
 static func touch_min() -> float:
 	return dp(MIN_TOUCH_DP)
+
+
+## Font size in layout units: dp(value) times the text size option (UiSettings.text_scale).
+static func fs(value: float) -> float:
+	return dp(value) * UiSettings.text_scale
+
+
+## Height of one text row (readout, gauge, slider label line): 32 dp, taller when the text size option grows.
+static func row_h() -> float:
+	return maxf(dp(32.0), fs(18.0) * 1.45)
+
+
+## True when the node's viewport is taller than wide (a phone held upright).
+static func is_portrait(node: Node) -> bool:
+	var vp := node.get_viewport() if node != null and node.is_inside_tree() else null
+	if vp == null:
+		return false
+	var r := vp.get_visible_rect().size
+	return r.y > r.x

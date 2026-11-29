@@ -45,6 +45,7 @@ var _ctl_parent: Container = null     # where add_button puts buttons (a group r
 var _armed := {}                    # confirm button key -> tick of the first press
 var _ro := {}                       # extra readouts, by key
 var _gg := {}                       # extra gauges and segmented bars, by key
+var _portrait := false               # laid out for a tall window: the inspector goes below the controls
 var _vals := {}                     # value slider key -> slider (never sends by itself)
 
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 	if theme == null:
 		theme = TngTheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_portrait = UiScale.is_portrait(self)
 	_refresh_ids()
 	_build()
 	if host != null:
@@ -69,6 +71,50 @@ func _process(delta: float) -> void:
 		_debounce[key]["left"] -= delta
 		if _debounce[key]["left"] <= 0.0:
 			_flush_one(key)
+
+
+# --- rebuild support -----------------------------------------------------------------------
+
+func _scrolls() -> Array:
+	return find_children("*", "ScrollContainer", true, false)
+
+
+## State a rebuild (resize, rotation, text size) must not lose: the selected component, pending confirms,
+## held slider values and the scroll positions. Everything the sim drives comes back from the snapshot.
+func capture_state() -> Dictionary:
+	flush_controls()
+	var vals := {}
+	for k: String in _vals:
+		vals[k] = (_vals[k] as PanelSlider).value
+	var sc: Array = []
+	for c: ScrollContainer in _scrolls():
+		sc.append(c.scroll_vertical)
+	return {"selected": selected, "armed": _armed.duplicate(), "arm_tick": _arm_tick, "vals": vals, "scroll": sc}
+
+
+func restore_state(d: Dictionary) -> void:
+	var sel := str(d.get("selected", ""))
+	if sel != "" and wide_ids.has(sel):
+		select(sel)
+	_arm_tick = int(d.get("arm_tick", _arm_tick))
+	var vals: Dictionary = d.get("vals", {})
+	for k: String in vals:
+		if _vals.has(k):
+			(_vals[k] as PanelSlider).set_value_no_signal(float(vals[k]))
+			(_vals[k] as PanelSlider).queue_redraw()
+	_armed = (d.get("armed", {}) as Dictionary).duplicate()
+	for key: String in _armed:
+		if _is_armed(key):
+			_show_armed(key)
+	_on_snapshot(_snap(), {})
+
+
+## Called a couple of frames after the rebuild, when the content has its size.
+func restore_scroll(d: Dictionary) -> void:
+	var sc: Array = d.get("scroll", [])
+	var list := _scrolls()
+	for i in mini(sc.size(), list.size()):
+		(list[i] as ScrollContainer).scroll_vertical = int(sc[i])
 
 
 # --- reading -----------------------------------------------------------------
@@ -196,7 +242,7 @@ func _build() -> void:
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, m)
 	add_child(margin)
-	var split := HBoxContainer.new()
+	var split: BoxContainer = VBoxContainer.new() if _portrait else HBoxContainer.new()
 	margin.add_child(split)
 	var title: String = host.panel_title(panel_id) if host != null else panel_id
 	var left := kit.frame(title)
@@ -788,9 +834,15 @@ func _guarded_press(key: String, make: Callable, needs_confirm: Callable) -> voi
 		send_ctl(key, make.call())
 
 
-## A toggle: caption plus ON or OFF on the button (the marker shape and the text carry the state).
-func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK) -> void:
-	set_button(key, caption, "ON" if on else "OFF", on_level if on else UiStatus.OFF)
+## A toggle: caption plus ON or OFF on the button, a lit frame when on and normal brightness when off (the
+## marker shape and the text carry the state, never the colour alone). `note` replaces the ON text (for
+## example "ON, FAILED"); `on_level` is the level shown when on.
+func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK, note: String = "") -> void:
+	var sub := (note if note != "" else "ON") if on else "OFF"
+	set_button(key, caption, sub, on_level if on else UiStatus.OFF)
+	var b: PanelButton = _ctl.get(key)
+	if b != null:
+		b.set_toggle_state(on)
 
 
 ## A labelled slider that only holds a value (read it with val()); a button sends it.

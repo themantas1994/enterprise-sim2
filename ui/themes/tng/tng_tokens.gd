@@ -31,7 +31,7 @@ const FONT_PATH := "res://ui/themes/tng/fonts/Antonio-Regular.ttf"
 ## Smallest font size drawn anywhere: 16 dp. Antonio is a condensed face, so its glyphs look about a quarter
 ## smaller than the size; 16 keeps digits and capitals at 12 px or more at 1280x720 (scaled on a phone).
 static func min_font() -> int:
-	return int(ceilf(UiScale.dp(16.0)))
+	return int(ceilf(UiScale.fs(16.0)))
 
 
 ## `text` cut with an ellipsis so that it fits in `width` at font size `fs`.
