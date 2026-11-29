@@ -1,0 +1,935 @@
+{
+ "size": [
+  1120,
+  960
+ ],
+ "note": "1701-D flow map layout in design units; original artwork; routes are orthogonal and FlowMap rounds the corners at build time",
+ "nodes": {
+  "antimatter_containment": {
+   "x": 800,
+   "y": 538.5,
+   "w": 300,
+   "h": 23,
+   "label": "ANTIMATTER CONTAINMENT",
+   "tone": "tan"
+  },
+  "antimatter_generator": {
+   "x": 800,
+   "y": 565.5,
+   "w": 300,
+   "h": 23,
+   "label": "ANTIMATTER GENERATOR",
+   "tone": "tan"
+  },
+  "aux_fusion_1": {
+   "x": 64,
+   "y": 98,
+   "w": 140,
+   "h": 28,
+   "label": "AUX FUSION 1",
+   "tone": "tan"
+  },
+  "aux_fusion_2": {
+   "x": 64,
+   "y": 134,
+   "w": 140,
+   "h": 28,
+   "label": "AUX FUSION 2",
+   "tone": "tan"
+  },
+  "bussard_collector_port": {
+   "x": 800,
+   "y": 874.5,
+   "w": 300,
+   "h": 23,
+   "label": "BUSSARD COLLECTOR PORT",
+   "tone": "blue"
+  },
+  "bussard_collector_stbd": {
+   "x": 800,
+   "y": 901.5,
+   "w": 300,
+   "h": 23,
+   "label": "BUSSARD COLLECTOR STBD",
+   "tone": "blue"
+  },
+  "computer_core_e1": {
+   "x": 800,
+   "y": 430.5,
+   "w": 300,
+   "h": 23,
+   "label": "COMPUTER CORE E1",
+   "tone": "tan"
+  },
+  "computer_core_p1": {
+   "x": 800,
+   "y": 55.5,
+   "w": 300,
+   "h": 23,
+   "label": "COMPUTER CORE P1",
+   "tone": "peach"
+  },
+  "computer_core_p2": {
+   "x": 800,
+   "y": 82.5,
+   "w": 300,
+   "h": 23,
+   "label": "COMPUTER CORE P2",
+   "tone": "peach"
+  },
+  "eps_hub_a": {
+   "x": 360,
+   "y": 238.0,
+   "w": 90,
+   "h": 44,
+   "label": "HUB A",
+   "tone": "lavender"
+  },
+  "eps_hub_b": {
+   "x": 360,
+   "y": 718.0,
+   "w": 90,
+   "h": 44,
+   "label": "HUB B",
+   "tone": "lavender"
+  },
+  "eps_node_engineering": {
+   "x": 560,
+   "y": 426.0,
+   "w": 90,
+   "h": 383.0,
+   "label": "ENGINEERING\nNODE",
+   "tone": "lavender"
+  },
+  "eps_node_nacelle": {
+   "x": 560,
+   "y": 816.0,
+   "w": 90,
+   "h": 113.0,
+   "label": "NACELLE\nNODE",
+   "tone": "lavender"
+  },
+  "eps_node_saucer": {
+   "x": 560,
+   "y": 24.0,
+   "w": 90,
+   "h": 302.0,
+   "label": "SAUCER\nNODE",
+   "tone": "lavender"
+  },
+  "eps_node_weapons": {
+   "x": 560,
+   "y": 333.0,
+   "w": 90,
+   "h": 86.0,
+   "label": "WEAPONS\nNODE",
+   "tone": "lavender"
+  },
+  "idf_grid": {
+   "x": 800,
+   "y": 136.5,
+   "w": 300,
+   "h": 23,
+   "label": "IDF GRID",
+   "tone": "peach"
+  },
+  "idf_grid_battle": {
+   "x": 800,
+   "y": 646.5,
+   "w": 300,
+   "h": 23,
+   "label": "IDF GRID BATTLE",
+   "tone": "tan"
+  },
+  "impulse_drive": {
+   "x": 800,
+   "y": 484.5,
+   "w": 300,
+   "h": 23,
+   "label": "IMPULSE DRIVE",
+   "tone": "tan"
+  },
+  "impulse_main": {
+   "x": 64,
+   "y": 786,
+   "w": 140,
+   "h": 28,
+   "label": "IMPULSE MAIN",
+   "tone": "tan"
+  },
+  "impulse_saucer_1": {
+   "x": 64,
+   "y": 26,
+   "w": 140,
+   "h": 28,
+   "label": "IMPULSE SAUCER 1",
+   "tone": "tan"
+  },
+  "impulse_saucer_2": {
+   "x": 64,
+   "y": 62,
+   "w": 140,
+   "h": 28,
+   "label": "IMPULSE SAUCER 2",
+   "tone": "tan"
+  },
+  "life_support": {
+   "x": 800,
+   "y": 28.5,
+   "w": 300,
+   "h": 23,
+   "label": "LIFE SUPPORT",
+   "tone": "peach"
+  },
+  "nav_deflector": {
+   "x": 800,
+   "y": 457.5,
+   "w": 300,
+   "h": 23,
+   "label": "NAV DEFLECTOR",
+   "tone": "tan"
+  },
+  "phaser_array": {
+   "x": 800,
+   "y": 337.5,
+   "w": 300,
+   "h": 23,
+   "label": "PHASER ARRAY",
+   "tone": "salmon"
+  },
+  "rcs_quad_e1": {
+   "x": 800,
+   "y": 754.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD E1",
+   "tone": "tan"
+  },
+  "rcs_quad_e2": {
+   "x": 800,
+   "y": 781.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD E2",
+   "tone": "tan"
+  },
+  "rcs_quad_p1": {
+   "x": 800,
+   "y": 190.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD P1",
+   "tone": "peach"
+  },
+  "rcs_quad_p2": {
+   "x": 800,
+   "y": 217.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD P2",
+   "tone": "peach"
+  },
+  "rcs_quad_p3": {
+   "x": 800,
+   "y": 244.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD P3",
+   "tone": "peach"
+  },
+  "rcs_quad_p4": {
+   "x": 800,
+   "y": 271.5,
+   "w": 300,
+   "h": 23,
+   "label": "RCS QUAD P4",
+   "tone": "peach"
+  },
+  "shield_grid": {
+   "x": 800,
+   "y": 109.5,
+   "w": 300,
+   "h": 23,
+   "label": "SHIELD GRID",
+   "tone": "peach"
+  },
+  "shield_grid_battle": {
+   "x": 800,
+   "y": 592.5,
+   "w": 300,
+   "h": 23,
+   "label": "SHIELD GRID BATTLE",
+   "tone": "tan"
+  },
+  "sif_grid": {
+   "x": 800,
+   "y": 163.5,
+   "w": 300,
+   "h": 23,
+   "label": "SIF GRID",
+   "tone": "peach"
+  },
+  "sif_grid_battle": {
+   "x": 800,
+   "y": 619.5,
+   "w": 300,
+   "h": 23,
+   "label": "SIF GRID BATTLE",
+   "tone": "tan"
+  },
+  "torpedo_launcher_aft": {
+   "x": 800,
+   "y": 391.5,
+   "w": 300,
+   "h": 23,
+   "label": "TORPEDO LAUNCHER AFT",
+   "tone": "salmon"
+  },
+  "torpedo_launcher_fwd": {
+   "x": 800,
+   "y": 364.5,
+   "w": 300,
+   "h": 23,
+   "label": "TORPEDO LAUNCHER FWD",
+   "tone": "salmon"
+  },
+  "torpedo_launcher_saucer": {
+   "x": 800,
+   "y": 298.5,
+   "w": 300,
+   "h": 23,
+   "label": "TORPEDO LAUNCHER SAUCER",
+   "tone": "peach"
+  },
+  "tractor_aft": {
+   "x": 800,
+   "y": 700.5,
+   "w": 300,
+   "h": 23,
+   "label": "TRACTOR AFT",
+   "tone": "tan"
+  },
+  "tractor_dorsal": {
+   "x": 800,
+   "y": 727.5,
+   "w": 300,
+   "h": 23,
+   "label": "TRACTOR DORSAL",
+   "tone": "tan"
+  },
+  "tractor_fore": {
+   "x": 800,
+   "y": 673.5,
+   "w": 300,
+   "h": 23,
+   "label": "TRACTOR FORE",
+   "tone": "tan"
+  },
+  "warp_core": {
+   "x": 64,
+   "y": 440,
+   "w": 160,
+   "h": 120,
+   "label": "WARP CORE",
+   "tone": "salmon"
+  },
+  "warp_core_aux": {
+   "x": 800,
+   "y": 511.5,
+   "w": 300,
+   "h": 23,
+   "label": "WARP CORE AUX",
+   "tone": "tan"
+  },
+  "warp_nacelle_port": {
+   "x": 800,
+   "y": 820.5,
+   "w": 300,
+   "h": 23,
+   "label": "WARP NACELLE PORT",
+   "tone": "blue"
+  },
+  "warp_nacelle_stbd": {
+   "x": 800,
+   "y": 847.5,
+   "w": 300,
+   "h": 23,
+   "label": "WARP NACELLE STBD",
+   "tone": "blue"
+  }
+ },
+ "routes": {
+  "eps_cross_link": [
+   [
+    405,
+    282.0
+   ],
+   [
+    405,
+    718.0
+   ]
+  ],
+  "eps_sub_engineering": [
+   [
+    450,
+    728
+   ],
+   [
+    560,
+    728
+   ]
+  ],
+  "eps_sub_nacelle": [
+   [
+    450,
+    752
+   ],
+   [
+    500,
+    752
+   ],
+   [
+    500,
+    872.5
+   ],
+   [
+    560,
+    872.5
+   ]
+  ],
+  "eps_sub_saucer": [
+   [
+    450,
+    248
+   ],
+   [
+    490,
+    248
+   ],
+   [
+    490,
+    175.0
+   ],
+   [
+    560,
+    175.0
+   ]
+  ],
+  "eps_sub_weapons": [
+   [
+    450,
+    272
+   ],
+   [
+    520,
+    272
+   ],
+   [
+    520,
+    376.0
+   ],
+   [
+    560,
+    376.0
+   ]
+  ],
+  "eps_trunk_a": [
+   [
+    224,
+    470
+   ],
+   [
+    280,
+    470
+   ],
+   [
+    280,
+    260
+   ],
+   [
+    360,
+    260
+   ]
+  ],
+  "eps_trunk_b": [
+   [
+    224,
+    530
+   ],
+   [
+    320,
+    530
+   ],
+   [
+    320,
+    740
+   ],
+   [
+    360,
+    740
+   ]
+  ],
+  "feed_aux_fusion_1": [
+   [
+    204,
+    112
+   ],
+   [
+    560,
+    112
+   ]
+  ],
+  "feed_aux_fusion_2": [
+   [
+    204,
+    148
+   ],
+   [
+    560,
+    148
+   ]
+  ],
+  "feed_impulse_main": [
+   [
+    204,
+    800
+   ],
+   [
+    340,
+    800
+   ],
+   [
+    340,
+    757
+   ],
+   [
+    360,
+    757
+   ]
+  ],
+  "feed_impulse_saucer_1": [
+   [
+    204,
+    40
+   ],
+   [
+    560,
+    40
+   ]
+  ],
+  "feed_impulse_saucer_2": [
+   [
+    204,
+    76
+   ],
+   [
+    560,
+    76
+   ]
+  ],
+  "ld_antimatter_containment": [
+   [
+    650,
+    550.0
+   ],
+   [
+    800,
+    550.0
+   ]
+  ],
+  "ld_antimatter_generator": [
+   [
+    650,
+    577.0
+   ],
+   [
+    800,
+    577.0
+   ]
+  ],
+  "ld_bussard_collector_port": [
+   [
+    650,
+    886.0
+   ],
+   [
+    800,
+    886.0
+   ]
+  ],
+  "ld_bussard_collector_stbd": [
+   [
+    650,
+    913.0
+   ],
+   [
+    800,
+    913.0
+   ]
+  ],
+  "ld_computer_core_e1": [
+   [
+    650,
+    442.0
+   ],
+   [
+    800,
+    442.0
+   ]
+  ],
+  "ld_computer_core_p1": [
+   [
+    650,
+    67.0
+   ],
+   [
+    800,
+    67.0
+   ]
+  ],
+  "ld_computer_core_p2": [
+   [
+    650,
+    94.0
+   ],
+   [
+    800,
+    94.0
+   ]
+  ],
+  "ld_idf_grid": [
+   [
+    650,
+    148.0
+   ],
+   [
+    800,
+    148.0
+   ]
+  ],
+  "ld_idf_grid_battle": [
+   [
+    650,
+    658.0
+   ],
+   [
+    800,
+    658.0
+   ]
+  ],
+  "ld_impulse_drive": [
+   [
+    650,
+    496.0
+   ],
+   [
+    800,
+    496.0
+   ]
+  ],
+  "ld_life_support": [
+   [
+    650,
+    40.0
+   ],
+   [
+    800,
+    40.0
+   ]
+  ],
+  "ld_nav_deflector": [
+   [
+    650,
+    469.0
+   ],
+   [
+    800,
+    469.0
+   ]
+  ],
+  "ld_phaser_array": [
+   [
+    650,
+    349.0
+   ],
+   [
+    800,
+    349.0
+   ]
+  ],
+  "ld_rcs_quad_e1": [
+   [
+    650,
+    766.0
+   ],
+   [
+    800,
+    766.0
+   ]
+  ],
+  "ld_rcs_quad_e2": [
+   [
+    650,
+    793.0
+   ],
+   [
+    800,
+    793.0
+   ]
+  ],
+  "ld_rcs_quad_p1": [
+   [
+    650,
+    202.0
+   ],
+   [
+    800,
+    202.0
+   ]
+  ],
+  "ld_rcs_quad_p2": [
+   [
+    650,
+    229.0
+   ],
+   [
+    800,
+    229.0
+   ]
+  ],
+  "ld_rcs_quad_p3": [
+   [
+    650,
+    256.0
+   ],
+   [
+    800,
+    256.0
+   ]
+  ],
+  "ld_rcs_quad_p4": [
+   [
+    650,
+    283.0
+   ],
+   [
+    800,
+    283.0
+   ]
+  ],
+  "ld_shield_grid": [
+   [
+    650,
+    121.0
+   ],
+   [
+    800,
+    121.0
+   ]
+  ],
+  "ld_shield_grid_battle": [
+   [
+    650,
+    604.0
+   ],
+   [
+    800,
+    604.0
+   ]
+  ],
+  "ld_sif_grid": [
+   [
+    650,
+    175.0
+   ],
+   [
+    800,
+    175.0
+   ]
+  ],
+  "ld_sif_grid_battle": [
+   [
+    650,
+    631.0
+   ],
+   [
+    800,
+    631.0
+   ]
+  ],
+  "ld_torpedo_launcher_aft": [
+   [
+    650,
+    403.0
+   ],
+   [
+    800,
+    403.0
+   ]
+  ],
+  "ld_torpedo_launcher_fwd": [
+   [
+    650,
+    376.0
+   ],
+   [
+    800,
+    376.0
+   ]
+  ],
+  "ld_torpedo_launcher_saucer": [
+   [
+    650,
+    310.0
+   ],
+   [
+    800,
+    310.0
+   ]
+  ],
+  "ld_tractor_aft": [
+   [
+    650,
+    712.0
+   ],
+   [
+    800,
+    712.0
+   ]
+  ],
+  "ld_tractor_dorsal": [
+   [
+    650,
+    739.0
+   ],
+   [
+    800,
+    739.0
+   ]
+  ],
+  "ld_tractor_fore": [
+   [
+    650,
+    685.0
+   ],
+   [
+    800,
+    685.0
+   ]
+  ],
+  "ld_warp_core_aux": [
+   [
+    650,
+    523.0
+   ],
+   [
+    800,
+    523.0
+   ]
+  ],
+  "ld_warp_nacelle_port": [
+   [
+    650,
+    832.0
+   ],
+   [
+    800,
+    832.0
+   ]
+  ],
+  "ld_warp_nacelle_stbd": [
+   [
+    650,
+    859.0
+   ],
+   [
+    800,
+    859.0
+   ]
+  ]
+ },
+ "coolant": {
+  "coolant_core": [
+   [
+    104,
+    562
+   ],
+   [
+    104,
+    600
+   ],
+   [
+    184,
+    600
+   ],
+   [
+    184,
+    562
+   ]
+  ],
+  "coolant_eps": [
+   [
+    144,
+    440
+   ],
+   [
+    144,
+    200
+   ],
+   [
+    430,
+    200
+   ],
+   [
+    430,
+    238
+   ]
+  ]
+ },
+ "plasma": {
+  "port": [
+   [
+    64,
+    540
+   ],
+   [
+    24,
+    540
+   ],
+   [
+    24,
+    948
+   ],
+   [
+    625,
+    948
+   ],
+   [
+    625,
+    929.0
+   ]
+  ],
+  "stbd": [
+   [
+    64,
+    556
+   ],
+   [
+    42,
+    556
+   ],
+   [
+    42,
+    936
+   ],
+   [
+    585,
+    936
+   ],
+   [
+    585,
+    929.0
+   ]
+  ]
+ }
+}
