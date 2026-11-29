@@ -17,6 +17,7 @@
 - `UiSettings.reduced_motion`, `text_scale`, and the Phase 7 rebuild on resize and rotation are honoured. Reduced motion shows a still picture: chevrons for direction, hatching, outlines; never motion or colour alone.
 - Every shader takes its phase as a uniform set from script, never `TIME`. Emitters are seeded and stoppable.
 - Every new tuning value is a ledger row `D-ANIM-###` (`estimate`) in `docs/sources.md`. The ledger checker does not detect duplicate ids: check by hand (`grep -o "^| D-ANIM-[0-9]*" docs/sources.md | sort | uniq -d` prints nothing).
+- Workflow plugins are off in these sessions (claude-config AGENTS.md rule 5): execute the tasks directly, in order, and ignore the header's sub-skill line.
 - Artwork is original (PLAN.md section 10): no show images, text or screenshots.
 - Test runs: workers run one directory at a time (`scripts/run_tests.sh res://tests/ui`); the full suite runs once on the final tree (35 minutes or more). 0 orphans.
 - Android emulator needs `/dev/kvm`: phone performance is reported "not verified" unless it exists.
