@@ -34,7 +34,7 @@ static func components() -> Dictionary:
 
 static func ship_extra() -> Dictionary:
 	return {
-		"modes": {"mode": "cruise", "load_pct_cruise": 24.0, "reduced_advised": true, "restricted": ["holodecks", "replicators"], "env_limit": 0.8},
+		"modes": {"mode": "cruise", "load_pct_cruise": 24.0, "reduced_advised": true, "restricted": ["holodecks", "replicators"], "env_limit": 0.8, "docked": false},
 		"propulsion": {"warp": 6.0, "impulse": 0.0, "nav_deflector_mw": 300.0, "nacelle_power": 100.0, "warp_target": 6.0, "coupling_loss_pct": 4.5, "impulse_main_state": "hot_standby"},
 		"shields": {"compensation": true, "compensation_ok": true},
 		"warp": {"forcefield_on": true, "mode": "power", "stage": "online", "eject_ready": true, "auto_eject": false, "breach": false, "step": 3},

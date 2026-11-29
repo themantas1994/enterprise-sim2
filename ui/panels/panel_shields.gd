@@ -48,6 +48,7 @@ func _build_controls() -> void:
 	add_button("rotate", "ROTATE", rotate_now, UiStatus.OK, "FREQ + MOD")
 	for f: String in FACINGS:
 		add_slider("w_" + f, "Weight " + f, 0.0, 1.0, 0.05, _weights_cmd, 100.0, 0, "%", _controls)
+	add_button("compensation", "COMPENSATION", func() -> void: send_ctl("compensation", {"type": "shield_compensation_set", "value": not ship("shields").get("compensation", true)}))
 	add_slider("level", "Alert level", LEVEL_MIN, 1.0, 0.01, func(v: float) -> Dictionary: return {"type": "shield_set_level", "value": v}, 100.0, 0, "%", _controls)
 
 
@@ -64,6 +65,9 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	for f: String in FACINGS:
 		sync_slider("w_" + f, float(w.get(f, 0.25)))
 	sync_slider("level", float(s.get("alert_level", 0.85)))
+	var comp_on: bool = s.get("compensation", true)
+	var comp_ok: bool = s.get("compensation_ok", true)
+	set_button("compensation", "COMPENSATION", ("ON" if comp_ok else "ON, FAILED") if comp_on else "OFF", (UiStatus.OK if comp_ok else UiStatus.CAUTION) if comp_on else UiStatus.OFF)
 
 
 func _update_extra(_snap_data: Dictionary) -> void:

@@ -590,7 +590,10 @@ func _rebuild_inspector_if_needed(_snap_data: Dictionary) -> void:
 		_ins_body.add_child(_feedback)
 		return
 	var kind := str(c.get("kind", ""))
-	_ins["name"] = kit.readout("Part", UiStatus.pretty(selected))
+	var nm := kit.caption(UiStatus.pretty(selected))   # a wrapping heading: ids are longer than the pane
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ins["name"] = nm
 	_ins["state"] = kit.readout("State", "")
 	_ins["power"] = kit.readout("Pwr / temp", "")
 	_ins["integrity"] = kit.gauge("Integrity")

@@ -11,13 +11,22 @@ const NEW_PANELS := ["nacelles", "deflector", "weapons", "environment", "compute
 
 # panel -> control key -> [command, destructive]. Values follow P6.ship_extra().
 const CONTROLS := {
+	"msd": {
+		"mode_cruise": [{"type": "set_mode", "value": "cruise"}, false],
+		"mode_yellow_alert": [{"type": "set_mode", "value": "yellow_alert"}, false],
+		"mode_red_alert": [{"type": "set_mode", "value": "red_alert"}, false],
+		"mode_reduced_power": [{"type": "set_mode", "value": "reduced_power"}, false],
+		"mode_external_support": [{"type": "set_mode", "value": "external_support"}, false],
+		"mode_separated_flight": [{"type": "set_mode", "value": "separated_flight"}, false],
+	},
+	"shields": {"compensation": [{"type": "shield_compensation_set", "value": false}, false]},
+	"fuel": {"bussard": [{"type": "bussard_set", "value": true}, false]},
 	"nacelles": {
 		"release_port": [{"type": "nacelle_eject", "target": "port"}, true],
 		"release_stbd": [{"type": "nacelle_eject", "target": "stbd"}, true],
 		"inj_port": [{"type": "nacelle_injector_set", "target": "port", "value": false}, false],
 		"inj_stbd": [{"type": "nacelle_injector_set", "target": "stbd", "value": true}, false],
 		"pods": [{"type": "pods_eject"}, true],
-		"core": [{"type": "reactor_eject", "target": "warp_core"}, true],
 		"generator": [{"type": "antimatter_generator_set", "value": true}, false],
 		"bussard": [{"type": "bussard_set", "value": true}, false],
 		"compensation": [{"type": "shield_compensation_set", "value": false}, false],
@@ -334,6 +343,24 @@ func test_every_button_sends_the_exact_command() -> void:
 			assert_dict(m[1].commands[-1]).override_failure_message("%s/%s" % [pid, key]).is_equal(spec[0])
 
 
+func test_cold_start_steps_and_fuel_readouts_on_the_existing_panels() -> void:
+	var m := await _mount("warp_core", "desktop")
+	assert_int((m[0]._gg["step"] as SegBar).on).is_equal(3)
+	assert_int((m[0]._gg["step"] as SegBar).total).is_equal(3)
+	m[1].ship_extra["warp"]["step"] = 1
+	m[2].step_once()
+	assert_int((m[0]._gg["step"] as SegBar).on).is_equal(1)
+	var f := await _mount("fuel", "desktop")
+	assert_str(_ro(f[0], "bussard_level").value_text).is_equal("12.5 M3")
+	assert_str(_ro(f[0], "bussard").value_text).is_equal("OFF")
+	assert_str(_ro(f[0], "gen_rate").value_text).is_equal("0.040 M3/H")
+	var sh := await _mount("shields", "desktop")
+	assert_str((sh[0].find_child("ctl_compensation", true, false) as PanelButton).sub_caption).is_equal("ON")
+	sh[1].ship_extra["shields"]["compensation_ok"] = false
+	sh[2].step_once()
+	assert_str((sh[0].find_child("ctl_compensation", true, false) as PanelButton).sub_caption).is_equal("ON, FAILED")
+
+
 func test_destructive_buttons_need_a_second_press_and_disarm_after_three_seconds() -> void:
 	for pid: String in CONTROLS:
 		var m := await _mount(pid, "desktop")
@@ -480,7 +507,7 @@ func test_alert_states_differ_by_shape_not_by_colour_alone() -> void:
 	var seg := p._gg["gens"] as SegBar
 	assert_str(seg.value_text).is_equal("2/3")
 	var armed := (await _mount("nacelles", "desktop"))
-	var b := armed[0].find_child("ctl_core", true, false) as PanelButton
+	var b := armed[0].find_child("ctl_pods", true, false) as PanelButton
 	b.pressed.emit()
 	assert_str(b.caption).starts_with("CONFIRM")
 	assert_str(b.level).is_equal(UiStatus.ALARM)

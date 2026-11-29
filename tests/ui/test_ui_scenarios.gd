@@ -128,7 +128,7 @@ func test_coolant_leak_is_won_with_alert_team_and_refill_from_three_panels() -> 
 
 
 func test_ignoring_a_scenario_loses_and_the_menu_shows_why() -> void:
-	_press("scenario_core_breach")
+	_press("scenario_borg_drain")      # (ignoring core_breach is won by the D1 automatic ejection since Phase 6)
 	_run_until_over(3000)
 	assert_str(_sc()["status"]).is_equal("lost")
 	assert_str(_sc()["reason"]).is_not_empty()

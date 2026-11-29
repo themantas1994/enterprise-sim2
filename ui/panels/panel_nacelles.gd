@@ -1,11 +1,10 @@
 extends PanelBase
 ## Nacelles panel (ADR 0003 section 4): coils and injectors of both nacelles by warp band, nacelle release,
-## pod and core ejection, antimatter generator, Bussard collectors and the shield compensation switch.
+## pod ejection (core ejection is on the warp core panel, which owns the reactor id), antimatter generator, Bussard collectors and the shield compensation switch.
 ## Reads `ship.nacelles`, `ship.fuel`, `ship.warp`, `ship.propulsion`, `ship.shields`, `ship.separation` and the
 ## ids of its map entry. Writes only through the commands of the note.
 
 const SIDES := ["port", "stbd"]
-const REACTOR := "warp_core"   # target of reactor_eject (ADR 0003 section 3)
 
 
 func _group_defs() -> Array:
@@ -28,7 +27,6 @@ func _build_controls() -> void:
 		add_confirm_button("release_" + s, "RELEASE " + s.to_upper(), func() -> Dictionary: return {"type": "nacelle_eject", "target": s})
 		add_button("inj_" + s, "INJECTORS " + s.to_upper(), func() -> void: send_ctl("inj_" + s, {"type": "nacelle_injector_set", "target": s, "value": float(_nac(s).get("inj_hz", 0.0)) <= 0.0}), UiStatus.INFO)
 	add_confirm_button("pods", "EJECT PODS", func() -> Dictionary: return {"type": "pods_eject"})
-	add_confirm_button("core", "EJECT CORE", func() -> Dictionary: return {"type": "reactor_eject", "target": REACTOR})
 	add_button("generator", "GENERATOR", func() -> void: send_ctl("generator", {"type": "antimatter_generator_set", "value": not ship("fuel").get("generator_on", false)}))
 	add_button("bussard", "BUSSARD", func() -> void: send_ctl("bussard", {"type": "bussard_set", "value": not ship("fuel").get("bussard_on", false)}))
 	add_button("compensation", "SHIELD COMP", func() -> void: send_ctl("compensation", {"type": "shield_compensation_set", "value": not ship("shields").get("compensation", true)}))

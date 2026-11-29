@@ -15,6 +15,11 @@ func _init() -> void:
 	custom_minimum_size = Vector2(UiScale.dp(120.0), UiScale.dp(32.0))
 
 
+## True when the era's drawing had to cut the label or the value text.
+func is_clipped() -> bool:
+	return false
+
+
 func set_segments(on_count: int, total_count: int, status_level: String, text: String = "", label_text: String = "") -> void:
 	on = clampi(on_count, 0, maxi(total_count, 0))
 	total = maxi(total_count, 1)

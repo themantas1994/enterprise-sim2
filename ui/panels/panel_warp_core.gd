@@ -61,6 +61,7 @@ func _build_controls() -> void:
 func _build_extra(c: VBoxContainer) -> void:
 	_core = kit.readout("Core")
 	c.add_child(_core)
+	add_seg(c, "step", "Cold start steps")
 
 
 func _update_controls(_snap_data: Dictionary) -> void:
@@ -79,6 +80,8 @@ func _update_controls(_snap_data: Dictionary) -> void:
 
 
 func _update_extra(_snap_data: Dictionary) -> void:
+	var step := int(ship("warp").get("step", 0))
+	set_seg("step", step, 3, UiStatus.OK if step >= 3 else UiStatus.INFO)
 	var id := reactor_id()
 	if id == "":
 		return

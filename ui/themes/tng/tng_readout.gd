@@ -3,6 +3,22 @@ extends Readout
 ## LCARS readout: small pastel label, large value, level marker.
 
 
+func is_clipped() -> bool:
+	var font := get_theme_font("font", "Label")
+	var fs := get_theme_font_size("font_size", "Label")
+	var x := UiScale.dp(7.0) * 2.4
+	var label_w := size.x * 0.45
+	if compact:
+		label_w = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiScale.dp(8.0)
+	var value_w := maxf(0.0, size.x - x - label_w)
+	if not compact:
+		var need := font.get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + UiScale.dp(6.0)
+		if need > value_w:
+			label_w = maxf(size.x * 0.25, size.x - x - need)
+			value_w = maxf(0.0, size.x - x - label_w)
+	return TngTokens.fit(font, label, fs, label_w - UiScale.dp(4.0)) != label or TngTokens.fit(font, value_text, fs, value_w) != value_text
+
+
 func _draw() -> void:
 	var font := get_theme_font("font", "Label")
 	var fs := get_theme_font_size("font_size", "Label")

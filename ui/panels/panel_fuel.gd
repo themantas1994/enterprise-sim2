@@ -13,20 +13,31 @@ func _group_defs() -> Array:
 
 
 func _build_controls() -> void:
+	add_button("bussard", "BUSSARD", func() -> void: send_ctl("bussard", {"type": "bussard_set", "value": not ship("fuel").get("bussard_on", false)}))
 	add_button("generator", "GENERATOR", func() -> void: send_ctl("generator", {"type": "antimatter_generator_set", "value": not ship("fuel").get("generator_on", false)}))
 
 
 func _build_extra(c: VBoxContainer) -> void:
 	_pods = kit.gauge("Pods nominal")
 	c.add_child(_pods)
+	add_ro(c, "bussard", "Bussard")
+	add_ro(c, "bussard_level", "Bussard tank")
+	add_ro(c, "gen_rate", "Generator rate")
+	add_ro(c, "burn", "Burn")
 
 
 func _update_controls(_snap_data: Dictionary) -> void:
 	var on: bool = ship("fuel").get("generator_on", false)
 	set_button("generator", "GENERATOR", "ON" if on else "OFF", UiStatus.OK if on else UiStatus.OFF)
+	set_toggle("bussard", "BUSSARD", ship("fuel").get("bussard_on", false))
 
 
 func _update_extra(_snap_data: Dictionary) -> void:
+	var f := ship("fuel")
+	set_ro("bussard", ("ON %.3f M3/H" % float(f.get("bussard_rate_m3h", 0.0))) if f.get("bussard_on", false) else "OFF", UiStatus.OK if f.get("bussard_on", false) else UiStatus.OFF)
+	set_ro("bussard_level", "%.1f M3" % float(f.get("bussard_tank_m3", 0.0)), UiStatus.INFO)
+	set_ro("gen_rate", "%.3f M3/H" % float(f.get("generator_rate_m3h", 0.0)), UiStatus.INFO)
+	set_ro("burn", "%.3f M3/H" % float(f.get("burn_m3h", 0.0)), UiStatus.INFO)
 	var total := 0
 	var good := 0
 	for id in ids:

@@ -6,6 +6,9 @@ var _sit: VBoxContainer
 var _ok: Label
 
 
+const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "external_support", "separated_flight"]
+
+
 func _collapse_numbered() -> bool:
 	return true
 
@@ -13,12 +16,17 @@ func _collapse_numbered() -> bool:
 func _build_controls() -> void:
 	for spec in [["GREEN", "green", UiStatus.OK], ["YELLOW", "yellow", UiStatus.CAUTION], ["RED", "red", UiStatus.ALARM]]:
 		add_cmd_button("alert_" + spec[1], spec[0] + " ALERT", {"type": "set_alert", "value": spec[1]}, spec[2])
+	for m: String in MODES:
+		add_cmd_button("mode_" + m, "MODE " + UiStatus.pretty(m), {"type": "set_mode", "value": m}, UiStatus.INFO)
 
 
 func _update_controls(snap: Dictionary) -> void:
 	var current := str(snap.get("ship", {}).get("alert", snap.get("alert", "")))
 	for spec in [["GREEN", "green", UiStatus.OK], ["YELLOW", "yellow", UiStatus.CAUTION], ["RED", "red", UiStatus.ALARM]]:
 		set_button("alert_" + spec[1], spec[0] + " ALERT", "ACTIVE" if current == spec[1] else "", spec[2])
+	var mode := str(ship("modes").get("mode", ""))
+	for m: String in MODES:
+		set_button("mode_" + m, "MODE " + UiStatus.pretty(m), "ACTIVE" if m == mode else "", UiStatus.OK if m == mode else UiStatus.INFO)
 
 
 func _build_extra(c: VBoxContainer) -> void:

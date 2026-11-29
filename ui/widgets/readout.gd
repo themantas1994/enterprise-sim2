@@ -13,6 +13,11 @@ func _init() -> void:
 	custom_minimum_size = Vector2(UiScale.dp(120.0), UiScale.dp(32.0))
 
 
+## True when the era's drawing had to cut the label or the value with an ellipsis (tests check this).
+func is_clipped() -> bool:
+	return false
+
+
 func set_pair(label_text: String, text: String, status_level: String = UiStatus.INFO) -> void:
 	label = label_text.to_upper()
 	value_text = text.to_upper()

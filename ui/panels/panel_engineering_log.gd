@@ -31,6 +31,7 @@ func _build_controls() -> void:
 func _build_extra(c: VBoxContainer) -> void:
 	add_ro(c, "alert", "Alert")
 	add_ro(c, "mode", "Mode")
+	add_ro(c, "docked", "Hard dock")
 	add_ro(c, "load", "Load vs cruise")
 	add_ro(c, "restricted", "Restricted systems")
 	add_ro(c, "limit", "Environment limit")
@@ -60,6 +61,7 @@ func _update_extra(snap: Dictionary) -> void:
 	set_ro("alert", alert, UiStatus.OK if alert == "green" else (UiStatus.CAUTION if alert == "yellow" else UiStatus.ALARM))
 	var md := ship("modes")
 	set_ro("mode", str(md.get("mode", "")), UiStatus.INFO)
+	set_ro("docked", "DOCKED" if md.get("docked", false) else "FREE", UiStatus.OK if md.get("docked", false) else UiStatus.INFO)
 	var pct := float(md.get("load_pct_cruise", 0.0))
 	set_ro("load", "%.0f %%%s" % [pct, " REDUCED ADVISED" if md.get("reduced_advised", false) else ""], UiStatus.CAUTION if md.get("reduced_advised", false) else UiStatus.INFO)
 	var rs: Array = md.get("restricted", [])
