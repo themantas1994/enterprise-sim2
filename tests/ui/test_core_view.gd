@@ -229,3 +229,47 @@ func test_plasma_exit_follows_output_not_glow() -> void:
 	assert_int(v.beam_state()).is_equal(2)
 	v.apply(F.snap())
 	assert_int(v.beam_state()).is_equal(0)
+
+
+func test_lost_injectors_hollow_their_tabs_and_thin_the_stream() -> void:
+	var v := _view()
+	v.apply(F.snap())
+	assert_int(v.matter_tabs_lit()).is_equal(3)
+	assert_int(v.anti_tabs_lit()).is_equal(3)
+	var full_width := v._anti_line.width
+	v.apply(_warp({"antimatter_usable": 2, "matter_usable": 4}))
+	assert_int(v.anti_tabs_lit()).is_equal(2)
+	assert_int(v.matter_tabs_lit()).is_equal(2)
+	assert_float(v._anti_line.width).is_less(full_width)
+	assert_str(v.view_state()).is_equal("running")         # a lost injector is not a containment fault
+	v.apply(_warp({"antimatter_usable": 0}))
+	assert_int(v.anti_tabs_lit()).is_equal(0)
+	assert_bool(v.stream_active("anti")).is_false()
+
+
+func test_a_containment_fault_flickers_the_chamber_not_the_tabs() -> void:
+	var v := _view()
+	v.apply(_warp({"fault_active": true}))
+	assert_str(v.view_state()).is_equal("fault")
+	assert_int(v.anti_tabs_lit()).is_equal(3)
+	assert_int(v.matter_tabs_lit()).is_equal(3)
+	assert_float(float(v._mat.get_shader_parameter("flicker"))).is_greater(0.0)
+
+
+func test_coolant_leak_and_isolation_show_on_the_jackets() -> void:
+	var v := _view()
+	v.apply(F.snap())
+	assert_str(v.leak_icon_kind()).is_equal("")
+	v.apply(F.snap({"ship": {"coolant": {"coolant_core": {"leak_rate": 0.4}}}}))
+	assert_str(v.leak_icon_kind()).is_equal("drip")
+	v.apply(F.snap({"ship": {"coolant": {"coolant_core": {"isolated": true}}}}))
+	assert_str(v.leak_icon_kind()).is_equal("valve")
+
+
+func test_the_view_does_not_listen_to_settings_while_out_of_the_tree() -> void:
+	var v: CoreView = auto_free(CoreView.new())
+	assert_bool(UiSettings.bus.changed.is_connected(v._on_setting)).is_false()
+	add_child(v)
+	assert_bool(UiSettings.bus.changed.is_connected(v._on_setting)).is_true()
+	remove_child(v)
+	assert_bool(UiSettings.bus.changed.is_connected(v._on_setting)).is_false()

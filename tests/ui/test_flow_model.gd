@@ -191,11 +191,75 @@ func test_node_flow_sums_outgoing_conduits() -> void:
 	var snap := F.snap({"components": {
 		"a": F.comp("conduit", "ok", {"power": 300.0}), "b": F.comp("conduit", "ok", {"power": 200.0}),
 		"c": F.comp("conduit", "ok", {"power": 900.0}), "d": F.comp("conduit", "ok", {"power": -50.0}),
+		"x": F.comp("consumer"), "y": F.comp("consumer"), "z": F.comp("producer", "online", {"power": 950.0}),
 	}})
-	# a and b leave the hub (500), d runs backwards, so it leaves the hub too (50); c arrives (not counted).
+	# a and b run into consumers and leave the hub (500); d is given backwards, so it leaves the hub too (50); c arrives from the producer.
 	assert_float(FlowModel.node_flow(snap, topo, "hub")).is_equal(550.0)
 	assert_float(FlowModel.node_flow(snap, topo, "x")).is_equal(0.0)
 	assert_float(FlowModel.node_flow(snap, topo, "unknown")).is_equal(0.0)
 	assert_float(FlowModel.node_flow({}, topo, "hub")).is_equal(0.0)
 	var cut := F.snap({"components": {"a": F.comp("conduit", "cut", {"power": 300.0})}})
 	assert_float(FlowModel.node_flow(cut, topo, "hub")).is_equal(0.0)
+
+
+func _real_topo() -> Array[Dictionary]:
+	return FlowModel.topology(ShipData.read_file(SHIP))
+
+
+func _cold_core_snapshot() -> Dictionary:
+	# The core is cold; impulse_main feeds hub B; the power runs hub B -> cross link -> hub A -> saucer node -> life support.
+	# The sim only reports how much power enters a conduit, never which way, so the model has to work it out.
+	return {"components": {
+		"warp_core": F.comp("producer", "cold"),
+		"impulse_main": F.comp("producer", "online", {"power": 300.0}),
+		"life_support": F.comp("consumer"),
+		"eps_hub_a": F.comp("junction"), "eps_hub_b": F.comp("junction"), "eps_node_saucer": F.comp("junction"),
+		"feed_impulse_main": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"eps_cross_link": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"eps_sub_saucer": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"ld_life_support": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+	}}
+
+
+func test_directions_follow_the_power_not_the_file_order() -> void:
+	var snap := _cold_core_snapshot()
+	var topo := _real_topo()
+	var dirs := FlowModel.directions(snap, topo)
+	assert_int(dirs["feed_impulse_main"]).is_equal(1)       # impulse_main -> hub B (a producer pushes out)
+	assert_int(dirs["eps_cross_link"]).is_equal(-1)         # the file says hub A -> hub B; the power runs hub B -> hub A
+	assert_int(dirs["eps_sub_saucer"]).is_equal(1)          # hub A -> saucer node
+	assert_int(dirs["ld_life_support"]).is_equal(1)         # into the consumer
+	assert_int(dirs["eps_trunk_a"]).is_equal(0)             # nothing flows in the trunks of a cold core
+	assert_int(FlowModel.conduit(snap, "eps_cross_link", dirs)["dir"]).is_equal(-1)
+	# hub A passes it on (300 into the saucer node), hub B passes it into the cross link, the saucer node into the consumer
+	assert_float(FlowModel.node_flow(snap, topo, "eps_hub_a", dirs)).is_equal(300.0)
+	assert_float(FlowModel.node_flow(snap, topo, "eps_hub_b", dirs)).is_equal(300.0)
+
+
+func test_directions_with_an_online_core_run_away_from_it() -> void:
+	var snap := {"components": {
+		"warp_core": F.comp("producer", "online", {"power": 600.0}),
+		"life_support": F.comp("consumer"), "phaser_array": F.comp("consumer"),
+		"eps_hub_a": F.comp("junction"), "eps_node_saucer": F.comp("junction"), "eps_node_weapons": F.comp("junction"),
+		"eps_trunk_a": F.comp("conduit", "ok", {"power": 600.0}),
+		"eps_sub_saucer": F.comp("conduit", "ok", {"power": 300.0}), "eps_sub_weapons": F.comp("conduit", "ok", {"power": 300.0}),
+		"ld_life_support": F.comp("conduit", "ok", {"power": 300.0}), "ld_phaser_array": F.comp("conduit", "ok", {"power": 300.0}),
+	}}
+	var dirs := FlowModel.directions(snap, _real_topo())
+	for id in ["eps_trunk_a", "eps_sub_saucer", "eps_sub_weapons", "ld_life_support", "ld_phaser_array"]:
+		assert_int(dirs[id]).override_failure_message(id).is_equal(1)
+
+
+func test_directions_of_an_empty_snapshot_are_all_zero() -> void:
+	var dirs := FlowModel.directions({}, _real_topo())
+	for id: String in dirs:
+		assert_int(dirs[id]).is_equal(0)
+	assert_int(FlowModel.directions({}, []).size()).is_equal(0)
+
+
+func test_plasma_present_flag() -> void:
+	assert_bool(FlowModel.plasma(F.snap())["present"]).is_true()
+	var idle := F.snap({"ship": {"nacelles": {"port": {"plasma_flow": 0.0}, "stbd": {"plasma_flow": 0.0}}}})
+	assert_bool(FlowModel.plasma(idle)["present"]).is_true()
+	assert_float(FlowModel.plasma(idle)["rate"]).is_equal(0.0)
+	assert_bool(FlowModel.plasma({})["present"]).is_false()

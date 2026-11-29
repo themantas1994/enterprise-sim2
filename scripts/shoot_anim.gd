@@ -6,7 +6,7 @@ extends SceneTree
 const F := preload("res://tests/ui/anim_fixtures.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const SHIP := "res://ships/1701d.json"
-const STATES := ["cold", "running", "warp96", "coolant_leak", "injector_fault", "breach_contained", "reduced_motion", "degraded"]
+const STATES := ["cold", "running", "warp96", "coolant_leak", "injector_fault", "containment_fault", "breach_contained", "reduced_motion", "degraded"]
 const VIEWS := ["core_cutaway", "flow_map"]
 const PHASE := 0.22
 
@@ -55,7 +55,7 @@ func _run() -> void:
 		main.show_panel(view)
 		await _frames(4)
 		for st: String in STATES:
-			if st == "degraded" and view != "core_cutaway":
+			if (st == "degraded" or st == "containment_fault") and view != "core_cutaway":
 				continue
 			UiSettings.set_reduced_motion(st == "reduced_motion")
 			var snap := _state(base, st)
@@ -149,6 +149,9 @@ func _state(base: Dictionary, st: String) -> Dictionary:
 		for id in ["eps_trunk_a", "eps_trunk_b"]:
 			comps[id]["load"] = 1.05
 	comps["warp_core"]["power"] = float(out["eps_trunk_a"]) + float(out["eps_trunk_b"])
+	for t in _topo:
+		if str(t["id"]).begins_with("feed_") and running and comps.has(t["from"]):
+			comps[t["from"]]["power"] = 300.0      # the producers that feed the nodes
 	var warp := F.warp()
 	var prop := {"warp": 9.0, "warp_target": 9.0}
 	var plasma := 0.7
@@ -169,7 +172,9 @@ func _state(base: Dictionary, st: String) -> Dictionary:
 		"coolant_leak":
 			over = {"ship": {"coolant": {"coolant_core": {"leak_rate": 0.4, "level": 55.0, "flow": 0.8}, "coolant_eps": {"leak_rate": 0.2, "level": 70.0}}}}
 		"injector_fault":
-			warp = F.warp({"fault_active": true, "antimatter_usable": 2, "cap": 0.8})
+			warp = F.warp({"antimatter_usable": 2, "matter_usable": 4, "cap": 0.8})
+		"containment_fault":
+			warp = F.warp({"fault_active": true, "cap": 0.9})
 		"breach_contained":
 			warp = F.warp({"stage": "breach", "breach": "contained", "cap": 0.0})
 	snap["ship"] = snap.get("ship", {}).duplicate(true)

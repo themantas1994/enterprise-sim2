@@ -9,6 +9,7 @@ var _core: Readout
 var _core_view: CoreView
 var _core_toggle: PanelButton
 var _core_open := true
+var _core_user_set := false        # only a choice the player made is kept over a rebuild; the default follows the layout
 
 
 func _group_defs() -> Array:
@@ -67,7 +68,9 @@ func _build_extra(c: VBoxContainer) -> void:
 	_core_toggle = kit.button()
 	_core_toggle.name = "core_view_toggle"
 	_core_toggle.custom_minimum_size = Vector2(UiScale.dp(132.0), UiScale.dp(52.0))
-	_core_toggle.pressed.connect(func() -> void: _set_core_open(not _core_open))
+	_core_toggle.pressed.connect(func() -> void:
+		_core_user_set = true
+		_set_core_open(not _core_open))
 	c.add_child(_core_toggle)
 	_core_view = CoreView.new()
 	_core_view.name = "core_view"
@@ -91,11 +94,12 @@ func _set_core_open(open: bool) -> void:
 
 
 func _local_state() -> Dictionary:
-	return {"core_view_open": _core_open}
+	return {"core_view_open": _core_open} if _core_user_set else {}
 
 
 func _set_local_state(d: Dictionary) -> void:
 	if d.has("core_view_open"):
+		_core_user_set = true
 		_set_core_open(bool(d["core_view_open"]))
 
 

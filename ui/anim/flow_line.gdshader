@@ -4,10 +4,12 @@ shader_type canvas_item;
 // UV.x runs 0..1 along the line and UV.y 0..1 across it (ENG-GODOT-034).
 //
 // state: 0 ok, 1 overload, 2 dead, 3 leak (drawn like ok; the drip icon is a FlowMap node), 4 isolated.
-// speed_k: signed whole dash periods travelled per loop (phase 0..1); its sign is the direction, 0 means no flow.
+// speed_k: signed whole dash periods travelled per loop (phase 0..1); its sign is the direction, 0 means no flow. The script turns
+// speed and phase into `offset` so that a change of speed does not make the dashes jump.
 // still: reduced motion. A solid line with direction chevrons instead of moving dashes (shape carries the meaning).
 
-uniform float phase = 0.0;
+uniform float phase = 0.0;                // the clock phase (kept for readers; the dash position is `offset`)
+uniform float offset = 0.0;               // dash pattern shift in periods, advanced by script from speed and phase
 uniform float speed_k = 0.0;
 uniform int state = 0;
 uniform bool still = false;
@@ -58,7 +60,7 @@ void fragment() {
 		if (still) {
 			a = mix(quiet, 1.0, flowing);
 		} else {
-			float pos = along / period_px - phase * speed_k;
+			float pos = along / period_px - offset;
 			a = mix(quiet, 1.0, step(0.5, fract(pos)) * flowing);
 		}
 		if (over) {

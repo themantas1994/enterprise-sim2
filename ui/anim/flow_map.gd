@@ -10,13 +10,14 @@ extends Control
 ## dragging pans, ctrl+wheel or a pinch zooms (1x to ZOOM_MAX). Labels are drawn at a fixed design size inside their pills, so
 ## they never clip at any text scale; zoom is how the map is enlarged. Hubs and nodes show the power passing through them in the
 ## ship's power unit (they have no rating, so no percentage; Paulo, Q7b C); consumer pills show the load of their feeding conduit.
-## Tuning constants are ledger rows D-ANIM-### (Task 9).
+## Tuning constants: ledger rows D-ANIM-014 to D-ANIM-016 and D-ANIM-021.
 
 signal component_selected(id: String)
 
 const LAYOUT_PATH := "res://ui/anim/flow_layout_1701d.json"
 const CORNER_RADIUS := 18.0               # design units, rounded elbows of every route
-const HIT_PX := 9.0                       # design units around a line that count as a hit
+const HIT_PX := 9.0                       # design units around a line that count as a hit (at least)
+const HIT_SCREEN_PX := 14.0               # ... and at least this many screen pixels, so a thin line is still tappable when the map is small
 const TAP_SLOP := 8.0                     # screen px a press may move and still be a tap
 const ZOOM_MAX := 5.0
 const WHEEL_STEP := 70.0
@@ -58,6 +59,7 @@ var _icons := {}                   # line id -> Node2D
 var _nodes := {}                   # node id -> {panel, style, label, value, rect, kind, tone}
 var _models := {}                  # line id -> last model
 var _snap: Dictionary = {}
+var _dirs := {}                    # conduit id -> inferred flow direction (FlowModel.directions)
 var _prev: Dictionary = {}
 var _pan := Vector2.ZERO
 var _down := false
@@ -83,7 +85,6 @@ func _init() -> void:
 		card.add_child(l)
 		_card_labels[key] = l
 	resized.connect(_apply_view)
-	UiSettings.bus.changed.connect(_on_setting)
 	_refresh_card()
 
 
@@ -98,8 +99,15 @@ func _disconnect_host() -> void:
 		host.snapshot_ready.disconnect(_on_snapshot)
 
 
+func _enter_tree() -> void:
+	if not UiSettings.bus.changed.is_connected(_on_setting):
+		UiSettings.bus.changed.connect(_on_setting)
+
+
 func _exit_tree() -> void:
 	_disconnect_host()
+	if UiSettings.bus.changed.is_connected(_on_setting):
+		UiSettings.bus.changed.disconnect(_on_setting)
 
 
 func _on_snapshot(snap: Dictionary, _prev_snap: Dictionary) -> void:
@@ -135,6 +143,13 @@ static func layout_gaps(ship: Dictionary, layout: Dictionary) -> Array[String]:
 	for r: String in routes:
 		if not known.has(r):
 			_add_gap(gaps, r)
+	var ends := {}
+	for t in FlowModel.topology(ship):
+		ends[t["from"]] = true
+		ends[t["to"]] = true
+	for nid: String in nodes:
+		if not ends.has(nid):
+			_add_gap(gaps, nid)         # a node no conduit reaches (renamed or removed in the ship file)
 	var loops := {}
 	var stores: Variant = ship.get("stores", [])
 	if typeof(stores) == TYPE_ARRAY:
@@ -237,7 +252,7 @@ func _add_line(id: String, kind: String, layer: String, route: Variant, width: f
 	_lines[id] = f
 	_layer_of[id] = layer
 	_pts[id] = pts
-	var icon := _make_icon(_midpoint(pts))
+	var icon := FlowIcons.make(_midpoint(pts))
 	_content.add_child(icon)
 	_icons[id] = icon
 
@@ -253,41 +268,6 @@ static func _midpoint(pts: PackedVector2Array) -> Vector2:
 			return pts[i - 1].lerp(pts[i], half / d)
 		half -= d
 	return pts[0] if pts.size() > 0 else Vector2.ZERO
-
-
-## One icon node per line: a cross (offline), a valve square with a cross (isolated) or a falling drop (leak); the shape says it,
-## colour only supports it.
-func _make_icon(at: Vector2) -> Node2D:
-	var root := Node2D.new()
-	root.position = at
-	root.visible = false
-	var x := Node2D.new()
-	x.name = "x"
-	for pair in [[Vector2(-8, -8), Vector2(8, 8)], [Vector2(-8, 8), Vector2(8, -8)]]:
-		x.add_child(_stroke(PackedVector2Array(pair), TngTokens.RED, 3.0))
-	root.add_child(x)
-	var valve := Node2D.new()
-	valve.name = "valve"
-	valve.add_child(_stroke(PackedVector2Array([Vector2(-9, -9), Vector2(9, -9), Vector2(9, 9), Vector2(-9, 9), Vector2(-9, -9)]), TngTokens.LAVENDER, 2.5))
-	for pair in [[Vector2(-6, -6), Vector2(6, 6)], [Vector2(-6, 6), Vector2(6, -6)]]:
-		valve.add_child(_stroke(PackedVector2Array(pair), TngTokens.LAVENDER, 2.5))
-	root.add_child(valve)
-	var drip := Node2D.new()
-	drip.name = "drip"
-	var poly := Polygon2D.new()
-	poly.color = TngTokens.SALMON
-	poly.polygon = PackedVector2Array([Vector2(0, -9), Vector2(5, 0), Vector2(5, 3), Vector2(3, 7), Vector2(0, 8), Vector2(-3, 7), Vector2(-5, 3), Vector2(-5, 0)])
-	drip.add_child(poly)
-	root.add_child(drip)
-	return root
-
-
-func _stroke(pts: PackedVector2Array, color: Color, width: float) -> Line2D:
-	var l := Line2D.new()
-	l.points = pts
-	l.default_color = color
-	l.width = width
-	return l
 
 
 func _add_node(id: String, d: Dictionary) -> void:
@@ -350,6 +330,11 @@ func line_state(id: String) -> String:
 	return str(m["state"]) if typeof(m) == TYPE_DICTIONARY else FlowModel.S_DEAD
 
 
+func line_dir(id: String) -> int:
+	var m: Variant = _models.get(id, null)
+	return int(m["dir"]) if typeof(m) == TYPE_DICTIONARY and (m as Dictionary).has("dir") else 0
+
+
 func line_visible(id: String) -> bool:
 	return _lines.has(id) and bool(layers.get(_layer_of[id], true))
 
@@ -384,17 +369,19 @@ func apply(snap: Dictionary) -> void:
 	_snap = snap
 	if _content == null:
 		return
+	_dirs = FlowModel.directions(snap, _topo)
 	for t in _topo:
 		var id: String = t["id"]
 		if _lines.has(id):
-			_models[id] = FlowModel.conduit(snap, id)
+			_models[id] = FlowModel.conduit(snap, id, _dirs)
 	for id: String in _lines:
 		if _layer_of[id] == "coolant":
 			_models[id] = FlowModel.coolant(snap, id)
 	var pl := FlowModel.plasma(snap)
 	for side: String in PLASMA_IDS:
 		var rate := float(pl[side])
-		_models[PLASMA_IDS[side]] = {"dir": 1, "rate": rate, "state": FlowModel.S_OK if rate > 0.0 else FlowModel.S_DEAD}
+		# a nacelle that is not at warp has no plasma flow, but nothing is broken: idle, not dead (dead only without a nacelles section)
+		_models[PLASMA_IDS[side]] = {"dir": 1, "rate": rate, "state": FlowModel.S_OK if bool(pl["present"]) else FlowModel.S_DEAD}
 	for id: String in _lines:
 		(_lines[id] as FlowLine).apply(_models[id], clock)
 	_update_visibility()
@@ -428,10 +415,8 @@ func _icon_kind(id: String) -> String:
 func _update_icons() -> void:
 	for id: String in _icons:
 		var kind := _icon_kind(id)
-		var icon: Node2D = _icons[id]
-		for c: Node in icon.get_children():
-			(c as Node2D).visible = c.name == kind
-		icon.visible = kind != "" and line_visible(id)
+		FlowIcons.show_kind(_icons[id], kind)
+		(_icons[id] as Node2D).visible = kind != "" and line_visible(id)
 
 
 func _unit() -> String:
@@ -459,7 +444,7 @@ func _update_nodes() -> void:
 		var hollow := false
 		match str(n["kind"]):
 			"consumer":
-				var m := FlowModel.conduit(_snap, str(_feeder.get(id, "")))
+				var m := FlowModel.conduit(_snap, str(_feeder.get(id, "")), _dirs)
 				var v: Label = n["value"]
 				if m["state"] == FlowModel.S_DEAD:
 					v.text = "OFFLINE"
@@ -471,7 +456,7 @@ func _update_nodes() -> void:
 						text_color = TngTokens.TEXT
 				(v as Label).add_theme_color_override("font_color", TngTokens.TEXT if hollow else text_color)
 			"junction":
-				(n["label"] as Label).text = "%s\n%d %s" % [n["name"], roundi(FlowModel.node_flow(_snap, _topo, id)), _unit()]
+				(n["label"] as Label).text = "%s\n%d %s" % [n["name"], roundi(FlowModel.node_flow(_snap, _topo, id, _dirs)), _unit()]
 			_:
 				if id == "warp_core":
 					(n["label"] as Label).text = "%s\n%d %s" % [n["name"], roundi(absf(float(_comp(id).get("power", 0.0)))), _unit()]
@@ -536,7 +521,7 @@ func pick(p: Vector2) -> String:
 		if (_nodes[id]["rect"] as Rect2).has_point(p):
 			return id
 	var best := ""
-	var best_d := HIT_PX
+	var best_d := maxf(HIT_PX, HIT_SCREEN_PX / maxf(view_scale(), 0.0001))
 	for id: String in _lines:
 		if not line_visible(id):
 			continue
@@ -585,7 +570,7 @@ func _refresh_card() -> void:
 	var comp_id := selected
 	var kind := str(_layer_of.get(selected, ""))
 	if kind == "eps":
-		var m := FlowModel.conduit(_snap, selected)
+		var m := FlowModel.conduit(_snap, selected, _dirs)
 		state = m["state"]
 		load_text = "OFFLINE" if state == FlowModel.S_DEAD else "%d%% OF RATED" % roundi(float(m["rate"]) * 100.0)
 		var t: Dictionary = _conduit.get(selected, {})
@@ -605,13 +590,13 @@ func _refresh_card() -> void:
 		match str(n["kind"]):
 			"consumer":
 				var fid := str(_feeder.get(selected, ""))
-				var m := FlowModel.conduit(_snap, fid)
+				var m := FlowModel.conduit(_snap, fid, _dirs)
 				state = m["state"]
 				load_text = "OFFLINE" if state == FlowModel.S_DEAD else "%d%% OF RATED" % roundi(float(m["rate"]) * 100.0)
 				flow_text = "FROM %s" % _node_name(str(_conduit.get(fid, {}).get("from", "")))
 			"junction":
 				state = FlowModel.S_OK
-				load_text = "%d %s THROUGH" % [roundi(FlowModel.node_flow(_snap, _topo, selected)), _unit()]
+				load_text = "%d %s THROUGH" % [roundi(FlowModel.node_flow(_snap, _topo, selected, _dirs)), _unit()]
 				flow_text = "JUNCTION"
 			_:
 				state = FlowModel.S_OK

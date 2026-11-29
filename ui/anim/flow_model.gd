@@ -3,8 +3,8 @@ extends RefCounted
 ## Phase 8 view models: pure static functions that turn one snapshot (SimHost.snapshot shape) into what the animated displays draw.
 ## No nodes, no state, no sim import; a missing section, id or the empty snapshot gives the zero value, never an error.
 ## Plasma is presentation only (design C1): the sim has no plasma network, so it follows the nacelle plasma_flow values.
-## Tuning constants here are ledger rows D-ANIM-### (Task 9): STARTUP_INTENSITY_STEP, FAULT_MISALIGN_FLOOR, PULSE_K, PULSE_K_FAULT,
-## ANTI_FROM_STEP, MATTER_FROM_STEP, MAX_LIT.
+## Tuning constants here are ledger rows D-ANIM-006 to D-ANIM-008 and D-ANIM-017: STARTUP_INTENSITY_STEP, FAULT_MISALIGN_FLOOR, PULSE_K,
+## PULSE_K_FAULT, ANTI_FROM_STEP, MATTER_FROM_STEP, MAX_LIT, POWER_EPS, OVERLOAD_LOAD.
 
 const S_OK := "ok"
 const S_OVERLOAD := "overload"
@@ -26,7 +26,7 @@ const MATTER_INJECTORS := 6.0
 const ANTI_INJECTORS := 3.0
 const MAX_LIT := 6                        # dilithium frame pills per stack above and below the chamber
 const STARTUP_INTENSITY_STEP := 0.15      # chamber glow per cold-start step (steps 1 to 3)
-const FAULT_MISALIGN_FLOOR := 0.25        # flicker shown for an injector fault even when alignment is perfect
+const FAULT_MISALIGN_FLOOR := 0.25        # chamber flicker shown for a containment fault (warp.fault_active) even when alignment is perfect
 const PULSE_K := 2
 const PULSE_K_FAULT := 3
 const MATTER_FROM_STEP := 1               # the matter stream appears with the first start-up step (heating)
@@ -47,8 +47,81 @@ static func _ship(snap: Dictionary, section: String) -> Dictionary:
 	return _dict(_dict(snap.get("ship", {})).get(section, {}))
 
 
-## {dir: -1, 0 or 1 (sign of power), rate: load (power over rated), state: ok, overload or dead}.
-static func conduit(snap: Dictionary, id: String) -> Dictionary:
+## Which way power flows in every conduit of `topo`: id -> 1 (from to to), -1 (to to from) or 0 (no flow). The sim gives a conduit
+## only the size of the power entering it, and the ship file calls conduits undirected, so the direction is inferred here:
+## a negative power is taken as given; a conduit next to a consumer runs into it; next to a producer that delivers power it runs
+## away from it; then junctions are peeled: a junction with exactly one unknown conduit gets its direction from the balance (power
+## in against power out over the known ones). Anything left runs from to to.
+static func directions(snap: Dictionary, topo: Array[Dictionary]) -> Dictionary:
+	var comps := _dict(snap.get("components", {}))
+	var dirs := {}
+	var pw := {}
+	for t in topo:
+		var id: String = t["id"]
+		var c := _dict(comps.get(id, {}))
+		var p := float(c.get("power", 0.0))
+		pw[id] = absf(p)
+		if DEAD_STATES.has(str(c.get("state", ""))) or not comps.has(id) or absf(p) <= POWER_EPS:
+			dirs[id] = 0
+		elif p < 0.0:
+			dirs[id] = -1
+	for t in topo:
+		var id2: String = t["id"]
+		if dirs.has(id2):
+			continue
+		var fk := _kind(comps, t["from"])
+		var tk := _kind(comps, t["to"])
+		if tk == "consumer":
+			dirs[id2] = 1
+		elif fk == "consumer":
+			dirs[id2] = -1
+		elif fk == "producer" and float(_dict(comps.get(t["from"], {})).get("power", 0.0)) > POWER_EPS:
+			dirs[id2] = 1
+		elif tk == "producer" and float(_dict(comps.get(t["to"], {})).get("power", 0.0)) > POWER_EPS:
+			dirs[id2] = -1
+	var progress := true
+	var guard := 0
+	while progress and guard <= topo.size():
+		progress = false
+		guard += 1
+		var open := {}                       # junction -> its conduits with an unknown direction
+		var net := {}                        # junction -> power in minus power out over the known conduits
+		for t in topo:
+			var id3: String = t["id"]
+			for end: String in [t["from"], t["to"]]:
+				if _kind(comps, end) != "junction":
+					continue
+				if not dirs.has(id3):
+					open[end] = (open.get(end, []) as Array) + [t]
+				elif int(dirs[id3]) != 0:
+					var inflow: bool = (int(dirs[id3]) > 0 and t["to"] == end) or (int(dirs[id3]) < 0 and t["from"] == end)
+					net[end] = float(net.get(end, 0.0)) + (float(pw[id3]) if inflow else -float(pw[id3]))
+		for n: String in open:
+			var list: Array = open[n]
+			if list.size() != 1:
+				continue
+			var e: Dictionary = list[0]
+			if dirs.has(e["id"]):
+				continue
+			var leaves: bool = float(net.get(n, 0.0)) >= 0.0      # a surplus at the junction leaves through the unknown conduit
+			if leaves:
+				dirs[e["id"]] = 1 if e["from"] == n else -1
+			else:
+				dirs[e["id"]] = 1 if e["to"] == n else -1
+			progress = true
+	for t in topo:
+		if not dirs.has(t["id"]):
+			dirs[t["id"]] = 1
+	return dirs
+
+
+static func _kind(comps: Dictionary, id: String) -> String:
+	var c: Variant = comps.get(id, null)
+	return str((c as Dictionary).get("kind", "junction")) if typeof(c) == TYPE_DICTIONARY else "junction"
+
+
+## {dir: -1, 0 or 1 (from `dirs` when given, else the sign of the power), rate: load (power over rated), state: ok, overload or dead}.
+static func conduit(snap: Dictionary, id: String, dirs: Dictionary = {}) -> Dictionary:
 	var comps := _dict(snap.get("components", {}))
 	if not comps.has(id) or typeof(comps[id]) != TYPE_DICTIONARY:
 		return {"dir": 0, "rate": 0.0, "state": S_DEAD}
@@ -59,7 +132,7 @@ static func conduit(snap: Dictionary, id: String) -> Dictionary:
 	var load_value := maxf(0.0, float(c.get("load", 0.0)))
 	var dir := 0
 	if absf(power) > POWER_EPS:
-		dir = 1 if power > 0.0 else -1
+		dir = int(dirs[id]) if dirs.has(id) else (1 if power > 0.0 else -1)
 	return {"dir": dir, "rate": load_value, "state": S_OVERLOAD if load_value > OVERLOAD_LOAD else S_OK}
 
 
@@ -79,7 +152,7 @@ static func coolant(snap: Dictionary, loop_id: String) -> Dictionary:
 
 ## The core view model: {view (cold, startup, running, fault, contained, lost, ejected), lit (frame pills lit per stack, 0..6),
 ## intensity (chamber glow 0..1), matter and anti (stream strength 0..1), field (annular forcefield 0..1), pulse_k (glow pulses
-## per loop), misalign (flicker 0..1), fault (injector fault or failing containment), output (applied output 0..1 that leaves
+## per loop), misalign (flicker 0..1), fault (a containment fault or failing containment; lost injectors show in matter and anti instead), output (applied output 0..1 that leaves
 ## through the plasma exit: the cap of a running core, 0 in every other view, even when the chamber glows)}.
 static func core(snap: Dictionary) -> Dictionary:
 	var w := _ship(snap, "warp")
@@ -139,12 +212,13 @@ static func _view(stage: String, breach: String, fault: bool) -> String:
 	return V_COLD
 
 
-## {rate: the larger nacelle plasma flow, port, stbd}: presentation only, all 0.0 without a nacelles section.
+## {rate: the larger nacelle plasma flow, port, stbd, present: the snapshot has a nacelles section}: presentation only, all 0.0
+## without that section. A nacelle that is not at warp has plasma flow 0.0 but is not broken (present stays true).
 static func plasma(snap: Dictionary) -> Dictionary:
 	var n := _ship(snap, "nacelles")
 	var port := maxf(0.0, float(_dict(n.get("port", {})).get("plasma_flow", 0.0)))
 	var stbd := maxf(0.0, float(_dict(n.get("stbd", {})).get("plasma_flow", 0.0)))
-	return {"rate": maxf(port, stbd), "port": port, "stbd": stbd}
+	return {"rate": maxf(port, stbd), "port": port, "stbd": stbd, "present": not n.is_empty()}
 
 
 ## {id, from, to} for every entry of the ship file's `conduits` (raw or flattened ship data).
@@ -159,22 +233,15 @@ static func topology(ship: Dictionary) -> Array[Dictionary]:
 	return out
 
 
-## Power leaving junction `id` in the ship's power unit (Paulo, Q7b C): the sum of the positive flow of its outgoing conduits
-## (power > 0 where `from` is `id`, power < 0 where `to` is `id`). Hubs and nodes have no rating, so this is not a percentage.
-static func node_flow(snap: Dictionary, topo: Array[Dictionary], id: String) -> float:
+## Power leaving junction `id` in the ship's power unit (Paulo, Q7b C): the sum of the power in the conduits that leave it, by
+## the inferred flow direction (`directions`). Hubs and nodes have no rating, so this is not a percentage.
+static func node_flow(snap: Dictionary, topo: Array[Dictionary], id: String, dirs: Dictionary = {}) -> float:
 	var comps := _dict(snap.get("components", {}))
+	if dirs.is_empty():
+		dirs = directions(snap, topo)
 	var total := 0.0
 	for t in topo:
-		var out_dir := 0
-		if t["from"] == id:
-			out_dir = 1
-		elif t["to"] == id:
-			out_dir = -1
-		if out_dir == 0:
-			continue
-		var cm := conduit(snap, t["id"])
-		if cm["state"] == S_DEAD:
-			continue
-		var power := float(_dict(comps.get(t["id"], {})).get("power", 0.0))
-		total += maxf(0.0, power * float(out_dir))
+		var d := int(dirs.get(t["id"], 0))
+		if (t["from"] == id and d > 0) or (t["to"] == id and d < 0):
+			total += absf(float(_dict(comps.get(t["id"], {})).get("power", 0.0)))
 	return total

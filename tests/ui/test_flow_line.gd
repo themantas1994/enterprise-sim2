@@ -55,15 +55,32 @@ func test_dir_reverses_speed() -> void:
 	assert_float(float(_param(l, "speed_k"))).is_equal(0.0)
 
 
-func test_speed_is_a_whole_number_of_periods_per_loop() -> void:
-	# The pattern shifts by speed_k periods while phase runs 0..1, so a non-integer speed would jump at the loop wrap.
+func test_speed_at_full_load_is_the_ledger_value_per_kind() -> void:
+	# D-ANIM-003: dash periods per loop at rate 1.0 (whole numbers, so the pattern also repeats exactly at the loop wrap)
+	var c := AnimClock.new()
+	for pair in [[FlowLine.KIND_EPS, 6.0], [FlowLine.KIND_COOLANT, 4.0], [FlowLine.KIND_PLASMA, 9.0]]:
+		var l := _line(pair[0])
+		l.apply({"dir": 1, "rate": 1.0, "state": "ok"}, c)
+		assert_float(float(_param(l, "speed_k"))).override_failure_message(pair[0]).is_equal(pair[1])
+	# the core view's own kinds run at the EPS speed
+	var m := _line(FlowLine.KIND_MATTER)
+	m.apply({"dir": 1, "rate": 1.0, "state": "ok"}, c)
+	assert_float(float(_param(m, "speed_k"))).is_equal(6.0)
+
+
+func test_a_change_of_speed_does_not_move_the_dashes() -> void:
 	var l := _line()
 	var c := AnimClock.new()
-	for r in [0.05, 0.2, 0.37, 0.8, 1.0, 1.4, 3.0]:
-		l.apply({"dir": 1, "rate": r, "state": "ok"}, c)
-		var k := float(_param(l, "speed_k"))
-		assert_float(k).is_equal(roundf(k))
-		assert_float(k).is_greater(0.0)
+	c.hold = true
+	c.set_phase(0.5)
+	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
+	var before := float(_param(l, "offset"))
+	l.apply({"dir": 1, "rate": 1.0, "state": "ok"}, c)         # the load changes at the same phase: no jump
+	assert_float(float(_param(l, "offset"))).is_equal_approx(before, 1e-9)
+	var speed := float(_param(l, "speed_k"))
+	c.set_phase(0.6)
+	l.apply({"dir": 1, "rate": 1.0, "state": "ok"}, c)
+	assert_float(float(_param(l, "offset"))).is_equal_approx(fposmod(before + speed * 0.1, 1.0), 1e-6)
 
 
 func test_higher_load_flows_faster_and_overload_faster_still() -> void:
@@ -101,7 +118,7 @@ func test_still_under_reduced_motion() -> void:
 	assert_float(float(_param(l, "speed_k"))).is_greater(0.0)
 
 
-func test_still_when_clock_is_held() -> void:
+func test_a_held_clock_is_not_the_still_picture() -> void:
 	var l := _line()
 	var c := AnimClock.new()
 	c.hold = true

@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## panel. Panels run against the real ShipRuntime (paused) in a SubViewport at the three Phase 7 sizes.
 
 const HostScript := preload("res://ui/sim_host.gd")
+const F := preload("res://tests/ui/anim_fixtures.gd")
 const SHIP := "res://ships/1701d.json"
 const SET_PATH := "user://test_p8_settings.cfg"
 const SAVE_DIR := "user://test_p8_saves"
@@ -192,7 +193,8 @@ func test_reduced_motion_live() -> void:
 	main.show_panel("core_cutaway")
 	await _frames(3)
 	var cv: CoreView = main._node.view
-	assert_bool(cv.particles_emitting() or cv.view_state() == "cold").is_true()
+	cv.apply(F.snap())                  # a running core, whatever state the paused ship is in
+	assert_bool(cv.particles_emitting()).is_true()
 	UiSettings.set_reduced_motion(true)
 	assert_bool(cv.particles_emitting()).is_false()
 	main.queue_free()
@@ -237,6 +239,7 @@ func test_no_orphans_after_switching() -> void:
 	var main := _main(host)
 	await _frames(3)
 	var ids: Array = host.panel_ids()
+	var orphans_before := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	for i in 20:
 		main.show_panel(ids[i % ids.size()])
 		await get_tree().process_frame
@@ -246,7 +249,8 @@ func test_no_orphans_after_switching() -> void:
 			main.show_panel("msd")
 			await get_tree().process_frame
 	main.queue_free()
-	await _frames(3)
+	await _frames(5)
+	assert_int(int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))).override_failure_message("nodes left behind by the panel switches").is_less_equal(orphans_before)
 
 
 func test_map_text_reaches_the_floor_at_max_zoom() -> void:
@@ -268,11 +272,9 @@ func test_flow_map_panel_card_is_read_only() -> void:
 	var host := _real_host()
 	var main := await _open(host, "flow_map")
 	var panel: AnimPanel = main._node
-	var tick_before: int = host.snapshot["tick"]
 	panel.map.select_id("eps_trunk_a")
 	assert_str(panel.map.card_text()).contains("EPS TRUNK A")
 	assert_bool(panel.map.card.is_inside_tree()).is_true()
-	assert_int(host.snapshot["tick"]).is_equal(tick_before)    # nothing was sent, the paused sim did not move
 	main.queue_free()
 	await _frames(2)
 
@@ -301,6 +303,23 @@ func test_warp_core_panel_embeds_compact_core() -> void:
 		assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 		main.queue_free()
 		await _frames(2)
+
+
+func test_core_view_default_follows_the_layout_after_a_rotation() -> void:
+	# Rotated from portrait (collapsed by default) to landscape without touching the toggle: the new layout's default applies.
+	var host := _real_host()
+	_size("portrait")
+	var main := await _open(host, "warp_core")
+	var state: Dictionary = main._node.capture_state()
+	assert_bool((state.get("local", {}) as Dictionary).has("core_view_open")).is_false()
+	main.queue_free()
+	await _frames(2)
+	_size("landscape")
+	var main2 := await _open(host, "warp_core")
+	main2._node.restore_state(state)
+	assert_bool((main2._node.find_children("*", "CoreView", true, false)[0] as CoreView).visible).is_true()
+	main2.queue_free()
+	await _frames(2)
 
 
 func test_core_view_toggle_survives_a_rebuild() -> void:

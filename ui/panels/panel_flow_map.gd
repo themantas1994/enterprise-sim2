@@ -3,7 +3,7 @@ extends AnimPanel
 ## ship file for its topology and snapshots for its states; tapping a line or node only selects it. No command path.
 
 const SHIP_PATH := "res://ships/1701d.json"
-const LEGEND := "DASHES MOVE WITH THE FLOW (ARROWS WHEN STILL). RED HATCH: OVERLOAD. HOLLOW LINE WITH A CROSS: OFFLINE. DROP: LEAK. DOTS WITH A SQUARE: ISOLATED."
+const LEGEND := "DASHES MOVE WITH THE FLOW (ARROWS WHEN STILL). RED LINE WITH AMBER HATCHING: OVERLOAD. HOLLOW LINE WITH A CROSS: OFFLINE. DROP: LEAK. DOTS WITH A SQUARE: ISOLATED."
 
 var map: FlowMap
 var _buttons := {}

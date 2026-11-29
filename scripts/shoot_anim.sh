@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Phase 8 screenshots: the core cutaway and the flow map in the states cold, running, warp96, coolant_leak, injector_fault,
-# breach_contained, reduced_motion (and degraded for the core view), at 1280x720 (desktop) and 2160x1080 (phone, density 2.5),
+# Phase 8 screenshots: the core cutaway and the flow map in the states cold, running, warp96, coolant_leak, injector_fault (lost injectors),
+# breach_contained, reduced_motion (and degraded, containment_fault for the core view), at 1280x720 (desktop) and 2160x1080 (phone, density 2.5),
 # phase held at 0.22. Windowed Godot under Xvfb with the Compatibility renderer (OpenGL, Mesa software GL here).
 # The flow map is also shot scrolled to its bottom (_bottom) and, on the phone, the core readouts scrolled (_scrolled).
 # Usage: scripts/shoot_anim.sh [output dir, default docs/screens/anim]. Exit 0 and the PNGs in the output dir on success.
@@ -20,4 +20,4 @@ for size in desktop phone; do
 done
 count=$(find "$out" -maxdepth 1 -name '*.png' | wc -l)
 echo "shoot_anim: $count PNG files in $out"
-[ "$count" -ge 52 ]
+[ "$count" -ge 54 ]

@@ -161,9 +161,8 @@ func test_consumer_pill_shows_feeder_load_and_junctions_show_power() -> void:
 	assert_str(m.node_text("bussard_collector_stbd")).contains("OFFLINE")
 
 
-func test_details_card_is_read_only_and_describes_the_selection() -> void:
+func test_details_card_describes_the_selection() -> void:
 	var m := _map()
-	var commands: Array = []
 	var host: Node = auto_free(Node.new())
 	host.set_script(load("res://tests/ui/anim_fake_host.gd"))
 	m.host = host
@@ -176,8 +175,15 @@ func test_details_card_is_read_only_and_describes_the_selection() -> void:
 	assert_str(text).contains("OVERLOAD")
 	assert_str(text).contains("RISING")
 	assert_str(text).contains("SHED LOAD")
-	assert_array(commands).is_empty()
-	assert_bool(host.has_method("send")).is_false()   # the map has no write path at all
+
+
+func test_the_views_have_no_command_path() -> void:
+	# Read only by construction: neither view, nor the panels' common base, can send a command to the host.
+	for path in ["res://ui/anim/flow_map.gd", "res://ui/anim/core_view.gd", "res://ui/panels/anim_panel.gd", "res://ui/panels/panel_flow_map.gd", "res://ui/panels/panel_core_cutaway.gd"]:
+		var src := FileAccess.get_file_as_string(path)
+		assert_str(src).override_failure_message(path).is_not_empty()
+		assert_bool(src.contains(".send(")).override_failure_message(path + " calls send").is_false()
+		assert_bool(src.contains("\"send\"")).override_failure_message(path + " names send").is_false()
 
 
 func test_card_for_a_coolant_loop_and_a_consumer() -> void:
@@ -252,3 +258,46 @@ func test_card_has_no_empty_rows() -> void:
 	for key: String in m._card_labels:
 		var lab: Label = m._card_labels[key]
 		assert_bool(lab.visible).override_failure_message(key).is_equal(key == "caption" or lab.text != "")
+
+
+func test_a_nacelle_not_at_warp_is_idle_not_dead() -> void:
+	var m := _map()
+	m.apply(F.snap({"ship": {"nacelles": {"port": {"plasma_flow": 0.0}, "stbd": {"plasma_flow": 0.0}}}}))
+	assert_str(m.line_state("plasma_port")).is_equal("ok")
+	assert_str(m.line_state("plasma_stbd")).is_equal("ok")
+	m.select_id("plasma_port")
+	assert_str(m.card_text()).contains("NO ACTION NEEDED")
+	assert_str(m.card_text()).not_contains("REPAIR")
+	m.apply({})
+	assert_str(m.line_state("plasma_port")).is_equal("dead")      # no nacelles section at all
+
+
+func test_flow_direction_is_inferred_for_the_lines() -> void:
+	var m := _map()
+	# impulse_main feeds hub B; the power runs hub B -> cross link -> hub A -> saucer node -> life support, against the file's order
+	m.apply({"components": {
+		"warp_core": F.comp("producer", "cold"), "impulse_main": F.comp("producer", "online", {"power": 300.0}),
+		"life_support": F.comp("consumer"),
+		"eps_hub_a": F.comp("junction"), "eps_hub_b": F.comp("junction"), "eps_node_saucer": F.comp("junction"),
+		"feed_impulse_main": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"eps_cross_link": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"eps_sub_saucer": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+		"ld_life_support": F.comp("conduit", "ok", {"power": 300.0, "load": 0.3}),
+	}})
+	assert_int(m.line_dir("feed_impulse_main")).is_equal(1)
+	assert_int(m.line_dir("eps_cross_link")).is_equal(-1)
+	assert_int(m.line_dir("eps_sub_saucer")).is_equal(1)
+
+
+func test_gap_names_a_node_the_ship_does_not_have() -> void:
+	var lay := _layout().duplicate(true)
+	lay["nodes"]["renamed_consumer"] = {"x": 0, "y": 0, "w": 10, "h": 10, "label": "X", "tone": "peach"}
+	assert_array(FlowMap.layout_gaps(_ship(), lay)).contains(["renamed_consumer"])
+
+
+func test_a_thin_line_is_still_tappable_when_the_map_is_small() -> void:
+	var m := _map()
+	m.size = Vector2(448, 700)           # a phone held upright: the 1120-wide map is shown at 0.4
+	# trunk A's vertical run is x=280; 20 design units away is 8 screen px: a tap there selects it, 60 units away does not
+	assert_str(m.pick(Vector2(280 + 20, 365))).is_equal("eps_trunk_a")
+	assert_str(m.pick(Vector2(280 + 60, 365))).is_equal("")

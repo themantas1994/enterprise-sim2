@@ -4,7 +4,7 @@ extends RefCounted
 ## `feed(delta)` takes the frame time of every frame in which the view is animating. It keeps the last WINDOW_SECONDS of frames;
 ## once the window is full and the mean frame time is above FRAME_LIMIT_MS, `degraded` latches true (no flapping) until `reset()`.
 ## One frame counts at most MAX_FRAME_SECONDS, so a single stall (window drag, panel switch) is one slow frame, not 3 s of load.
-## FRAME_LIMIT_MS and WINDOW_SECONDS are Paulo's values, not measurements; all three are ledger rows D-ANIM-### (Task 9).
+## FRAME_LIMIT_MS and WINDOW_SECONDS are Paulo's values, not measurements; ledger row D-ANIM-012.
 
 const FRAME_LIMIT_MS := 33.0
 const WINDOW_SECONDS := 3.0
@@ -24,7 +24,7 @@ func feed(delta: float) -> void:
 	# Drop the oldest frames while the rest still cover the whole window.
 	while _frames.size() > 1 and _sum - _frames[0] >= WINDOW_SECONDS:
 		_sum -= _frames.pop_front()
-	if _sum >= WINDOW_SECONDS and _sum / float(_frames.size()) * 1000.0 > FRAME_LIMIT_MS:
+	if _sum >= WINDOW_SECONDS and _sum / float(_frames.size()) * 1000.0 > FRAME_LIMIT_MS + 0.001:
 		degraded = true
 
 

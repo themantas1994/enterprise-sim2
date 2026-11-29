@@ -3,7 +3,7 @@ extends Line2D
 ## One animated flow line (Phase 8, ADR 0005): a Line2D whose ShaderMaterial draws scrolling dashes (moving) or a solid line with
 ## direction chevrons (reduced motion), red hatching for overload, a hollow outline for a dead line and dots for an isolated one.
 ## `apply(model, clock)` takes a FlowModel view model ({dir, rate, state}; coolant and plasma models have no dir, flow runs forward)
-## and sets every shader uniform from script. Tuning constants are ledger rows D-ANIM-### (Task 9).
+## and sets every shader uniform from script. Tuning constants: ledger rows D-ANIM-002 to D-ANIM-005.
 
 const KIND_EPS := "eps"
 const KIND_COOLANT := "coolant"
@@ -31,6 +31,10 @@ var kind := KIND_EPS
 var _mat: ShaderMaterial
 var _state := 2
 var _still := false
+var _speed := 0.0                  # signed dash periods per loop (speed_k)
+var _last_phase := -1.0
+var _offset := 0.0                 # dash pattern shift in periods, 0..1: advanced by speed times the phase moved, so a change of
+                                   # speed (the load wobbling at 10 Hz) never makes the dashes jump
 
 
 static func _white_texture() -> ImageTexture:
@@ -129,15 +133,27 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 		var base := float(BASE_PERIODS.get(kind, BASE_PERIODS[KIND_EPS]))
 		var boost := OVERLOAD_BOOST if _state == 1 else 1.0
 		speed = float(dir * clampi(roundi(base * clampf(rate, RATE_MIN, RATE_MAX) * boost), 1, MAX_PERIODS))
+	_speed = speed
 	_mat.set_shader_parameter("state", _state)
 	_mat.set_shader_parameter("speed_k", speed)
 	_mat.set_shader_parameter("still", _still)
 	_mat.set_shader_parameter("phase", clock.phase)
+	_advance(clock.phase)
 
 
 ## Only the animation phase (a view that animates every frame calls this instead of apply).
 func set_phase(p: float) -> void:
 	_mat.set_shader_parameter("phase", p)
+	_advance(p)
+
+
+func _advance(p: float) -> void:
+	if _last_phase < 0.0:
+		_offset = fposmod(_speed * p, 1.0)
+	else:
+		_offset = fposmod(_offset + _speed * fposmod(p - _last_phase, 1.0), 1.0)
+	_last_phase = p
+	_mat.set_shader_parameter("offset", _offset)
 
 
 ## 0 ok, 1 overload, 2 dead, 3 leak, 4 isolated.

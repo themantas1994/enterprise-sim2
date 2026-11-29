@@ -6,7 +6,7 @@ extends Control
 ## forcefield ring, coolant jackets and the plasma exit feeding the two EPS trunks. One AnimClock supplies the phase; it is advanced
 ## in `_process` only while the view is visible and moving. `compact` is the strip used inside the Warp core panel: the same art
 ## turned on its side, without coolant, trunks and captions. A PerfGuard (Paulo, Q8 B) drops the particles and flicker when frames
-## stay slow. Tuning constants are ledger rows D-ANIM-### (Task 9).
+## stay slow. Tuning constants: ledger rows D-ANIM-006 to D-ANIM-013 and D-ANIM-017 to D-ANIM-020.
 
 const SHIP_PATH := "res://ships/1701d.json"
 const REACTION := preload("res://ui/anim/core_reaction.gdshader")
@@ -68,6 +68,8 @@ var _anti_tabs: Array = []
 var _matter_line: FlowLine
 var _anti_line: FlowLine
 var _beam: FlowLine
+var _leak_icon: Node2D
+var _dirs := {}
 var _trunks := {}                      # conduit id -> FlowLine
 var _rings: Array[FlowLine] = []
 var _jackets: Array[FlowLine] = []
@@ -82,7 +84,6 @@ func _init() -> void:
 	clip_contents = true
 	_build()
 	resized.connect(_layout)
-	UiSettings.bus.changed.connect(_on_setting)
 	_apply_mode()
 	apply({})
 
@@ -98,8 +99,15 @@ func _disconnect_host() -> void:
 		host.snapshot_ready.disconnect(_on_snapshot)
 
 
+func _enter_tree() -> void:
+	if not UiSettings.bus.changed.is_connected(_on_setting):
+		UiSettings.bus.changed.connect(_on_setting)
+
+
 func _exit_tree() -> void:
 	_disconnect_host()
+	if UiSettings.bus.changed.is_connected(_on_setting):
+		UiSettings.bus.changed.disconnect(_on_setting)
 
 
 func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
@@ -119,6 +127,28 @@ func lit_count() -> int:
 ## kind "matter" or "anti".
 func stream_active(kind: String) -> bool:
 	return float(_m.get("matter" if kind == "matter" else "anti", 0.0)) > 0.0
+
+
+## Injector tabs lit: matter (3 tabs for the 6 matter injectors) and antimatter (one per injector).
+func matter_tabs_lit() -> int:
+	return _tabs_lit(float(_m.get("matter", 0.0)))
+
+
+func anti_tabs_lit() -> int:
+	return _tabs_lit(float(_m.get("anti", 0.0)))
+
+
+static func _tabs_lit(fraction: float) -> int:
+	return clampi(ceili(fraction * 3.0 - 0.0001), 0, 3)
+
+
+func leak_icon_kind() -> String:
+	if not _leak_icon.visible:
+		return ""
+	for c: Node in _leak_icon.get_children():
+		if (c as Node2D).visible:
+			return str(c.name)
+	return ""
 
 
 func particles_emitting() -> bool:
@@ -148,7 +178,7 @@ func shader_phase() -> float:
 
 ## The text of a hub box: its name and the power passing through it in the ship's power unit (no rating, so no percentage).
 func hub_text(id: String) -> String:
-	var flow := FlowModel.node_flow(_snap, _topology(), id)
+	var flow := FlowModel.node_flow(_snap, _topology(), id, _dirs)
 	var u := unit
 	if u == "" and host != null and host.has_method("power_unit"):
 		u = str(host.power_unit())
@@ -222,6 +252,8 @@ func _build() -> void:
 		_jackets.append(_line(FlowLine.KIND_COOLANT, [Vector2(x, -280), Vector2(x, 280)], 4.0, _side_art))
 	for y: float in [-230.0, -150.0, 150.0, 230.0]:
 		_jackets.append(_line(FlowLine.KIND_COOLANT, [Vector2(-190, y), Vector2(-100, y)], 3.0, _side_art))
+	_leak_icon = FlowIcons.make(Vector2(-206, 0))       # drop for a leaking loop, valve for an isolated one
+	_side_art.add_child(_leak_icon)
 	# screen-space captions: hub boxes and injector counts
 	for id in ["eps_hub_a", "eps_hub_b"]:
 		var panel := Panel.new()
@@ -336,24 +368,25 @@ func apply(snap: Dictionary) -> void:
 	elif _hold_by_lost:
 		clock.hold = false
 		_hold_by_lost = false
-	var fault := view == FlowModel.V_FAULT
+	_dirs = FlowModel.directions(snap, _topology())
 	var matter := float(_m["matter"])
 	var anti := float(_m["anti"])
+	# a lost injector thins its stream (6 design units at full strength down to 3) and hollows its tab
 	_matter_line.apply({"dir": 1, "rate": matter, "state": FlowModel.S_OK if matter > 0.0 else FlowModel.S_DEAD}, clock)
-	_set_width(_matter_line, 6.0)
-	var anti_rate := anti * (0.5 if fault else 1.0)
-	_anti_line.apply({"dir": 1, "rate": anti_rate, "state": FlowModel.S_OK if anti > 0.0 else FlowModel.S_DEAD}, clock)
-	_set_width(_anti_line, 3.0 if fault else 6.0)
+	_set_width(_matter_line, 3.0 + 3.0 * matter)
+	_anti_line.apply({"dir": 1, "rate": anti, "state": FlowModel.S_OK if anti > 0.0 else FlowModel.S_DEAD}, clock)
+	_set_width(_anti_line, 3.0 + 3.0 * anti)
 	var output := float(_m["output"])
 	_beam.apply({"dir": 1, "rate": output, "state": FlowModel.S_OK if output > 0.0 and not dead_all else FlowModel.S_DEAD}, clock)
 	for id: String in _trunks:
-		var tm := FlowModel.conduit(snap, id)
+		var tm := FlowModel.conduit(snap, id, _dirs)
 		if dead_all:
 			tm = {"dir": 0, "rate": 0.0, "state": FlowModel.S_DEAD}
 		(_trunks[id] as FlowLine).apply(tm, clock)
 	var cm := FlowModel.coolant(snap, "coolant_core")
 	for j in _jackets:
 		j.apply(cm, clock)
+	FlowIcons.show_kind(_leak_icon, "drip" if cm["state"] == FlowModel.S_LEAK else ("valve" if cm["state"] == FlowModel.S_ISOLATED else ""))
 	var field := float(_m["field"])
 	for r in _rings:
 		r.visible = field > 0.0
@@ -398,24 +431,24 @@ func _style_frame(view: String) -> void:
 			sb.bg_color = Color(0, 0, 0, 0)          # unlit: a hollow outline, not a missing pill
 			sb.border_color = TngTokens.DIM
 			sb.set_border_width_all(2)
-	_style_tabs(_matter_tabs, float(_m["matter"]) > 0.0, TngTokens.PALE_BLUE, white, -1)
-	_style_tabs(_anti_tabs, float(_m["anti"]) > 0.0, TngTokens.SALMON, white, 1 if view == FlowModel.V_FAULT else -1)
+	_style_tabs(_matter_tabs, matter_tabs_lit(), float(_m["matter"]) > 0.0, TngTokens.PALE_BLUE, white)
+	_style_tabs(_anti_tabs, anti_tabs_lit(), float(_m["anti"]) > 0.0, TngTokens.SALMON, white)
 
 
-## `hollow_index` is the tab of an injector fault: always an outline in the still picture, flickering while moving.
-func _style_tabs(tabs: Array, active: bool, color: Color, white: bool, hollow_index: int) -> void:
+## `lit` tabs are filled. While the stream is on, a tab that is not lit is a hollow outline in the stream colour (an injector is
+## out); with the stream off every tab is a dim outline.
+func _style_tabs(tabs: Array, lit: int, active: bool, color: Color, white: bool) -> void:
 	for i in tabs.size():
 		var sb: StyleBoxFlat = tabs[i]["style"]
-		var on := active and i != hollow_index
 		if white:
 			sb.bg_color = Color.WHITE
 			sb.set_border_width_all(0)
-		elif on:
+		elif i < lit:
 			sb.bg_color = color
 			sb.set_border_width_all(0)
 		else:
 			sb.bg_color = Color(0, 0, 0, 0)
-			sb.border_color = color if (active and i == hollow_index) else TngTokens.DIM
+			sb.border_color = color if active else TngTokens.DIM
 			sb.set_border_width_all(2)
 
 
@@ -460,10 +493,18 @@ func _push_phase() -> void:
 	_mat.set_shader_parameter("phase", p)
 	for l: FlowLine in [_matter_line, _anti_line, _beam] + _rings + _jackets + _trunks.values():
 		l.set_phase(p)
-	if view_state() == FlowModel.V_FAULT and clock.is_moving() and not perf.degraded:
-		(_anti_tabs[1]["panel"] as Panel).modulate.a = 1.0 if fmod(p * FLICKER_STEPS, 1.0) < 0.55 else FLICKER_LOW
-	else:
-		(_anti_tabs[1]["panel"] as Panel).modulate.a = 1.0
+	# the first tab of a part-lit row (a lost injector) flickers while moving; it stays a hollow outline in the still picture
+	for tabs: Array in [_matter_tabs, _anti_tabs]:
+		for t: Dictionary in tabs:
+			(t["panel"] as Panel).modulate.a = 1.0
+	var flick := clock.is_moving() and not perf.degraded and view_state() != FlowModel.V_LOST
+	if flick:
+		var am := anti_tabs_lit()
+		if float(_m.get("anti", 0.0)) > 0.0 and am < 3:
+			(_anti_tabs[am]["panel"] as Panel).modulate.a = 1.0 if fmod(p * FLICKER_STEPS, 1.0) < 0.55 else FLICKER_LOW
+		var mm := matter_tabs_lit()
+		if float(_m.get("matter", 0.0)) > 0.0 and mm < 3:
+			(_matter_tabs[mm]["panel"] as Panel).modulate.a = 1.0 if fmod(p * FLICKER_STEPS, 1.0) < 0.55 else FLICKER_LOW
 
 
 func _process(delta: float) -> void:
