@@ -463,3 +463,26 @@ One line per spawn: agent, task, model, effort, result. All ran as `general-purp
 - Not in the manual (searched): Bussard collection rate and tank (5.6), core and phaser power in MW (5.2, 11.1), fuel use per warp factor (5.4, 5.5), EPS trunk capacities and shed order (7.1, 3.5), coolant outside the SIF, damage control teams and repair times, torpedo load and reload times (11.4), tractor draw (7.5), auto-destruct countdown limits (11.9), SIF/IDF standby draw (2.5, 2.6, 15.5, 15.6), whether the two lateral phaser arrays are inside the twelve (11.1), the latch pairing (2.7). D-DEST-004/005 print torpedo equivalents that do not scale with the MJ figures; the sim uses neither.
 - Documented, not modelled (entries in `documented_simplifications`): Level 3 and 4 diagnostics at alert, torpedo priming per alert, Level 5 at the start of Reduced Power, SIF-threat ejection trigger (D-SAFE-004), cold core not started by an alert, auto-destruct authority order, evacuation time compressed to 30 s game time, ShipRuntime save/load (Phase 7).
 - Process: the full headless suite takes about 10 minutes (9 min 41 s in Mae's run), not 2 as in earlier notes. A usage limit (HTTP 429) interrupted Kit and Lyra once during the fix round; their unsaved edits were redone from the written brief.
+
+### Verification (Phase 6, run 2026-11-29 by the main session on the final tree, c280e99)
+
+Each step ran with `set -o pipefail`, its own log and its real exit status.
+
+| step | exit |
+|---|---|
+| scripts/install_godot.sh, scripts/install_gdunit4.sh (pinned) | 0 / 0 |
+| scripts/check_sim_purity.sh | 0 |
+| python3 -I scripts/check_ship_sources.py | 0 |
+| scripts/selftest_checks.sh | 0 |
+| scripts/run_tests.sh: 398 test cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans | 0 |
+| scripts/setup_android.sh (SDK and throwaway debug keystore, outside the repo) | 0 |
+| scripts/export.sh linux / windows / android (debug) | 0 / 0 / 0 |
+| cleanup grep of criterion 1 (build/ deleted first) | prints no file (exit 1) |
+
+Screenshots: 30 PNGs (14 panels plus the station menu, at 1280x720 and at the phone size 2160x1080 px, density 2.5) in docs/screens/1701d/, rendered by the desktop build windowed under Xvfb with the Compatibility renderer, after the UI fixes (no earlier driver existed; the throwaway driver lives outside the repo). They show the top screen of each panel only: long panels (nacelles, weapons, deflector, computer, environment) have readouts below the fold that were not imaged. Touch-target size and clipping are checked by code in tests/ui (48 dp, `is_clipped`, no truncated captions at 1280x720 and 864x432 dp), not only by eye. Remaining visual notes from Mae: the tab strip scrolls and is cut at the right edge by design; the Bussard and Generator buttons render as dim "OFF" buttons that read as disabled; shield strength reads 6 percent after only 6 s of sim time in the screenshot.
+
+Not verified: the Android emulator smoke test (no /dev/kvm here; Phases 4 and 5 were the same), Windows and Android runtime behaviour (exports only), the GitHub Actions run on the PR (see the PR), the lower parts of long panels in screenshots, and the sim at runtime save/load (Phase 7).
+
+### Plan check (Phase 6)
+
+Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium, Kit sonnet/medium (resumed twice), Lyra sonnet/medium (resumed twice), Mae sonnet/medium (resumed once), Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Lyra, Mae, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit, Lyra and Mae were resumed more than the plan assumed, and a usage limit (HTTP 429) interrupted the fix round once; (3) the suite takes about 10 minutes, not 2; (4) the emulator step is not verified; (5) no model call failed, so the re-run rule was not used; (6) Mae and Greta did not find their memory slugs (no memory folder for them), Nell read agent-realsim-reviewer as persona only.
