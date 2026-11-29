@@ -94,6 +94,8 @@ Each panel is a Godot scene bound to the sim through the read/write interface in
 | Environment | Phase 6 | life support, atmosphere, gravity per deck, reserve time, fire |
 | Computer and diagnostics | Phase 6 | core load and status, diagnostics level runner |
 | Engineering log | Phase 6 | bridge orders, event history |
+| Core cutaway | Phase 8 | animated warp core: matter and antimatter streams, reaction chamber, frame, field, coolant, plasma exit |
+| Flow map | Phase 8 | ship-wide EPS, coolant and plasma flow, layers, overload, leak and offline lines |
 
 Navigation: station menu plus quick tabs; on large screens two or three panels side by side.
 
@@ -102,7 +104,8 @@ Navigation: station menu plus quick tabs; on large screens two or three panels s
 Black background, flat colour, no bevels; rounded elbow frames, pill buttons, horizontal bars with numeric
 labels; pastel palette (peach, salmon, lavender, pale blue, tan) with red for alerts; tall condensed upper-case
 sans (Antonio, OFL); all touch with short chirps; alert states change colour and blink. Colour-blind safe alerts
-(shape and blink, not colour only). One theme and widget kit in `ui/themes/tng/`.
+(shape and blink, not colour only). One theme and widget kit in `ui/themes/tng/`. Animated displays (Phase 8, `ui/anim/`) read snapshots only; every state also
+shows by shape (chevrons, hatching, outlines), and reduced motion gives a still picture.
 
 ## 6. Platforms and input
 
@@ -120,7 +123,7 @@ enterprise-sim2/
   sim/systems/     # 1701-D systems
   sim/scenarios/   # scripted events
   ships/1701d.json # every value with a ledger id
-  ui/widgets/  ui/themes/tng/  ui/panels/
+  ui/widgets/  ui/themes/tng/  ui/panels/  ui/anim/
   tests/           # GdUnit4
   docs/            # PLAN.md, sources.md, decisions/, progress.md, screens/1701d/
   scripts/  .github/workflows/build.yml
@@ -155,7 +158,14 @@ Each phase ends with its acceptance checks passing locally and in CI.
 7. **Polish and platforms**: runtime save/load, theme rebuild on resize and rotation, audio, accessibility
    options, free-play mode with random faults, Android emulator smoke test, Windows check.
 
-8. **Extras (optional)**: LAN multi-station mode, scenario editor, signed Android release.
+8. **Animated engineering displays**: an animated warp core cutaway (matter/antimatter reaction) and a ship-wide
+   flow map (EPS, coolant, plasma), scene nodes with shaders and particles driven by snapshots only. Design:
+   `docs/superpowers/specs/2026-11-29-animated-engineering-displays-design.md`; plan:
+   `docs/superpowers/plans/2026-11-29-animated-engineering-displays.md`.
+   Accept: the acceptance list of the design; `sim/` unchanged; screenshots of both views at 1280x720 and on the phone
+   size in the listed states; all checks and tests pass; CI green. Plasma flow is presentation only (no plasma network).
+
+9. **Extras (optional)**: LAN multi-station mode, scenario editor, signed Android release.
 
 ## 9. Verification
 

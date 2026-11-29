@@ -1,6 +1,6 @@
 # Animated engineering displays: design
 
-Status: draft for Paulo's approval, 2026-11-29. Becomes the main work of Phase 8; the optional extras (LAN
+Status: approved by Paulo, 2026-11-29 (plan: `docs/superpowers/plans/2026-11-29-animated-engineering-displays.md`). Becomes the main work of Phase 8; the optional extras (LAN
 multi-station mode, scenario editor, signed Android release) move to an optional Phase 9.
 
 ## Intent and why
@@ -118,6 +118,8 @@ Scenes and code live in `ui/anim/` (new); view-model logic is separate from node
 - C3 No flow strips in existing panels; tapping a flow line selects its component (droppable).
 - C4 Performance bar: 60 fps desktop, 30 fps or better on a mid-range phone; the second is not verifiable here.
 - C5 Reduced motion is the only effects switch; no separate quality setting.
+- C6 The two new panels are added to the `panels` map in `ships/1701d.json`, which changes the ship-data hash stored in
+  saves: saves made before this phase are refused once, with the existing reason message. No sim value changes.
 
 ## Left to the builder
 
