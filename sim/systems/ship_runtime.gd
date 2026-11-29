@@ -41,10 +41,12 @@ extends RefCounted
 ##     env_limit_set {value}, shelter_order {value}, fire_contain {zone}, fire_isolate {zone, value}, fire_vent {zone,
 ##     co_order}; shield_compensation_set {value}; dock_set {value}. set_mode also takes external_support and
 ##     separated_flight. Raw hooks for tests and scenarios (send_debug only): fire_ignite {zone, level},
-##     latent_fault {target, amount, at}, nacelle_fault {target, rate}.
+##     latent_fault {target, amount, at}, nacelle_fault {target, rate}. Phase 7 (ADR 0004): save(), from_save(d,
+##     ship_raw), start_free_play(seed), officer_available {officer, value}.
 ## snapshot().ship also has nacelles, deflector, tractor, rcs, separation, computer, weapons, environment and `log`.
 
 const DEFAULT_SHIP := "res://ships/1701d.json"
+const SAVE_VERSION := 1
 const ALERTS := ["green", "yellow", "red"]
 const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "external_support", "separated_flight"]
 const GENERIC := [
@@ -81,6 +83,7 @@ var separation: SeparationSystem
 var computer: ComputerSystem
 var weapons: WeaponsSystem
 var environment: EnvironmentSystem
+var free_play: FreePlaySystem
 var systems: Array = []
 var log_entries: Array = []
 
@@ -150,8 +153,9 @@ func _build_state() -> void:
 	computer = ComputerSystem.new()
 	weapons = WeaponsSystem.new()
 	environment = EnvironmentSystem.new()
+	free_play = FreePlaySystem.new()
 	log_entries = []
-	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, deflector, separation, propulsion, weapons, environment, dc]
+	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, deflector, separation, propulsion, weapons, environment, dc, free_play]
 	for s: ShipSystem in systems:
 		s.setup(self)
 
@@ -324,6 +328,16 @@ func scenario_ids() -> Array:
 	return ScenarioRegistry.ids()
 
 
+## Rebuilds the ship state from the ship data, applying the scenario's prepare() to a copy first (never to the file).
+func _build_for(sc: ScenarioBase) -> void:
+	var base := data
+	data = base.duplicate(true)
+	if sc != null:
+		sc.prepare(data)
+	_build_state()
+	data = base
+
+
 ## Resets the ship in place (same object and seed, state rebuilt from the ship file) and starts the scenario.
 ## Returns false, touching nothing, for an unknown id or an invalid runtime.
 func start_scenario(id: String) -> bool:
@@ -332,14 +346,149 @@ func start_scenario(id: String) -> bool:
 	var sc := ScenarioRegistry.create(id)
 	if sc == null:
 		return false
-	var base := data
-	data = base.duplicate(true)
-	sc.prepare(data)
-	_build_state()
-	data = base
+	_build_for(sc)
 	scenario = sc
 	sc.setup(self)
 	return true
+
+
+## Resets the ship like start_scenario and starts seeded free play (ADR 0004 section 2). seed_value < 0 keeps the
+## current seed. Returns false, touching nothing, for an invalid runtime.
+func start_free_play(seed_in: int = -1) -> bool:
+	if not valid:
+		return false
+	if seed_in >= 0:
+		seed_value = seed_in
+	_build_for(null)
+	free_play.start(seed_value)
+	return true
+
+
+# ---- save and load (ADR 0004 section 1) --------------------------------------------------------------------
+
+static func _sys_key(s: ShipSystem) -> String:
+	return str(s.get_script().get_global_name())
+
+
+## Complete state as a JSON-safe Dictionary; floats are bit-exact (one base64 variant blob, like Sim.save).
+func save() -> Dictionary:
+	var sys := {}
+	for s: ShipSystem in systems:
+		sys[_sys_key(s)] = s.save_state()
+	var sc: Variant = null
+	if scenario != null:
+		sc = {"id": scenario.id, "vars": ShipSystem.vars_save(scenario)}
+	var state := {
+		"systems": sys, "setpoints": setpoints, "sent_out": _sent_out, "sent_demand": _sent_demand,
+		"sent_priority": _sent_priority, "scales": _scales, "managed_demands": managed_demands,
+		"destroyed": destroyed, "destroyed_reason": destroyed_reason, "ship_events": ship_events,
+		"log_entries": log_entries, "missing_tunes": missing_tunes, "scenario": sc,
+	}
+	return {
+		"version": SAVE_VERSION, "kind": "ship_runtime", "ship_id": str(raw.get("registry", "")),
+		"seed": str(seed_value), "rng_seed": str(rng.seed), "rng_state": str(rng.state), "tick": tick,
+		"sim": sim.save(), "state": Marshalls.raw_to_base64(var_to_bytes(state)),
+	}
+
+
+## Rebuilds a runtime from save() output (also after a JSON round trip). Returns null, touching nothing, for a
+## malformed, wrong-version, wrong-ship or wrong-type save. `ship_data_raw` empty = the default ship file.
+static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRuntime:
+	var raw_data := ship_data_raw if not ship_data_raw.is_empty() else ShipData.read_file(DEFAULT_SHIP)
+	if raw_data.is_empty() or not _header_ok(d, raw_data):
+		return null
+	var blob_raw := Marshalls.base64_to_raw(d["state"])
+	if blob_raw.is_empty():
+		return null
+	var st: Variant = bytes_to_var(blob_raw)
+	if typeof(st) != TYPE_DICTIONARY or not _blob_ok(st):
+		return null
+	var loaded := Sim.from_save(d["sim"])
+	if loaded == null or loaded.tick != int(d["tick"]):
+		return null
+	var sc: ScenarioBase = null
+	var sc_state: Variant = st["scenario"]
+	if sc_state != null:
+		sc = ScenarioRegistry.create(sc_state["id"])
+		if sc == null:
+			return null
+	var r := create_from_data(raw_data, String(d["seed"]).to_int())
+	if not r.valid:
+		r.dispose()
+		return null
+	r._build_for(sc)
+	var sys: Dictionary = st["systems"]
+	var ok := sys.size() == r.systems.size()
+	for s: ShipSystem in r.systems:
+		var key := _sys_key(s)
+		if not ok or typeof(sys.get(key)) != TYPE_DICTIONARY or not s.load_state(sys[key]):
+			ok = false
+			break
+	if ok and sc != null:
+		ok = ShipSystem.vars_load(sc, sc_state["vars"])
+		sc.set("_rt", r)
+		r.scenario = sc
+	if not ok:
+		r.dispose()
+		return null
+	r.sim = loaded
+	r.tick = loaded.tick
+	r.rng.seed = String(d["rng_seed"]).to_int()
+	r.rng.state = String(d["rng_state"]).to_int()
+	r.setpoints = st["setpoints"]
+	r._sent_out = st["sent_out"]
+	r._sent_demand = st["sent_demand"]
+	r._sent_priority = st["sent_priority"]
+	r._scales = st["scales"]
+	r.managed_demands = st["managed_demands"]
+	r.destroyed = st["destroyed"]
+	r.destroyed_reason = st["destroyed_reason"]
+	r.ship_events = st["ship_events"]
+	r.log_entries = st["log_entries"]
+	r.missing_tunes = st["missing_tunes"]
+	r._snap = loaded.snapshot()
+	for s: ShipSystem in r.systems:
+		s.after_load(r._snap)
+	return r
+
+
+static func _is_int_str(v: Variant) -> bool:
+	return typeof(v) == TYPE_STRING and String(v).is_valid_int()
+
+
+static func _header_ok(d: Dictionary, raw_data: Dictionary) -> bool:
+	var v: Variant = d.get("version")
+	if (typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT) or float(v) != float(SAVE_VERSION):
+		return false
+	if d.get("kind") != "ship_runtime" or typeof(d.get("ship_id")) != TYPE_STRING:
+		return false
+	if d["ship_id"] != str(raw_data.get("registry", "")):
+		return false
+	for k: String in ["seed", "rng_seed", "rng_state"]:
+		if not _is_int_str(d.get(k)):
+			return false
+	var t: Variant = d.get("tick")
+	if typeof(t) != TYPE_INT and typeof(t) != TYPE_FLOAT:
+		return false
+	if not is_finite(float(t)) or float(t) < 0.0 or float(t) != floorf(float(t)):
+		return false
+	return typeof(d.get("sim")) == TYPE_DICTIONARY and typeof(d.get("state")) == TYPE_STRING
+
+
+static func _blob_ok(st: Dictionary) -> bool:
+	var types := {
+		"systems": TYPE_DICTIONARY, "setpoints": TYPE_DICTIONARY, "sent_out": TYPE_DICTIONARY,
+		"sent_demand": TYPE_DICTIONARY, "sent_priority": TYPE_DICTIONARY, "scales": TYPE_DICTIONARY,
+		"managed_demands": TYPE_DICTIONARY, "destroyed": TYPE_BOOL, "destroyed_reason": TYPE_STRING,
+		"ship_events": TYPE_ARRAY, "log_entries": TYPE_ARRAY, "missing_tunes": TYPE_ARRAY,
+	}
+	for k: String in types:
+		if typeof(st.get(k)) != types[k]:
+			return false
+	var sc: Variant = st.get("scenario", 1)
+	if sc == null:
+		return true
+	return typeof(sc) == TYPE_DICTIONARY and typeof(sc.get("id")) == TYPE_STRING and typeof(sc.get("vars")) == TYPE_DICTIONARY
 
 
 ## Player command entry. Raw repair, damage and add_heat are not player commands (use assign_team etc.).

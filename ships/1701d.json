@@ -2035,6 +2035,11 @@
     }
   },
   "systems": {
+    "free_play": {
+      "grace_ticks": {"value": 3000, "source": "estimate", "reason": "first fault comes 5 minutes after the start so the player can settle (D-FREE-001)"},
+      "mean_gap": {"value": 6000, "source": "estimate", "reason": "mean extra gap between faults, about 6 faults per simulated hour (D-FREE-001)"},
+      "min_gap": {"value": 1800, "source": "estimate", "reason": "minimum gap after a fault is resolved (D-FREE-001)"}
+    },
     "warp": {
       "ambient_k": {"value": 300.0, "source": "estimate", "reason": "cold-system starting temperature, room temperature scale (D-CORE-004)"},
       "heat_k": {"value": 2500000.0, "source": "D-WARP-011"},

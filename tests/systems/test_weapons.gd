@@ -119,8 +119,9 @@ func test_auto_destruct_sequence_and_end_state() -> void:
 
 
 func test_auto_destruct_can_be_aborted_before_t_zero() -> void:
-	_rt.send({"type": "autodestruct_start", "by": "xo", "seconds": 30})
-	_rt.send({"type": "autodestruct_confirm", "by": "ops"})
+	# the authority order is enforced now (D-DEST-001, D-DEST-002): captain starts, first officer confirms
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "captain", "seconds": 30})).is_true()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "xo"})).is_true()
 	H.run(_rt, 20)
 	assert_bool(H.accepted(_rt, {"type": "autodestruct_abort", "by": "captain"})).is_true()
 	assert_str(_w()["autodestruct"]["state"]).is_equal("aborted")
@@ -140,3 +141,30 @@ func test_cruise_keeps_five_of_twelve_arrays_ready_at_cold_standby() -> void:
 	_rt.send({"type": "set_mode", "value": "reduced_power"})
 	H.run(_rt, 30)
 	assert_int(_w()["phasers"]["arrays_on"]).is_equal(0)  # D-MODE-027
+
+
+func test_autodestruct_authority_order_and_fallback() -> void:
+	var start := {"type": "autodestruct_start", "by": "xo", "seconds": 30}
+	assert_bool(H.accepted(_rt, start)).is_false()  # the captain starts (D-DEST-001)
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "ops", "seconds": 30})).is_false()
+	assert_bool(H.accepted(_rt, {"type": "officer_available", "officer": "captain", "value": false})).is_true()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "captain", "seconds": 30})).is_false()  # unavailable
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "ops", "seconds": 30})).is_false()  # xo still available
+	assert_bool(H.accepted(_rt, start)).is_true()  # fallback: first officer starts
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "captain"})).is_false()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "ops"})).is_true()  # xo started, ops confirms
+	H.run(_rt, 2)
+	var auth: Dictionary = _w()["autodestruct"]["auth"]
+	assert_str(auth["started_by"]).is_equal("xo")
+	assert_str(auth["confirmed_by"]).is_equal("ops")
+	assert_array(auth["unavailable"]).contains_exactly(["captain"])
+	assert_bool(H.accepted(_rt, {"type": "officer_available", "officer": "chief", "value": false})).is_false()
+	assert_bool(H.accepted(_rt, {"type": "officer_available", "officer": "xo"})).is_false()
+
+
+func test_ops_confirms_only_when_the_first_officer_is_unavailable() -> void:
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "captain", "seconds": 30})).is_true()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "ops"})).is_false()
+	H.accepted(_rt, {"type": "officer_available", "officer": "xo", "value": false})
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "xo"})).is_false()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "ops"})).is_true()

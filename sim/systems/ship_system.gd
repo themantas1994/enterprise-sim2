@@ -26,6 +26,55 @@ func handle(_cmd: Dictionary, _snap: Dictionary) -> Variant:
 	return null
 
 
+## Persistence (ADR 0004): every script variable except `rt`, `_rt` and the `_c_*` caches. `load_state` returns false,
+## changing nothing, when a key is missing or a value has another type than the variable's default.
+func save_state() -> Dictionary:
+	return ShipSystem.vars_save(self)
+
+
+func load_state(d: Dictionary) -> bool:
+	return ShipSystem.vars_load(self, d)
+
+
+## Called after load_state with the fresh snapshot, so a system can rebuild its `_c_*` caches.
+func after_load(_snap: Dictionary) -> void:
+	pass
+
+
+static func _persisted(obj: Object) -> Array:
+	var out: Array = []
+	for p: Dictionary in obj.get_property_list():
+		if (int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0:
+			continue
+		var n: String = p["name"]
+		if n == "rt" or n == "_rt" or n.begins_with("_c_") or n == "script":
+			continue
+		out.append(n)
+	return out
+
+
+static func vars_save(obj: Object) -> Dictionary:
+	var out := {}
+	for n: String in _persisted(obj):
+		out[n] = obj.get(n)
+	return out
+
+
+static func vars_load(obj: Object, d: Dictionary) -> bool:
+	var names := _persisted(obj)
+	if d.size() != names.size():
+		return false
+	for n: String in names:
+		if not d.has(n):
+			return false
+		var cur: Variant = obj.get(n)
+		if typeof(d[n]) != typeof(cur) or typeof(d[n]) == TYPE_OBJECT:
+			return false
+	for n: String in names:
+		obj.set(n, d[n])
+	return true
+
+
 ## Section for snapshot().ship[<name>].
 func section() -> Dictionary:
 	return {}
