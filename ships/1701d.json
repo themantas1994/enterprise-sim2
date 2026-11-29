@@ -2058,8 +2058,8 @@
       "esc_fire": {"value": 0.5, "source": "estimate", "reason": "fire level that raises the second warning (D-FREE-006)"},
       "inj_lead": {"value": 600, "source": "estimate", "reason": "injector fault warning lead, 60 s (D-FREE-007)"},
       "inj_rate": {"value": 0.0006, "source": "estimate", "reason": "coil heat added per tick by the injector fault (D-FREE-007)"},
-      "esc_coil_heat": {"value": 0.6, "source": "estimate", "reason": "coil heat that raises the second warning, well below the loss level 1.0 (D-FREE-007)"},
-      "esc_gap_ticks": {"value": 600, "source": "estimate", "reason": "least time between the second warning and any destructive state, measured by the probe tests (D-FREE-008)"}
+      "slow_esc_ticks": {"value": 1200, "source": "estimate", "reason": "time after which an unrepaired generator or computer core raises the second warning, inside the 1500-tick answer window (D-FREE-004, D-FREE-005)"},
+      "esc_coil_heat": {"value": 0.6, "source": "estimate", "reason": "coil heat that raises the second warning, well below the loss level 1.0 (D-FREE-007)"}
     },
     "warp": {
       "ambient_k": {"value": 300.0, "source": "estimate", "reason": "cold-system starting temperature, room temperature scale (D-CORE-004)"},

@@ -176,6 +176,7 @@ func _advance(f: Dictionary) -> void:
 			esc = float(rt.comp("warp_core")["temp"]) >= _t("esc_core_temp")
 		"sif_idf_loss", "computer_core_loss":
 			res = float(rt.comp(f["target"])["integrity"]) >= 100.0
+			esc = now - int(f["raised_tick"]) >= int(_t("slow_esc_ticks"))  # still down: nothing destructive, but a reminder
 		"fire":
 			res = float(rt.environment.fire[f["target"]]["level"]) <= 0.0
 			esc = float(rt.environment.fire[f["target"]]["level"]) >= _t("esc_fire")

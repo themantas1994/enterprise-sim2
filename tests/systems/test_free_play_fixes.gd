@@ -189,3 +189,63 @@ func test_other_draws_on_the_ship_generator_do_not_shift_the_faults() -> void:
 	], 9)
 	assert_int(a.size()).is_greater(2)
 	assert_array(a).is_equal(b)
+
+
+## Unanswered injector fault at `warp` after `warm_ticks` of flight: returns {escalation, destroyed} in ticks after the effect.
+func _injector_probe(warp: float, warm_ticks: int) -> Dictionary:
+	var rt := H.make(1)
+	rt.start_free_play(1)
+	rt.free_play.next_fault_ticks = 1000000
+	var pl := P.new()
+	pl.warp_factor = warp
+	rt.send({"type": "set_output", "target": "warp_core", "value": 5000.0})  # Warp 9.6 needs the full core output
+	for i in warm_ticks:
+		if i % 5 == 0:
+			pl.act(rt)
+		rt.step()
+	var heat0: float = rt.nacelles.heat["port"]
+	rt.free_play.raise_fault("nacelle_injector", "port")
+	var t0 := rt.tick
+	var out := {"escalation": -1, "destroyed": -1, "heat0": heat0, "warp": rt.propulsion.warp}
+	var eff := -1
+	for i in 4500:
+		rt.step()
+		for e: Dictionary in rt.ship_events:
+			if e["type"] == "free_play_fault":
+				eff = rt.tick
+			elif e["type"] == "free_play_escalation":
+				out["escalation"] = rt.tick - eff
+		if rt.destroyed:
+			out["destroyed"] = rt.tick - eff
+			break
+	rt.dispose()
+	return out
+
+
+func test_unanswered_injector_fault_keeps_600_ticks_between_second_warning_and_loss() -> void:
+	for case: Array in [[5.0, 100], [5.0, 6000], [9.6, 6000]]:  # Warp 5 as flown by the tests, Warp 9.6 with a nacelle at cruise temperature
+		var r := _injector_probe(case[0], case[1])
+		print("injector probe warp %s warm %s: heat before %s, second warning +%s, loss +%s" % [case[0], case[1], snappedf(r["heat0"], 0.01), r["escalation"], r["destroyed"]])
+		assert_float(r["warp"]).override_failure_message("ship not at warp %s" % case[0]).is_greater(case[0] - 0.5)
+		assert_int(r["escalation"]).is_greater(0)
+		assert_int(r["destroyed"]).is_greater(0)
+		assert_int(r["destroyed"] - r["escalation"]).override_failure_message("warp %s: gap %d" % [case[0], r["destroyed"] - r["escalation"]]).is_greater_equal(600)
+
+
+func test_generator_and_computer_faults_raise_a_second_warning_when_left_alone() -> void:
+	for fam: String in ["sif_idf_loss", "computer_core_loss"]:
+		var fp := _flying()
+		var rt: ShipRuntime = fp[0]
+		rt.free_play.raise_fault(fam, "sif_gen_p1" if fam == "sif_idf_loss" else "computer_core_p1")
+		var esc := -1
+		var eff := -1
+		for i in 2200:
+			rt.step()
+			for e: Dictionary in rt.ship_events:
+				if e["type"] == "free_play_fault":
+					eff = rt.tick
+				elif e["type"] == "free_play_escalation":
+					esc = rt.tick - eff
+		assert_int(esc).override_failure_message(fam).is_equal(1200)
+		assert_bool(rt.destroyed).is_false()
+		rt.dispose()
