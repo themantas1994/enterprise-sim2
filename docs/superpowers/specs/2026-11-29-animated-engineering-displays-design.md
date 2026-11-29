@@ -117,9 +117,18 @@ Scenes and code live in `ui/anim/` (new); view-model logic is separate from node
 - C2 Extras move to an optional Phase 9; PLAN.md sections 4 and 8 and the Phase 8 prompt are amended after approval.
 - C3 No flow strips in existing panels; tapping a flow line selects its component (droppable).
 - C4 Performance bar: 60 fps desktop, 30 fps or better on a mid-range phone; the second is not verifiable here.
-- C5 Reduced motion is the only effects switch; no separate quality setting.
+- C5 Reduced motion is the only effects switch the player sees; no separate quality setting. Amended 2026-11-29 (Paulo, Q8 B): the core view
+  also downgrades itself, see C7.
 - C6 The two new panels are added to the `panels` map in `ships/1701d.json`, which changes the ship-data hash stored in
   saves: saves made before this phase are refused once, with the existing reason message. No sim value changes.
+
+- C7 Paulo's answers of 2026-11-29 (progress.md, Phase 8 Decisions): inline execution; panels in the ship data (old saves refused once);
+  `core_cutaway` after `warp_core` and `flow_map` after `eps` in the station order; every consumer drawn by name (map scrolls on desktop,
+  fit to width with pan and zoom on phones); tap selects and shows a read-only details card; the compact core view in the Warp core panel
+  has a collapse toggle (collapsed by default on a phone in portrait); coolant lines are green, not pale blue; a core-view readout without a
+  sim source is dropped only after asking Paulo; automatic downgrade: when the core view's average frame time stays above 33 ms for
+  3 seconds it drops to flow only (no particles, no flicker) and stays there until the view is rebuilt. The map has no particles and is
+  not downgraded. Particle budgets come from ADR 0005.
 
 ## Left to the builder
 

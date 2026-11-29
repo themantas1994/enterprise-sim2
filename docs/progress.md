@@ -606,3 +606,41 @@ PR); manual page checks by Nell (the manual was out of her reach: she compared w
 manual value).
 
 Values the manual could not confirm: none were looked up; all new values are game tuning (`estimate` rows).
+
+## Phase 8: animated engineering displays (2026-11-29)
+
+Goal (PLAN.md section 8, milestone 8): an animated warp core cutaway and a ship-wide flow map (EPS, coolant, plasma), scene
+nodes with shaders and particles driven by snapshots only. `sim/` does not change. Design:
+`docs/superpowers/specs/2026-11-29-animated-engineering-displays-design.md`; plan:
+`docs/superpowers/plans/2026-11-29-animated-engineering-displays.md`.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was reset to
+`origin/main` (76fdd8a, 0 ahead, 0 behind).
+
+### Decisions (Paulo, 2026-11-29; eight questions asked in one message)
+
+| id | decision | effect |
+|---|---|---|
+| Q1 | A: inline. Orson does Tasks 1 to 8 and 10; Mae (sonnet, medium) does the Task 9 screenshots; Greta (sonnet, high, G1) reviews at the end | no Lyra; Nell and Nora not used |
+| Q2 | A: register both panels in the `panels` map of `ships/1701d.json` | every save made before this phase is refused once ("ship data changed"); Task 8 documents it |
+| Q3 | B: `core_cutaway` right after `warp_core`, `flow_map` right after `eps` | `PANEL_ORDER` in `ui/sim_host.gd` gets both ids; Task 8 test pins the order |
+| Q4 | A: every consumer by name, design space about 1120 wide and up to 960 tall; vertical scroll on desktop, fit to width with pan and zoom on phones | plan as written |
+| Q5 | not answered, so DEFAULT A: tap or click selects a line or node and shows a read-only details card (id, load against rated, state, heat, one-line hint) | no jump button, no commands from the map |
+| Q6 | B: compact core view in the Warp core panel with a collapse toggle; expanded on desktop and landscape, collapsed by default on a phone in portrait | Task 8 toggle and a test of the default per layout |
+| Q7a | coolant lines use GREEN (`TngTokens.GREEN`), not pale blue, so they differ from the matter streams | Tasks 5, 7, 9; the coolant row of the state legend and the leak drip keep their shape cues |
+| Q7b | show only readouts the sim provides; if one has no source, ask Paulo how to proceed | see "Open question" below |
+| Q7c | DEFAULT: flow map as in the mockup with every conduit covered | plan as written |
+| Q8 | B: automatic downgrade of the core view: average frame time above 33 ms for 3 seconds drops that view to flow only (no particles) | amends design decision C5; new `PerfGuard` (Task 6) and ledger rows |
+
+Q8 details I chose (not in the answer): the guard applies to `CoreView` (full and compact), not to the flow map (it has no particles);
+it counts only frames in which the clock is moving (not held, not reduced motion, view visible); once tripped it stays tripped until the
+view is rebuilt (no flapping); it never touches the shared `AnimClock` of other views.
+
+### Open question (Q7b)
+
+The mockups show a load percentage on EPS hubs and nodes (EPS HUB A 71%). In the ship data those are `junctions`, which have no
+rating, so the sim gives them `load` 0 and no percentage. Trunks and sub-trunks (`eps_trunk_a`, `eps_sub_*`) are conduits and do have
+`load`. Every other core readout in the mockup has a sim source: stage, output (`cap`, setpoint), ratio, pressure_kpa, field_pct,
+alignment, matter_usable (6 injectors, not 3), antimatter_usable (3), core temp (component `temp`), containment (`breach`, reactor
+state). Waiting for Paulo's answer before Tasks 6 and 7.
+
