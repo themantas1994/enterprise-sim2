@@ -12,6 +12,14 @@ func _group_defs() -> Array:
 	return [["TEAMS", ["dc_team"]]]
 
 
+func _local_state() -> Dictionary:
+	return {"team_sel": _team_sel}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	_team_sel = str(d.get("team_sel", _team_sel))
+
+
 func team() -> String:
 	if _team_sel != "" and ids.has(_team_sel):
 		return _team_sel

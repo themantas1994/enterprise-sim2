@@ -24,6 +24,14 @@ func _collapse_numbered() -> bool:
 	return true
 
 
+func _local_state() -> Dictionary:
+	return {"by": _by}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	_by = str(d.get("by", _by))
+
+
 func by() -> String:
 	return _by
 

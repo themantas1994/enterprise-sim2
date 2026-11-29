@@ -89,13 +89,23 @@ func capture_state() -> Dictionary:
 	var sc: Array = []
 	for c: ScrollContainer in _scrolls():
 		sc.append(c.scroll_vertical)
-	return {"selected": selected, "armed": _armed.duplicate(), "arm_tick": _arm_tick, "vals": vals, "scroll": sc}
+	return {"selected": selected, "armed": _armed.duplicate(), "arm_tick": _arm_tick, "vals": vals, "scroll": sc, "local": _local_state()}
+
+
+## Panel-local selections (a chosen authority, a diagnostics target, a chosen team) that a rebuild must keep.
+func _local_state() -> Dictionary:
+	return {}
+
+
+func _set_local_state(_d: Dictionary) -> void:
+	pass
 
 
 func restore_state(d: Dictionary) -> void:
 	var sel := str(d.get("selected", ""))
 	if sel != "" and wide_ids.has(sel):
 		select(sel)
+	_set_local_state(d.get("local", {}))
 	_arm_tick = int(d.get("arm_tick", _arm_tick))
 	var vals: Dictionary = d.get("vals", {})
 	for k: String in vals:
