@@ -78,8 +78,9 @@ func _press_save() -> void:
 		_show("Slot name: 1 to %d letters, digits, - or _" % SimHostNames.MAX, true)
 		_refresh(true)
 		return
-	if host.slot_names().has(n) and not _confirm("save:" + n):
-		_show("Slot %s exists: press SAVE again to overwrite" % n, false)
+	var existing: String = host.resolve_slot(n)
+	if existing != "" and not _confirm("save:" + existing.to_lower()):
+		_show("Slot %s exists: press SAVE again to overwrite" % existing, false)
 		return
 	_armed = ""
 	if host.save_slot(n):

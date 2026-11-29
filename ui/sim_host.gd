@@ -227,6 +227,15 @@ func slot_path(slot: String) -> String:
 	return "%s/%s.json" % [save_dir, slot]
 
 
+## The existing slot whose name equals `slot` ignoring case ("" when none): "Alpha" and "alpha" are one file
+## on Windows and macOS, so they are one slot everywhere.
+func resolve_slot(slot: String) -> String:
+	for n in slot_names():
+		if n.to_lower() == slot.to_lower():
+			return n
+	return ""
+
+
 func _slot_fail(message: String) -> bool:
 	last_error = message
 	return false
@@ -243,7 +252,8 @@ func save_slot(slot: String) -> bool:
 		return _slot_fail("the ship could not be saved")
 	if DirAccess.make_dir_recursive_absolute(save_dir) != OK:
 		return _slot_fail("cannot create " + save_dir)
-	var final_path := slot_path(slot)
+	var existing := resolve_slot(slot)
+	var final_path := slot_path(existing if existing != "" else slot)
 	var tmp := final_path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -269,7 +279,8 @@ func save_slot(slot: String) -> bool:
 func load_slot(slot: String) -> bool:
 	if not valid_slot(slot):
 		return _slot_fail("invalid slot slot")
-	var path := slot_path(slot)
+	var found := resolve_slot(slot)
+	var path := slot_path(found if found != "" else slot)
 	if not FileAccess.file_exists(path):
 		return _slot_fail("no such save: " + slot)
 	var parsed: Variant = _parse(path)
@@ -303,9 +314,10 @@ func _parse(path: String) -> Variant:
 
 
 func delete_slot(slot: String) -> bool:
-	if not valid_slot(slot) or not FileAccess.file_exists(slot_path(slot)):
+	var found := resolve_slot(slot)
+	if not valid_slot(slot) or found == "":
 		return _slot_fail("no such save")
-	if DirAccess.remove_absolute(slot_path(slot)) != OK:
+	if DirAccess.remove_absolute(slot_path(found)) != OK:
 		return _slot_fail("cannot delete " + slot)
 	last_error = ""
 	return true

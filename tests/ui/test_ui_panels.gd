@@ -7,7 +7,7 @@ const F := preload("res://tests/ui/ui_fixtures.gd")
 const FakeRuntime := preload("res://tests/ui/fake_runtime.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const PANELS := ["msd", "warp_core", "fuel", "eps", "shields", "impulse", "sif_idf", "damage_control"]
-const HOST_API := ["snapshot", "prev", "snapshot_ready", "scenario_changed", "panel_ids", "panel_title", "panel_components", "all_ids", "power_unit", "send", "scenario_ids", "start_scenario", "load_errors", "has_runtime", "start_free_play", "save_slot", "load_slot", "delete_slot", "slot_names", "slot_info", "last_error"]
+const HOST_API := ["snapshot", "prev", "snapshot_ready", "scenario_changed", "panel_ids", "panel_title", "panel_components", "all_ids", "power_unit", "send", "scenario_ids", "start_scenario", "load_errors", "has_runtime", "start_free_play", "save_slot", "load_slot", "delete_slot", "slot_names", "slot_info", "last_error", "resolve_slot"]
 
 
 func after_test() -> void:

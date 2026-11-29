@@ -729,3 +729,32 @@ func test_resize_rebuilds_are_debounced_and_scroll_restore_is_single() -> void:
 	assert_int((main._node._scrolls()[0] as ScrollContainer).scroll_vertical).is_equal(40)
 	main.queue_free()
 	await _frames(3)
+
+
+func test_slot_names_reject_windows_device_names_and_match_case_insensitively() -> void:
+	for bad in ["CON", "con", "Prn", "AUX", "nul", "COM1", "com9", "LPT1", "lpt9", "con.json", "NUL.txt"]:
+		assert_bool(SimHostNames.valid(bad)).override_failure_message(bad).is_false()
+	for good in ["slot1", "COM10", "console", "com", "LPT0", "a-b_c"]:
+		assert_bool(SimHostNames.valid(good)).override_failure_message(good).is_true()
+	var host := _real_host()
+	assert_bool(host.save_slot("Alpha")).is_true()
+	for i in 3:
+		host.step_once()
+	assert_bool(host.save_slot("alpha")).is_true()   # the same slot, not a second file
+	assert_array(host.slot_names()).is_equal(["Alpha"])
+	assert_int(int(host.slot_info("Alpha")["tick"])).is_equal(3)
+	assert_bool(host.load_slot("ALPHA")).is_true()
+	assert_bool(host.save_slot("CON")).is_false()
+	# the screen asks for confirmation before overwriting a slot whose name differs only in case
+	_size("desktop")
+	var main := _main(host)
+	await _frames()
+	main.show_saves()
+	await _frames(2)
+	var screen: SaveLoadScreen = main._node
+	screen._name.text = "aLPHA"
+	screen.find_child("slot_save", true, false).pressed.emit()
+	assert_str(screen._armed).is_not_empty()
+	assert_int(int(host.slot_info("Alpha")["tick"])).is_equal(3)
+	main.queue_free()
+	await _frames(3)
