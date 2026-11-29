@@ -632,3 +632,34 @@ func test_every_screen_fits_at_all_sizes_and_text_scales() -> void:
 			await _frames(3)
 	UiSettings.text_scale = 1.0
 	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems.slice(0, 60)))).is_empty()
+
+
+# --- fix round: notice, panel selections, restore, debounce, names, authority, orientation, text cap, layout ---
+
+func test_a_notice_does_not_outlive_its_run() -> void:
+	_size("desktop")
+	var hr := _fake_host()
+	hr[1].tick = 5000
+	var main := _main(hr[0])
+	await _frames()
+	hr[1].events = [{"type": "free_play_warning", "text": "fire soon"}]
+	hr[1]._next_events = [{"type": "free_play_warning", "text": "fire soon"}]
+	hr[0].step_once()
+	assert_str(main._banner.text).contains("WARNING")
+	# a load: a runtime with a low tick replaces the running one
+	var other := FakeRuntime.new(P6.components())
+	other.ship_extra = P6.ship_extra()
+	hr[0].use_runtime(other, P6.map_all(), "MW")
+	await _frames(2)
+	assert_str(main._banner.text).is_equal("CONDITION GREEN")
+	# and a plain tick decrease clears it as well
+	hr[1].tick = 100
+	other.tick = 2000
+	other._next_events = [{"type": "free_play_warning", "text": "again"}]
+	hr[0].step_once()
+	assert_str(main._banner.text).contains("WARNING")
+	other.tick = 3
+	hr[0].step_once()
+	assert_str(main._banner.text).is_equal("CONDITION GREEN")
+	main.queue_free()
+	await _frames(3)

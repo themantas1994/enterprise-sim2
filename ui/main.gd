@@ -25,6 +25,7 @@ var _node: Control
 var _current := ""
 var _notice := ""
 var _notice_until := -1
+var _last_tick := -1
 var _last_level := ""
 var _rebuild_queued := false
 var _audio: UiAudio
@@ -61,7 +62,15 @@ func _on_setting(key: String) -> void:
 
 
 func _on_scenario_changed() -> void:
+	_clear_notice()
 	_refresh_tabs()
+
+
+## A notice belongs to the run that raised it: a load, a new scenario or free play drops it.
+func _clear_notice() -> void:
+	_notice = ""
+	_notice_until = -1
+	_last_tick = -1
 
 
 ## Rebuilds on the next idle moment (many size_changed signals in a frame make one rebuild).
@@ -158,6 +167,9 @@ func _restore_scroll_later(node: Control, state: Dictionary) -> void:
 func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
 	var ship: Dictionary = snap.get("ship", {})
 	var tick := int(snap.get("tick", 0))
+	if tick < _last_tick:
+		_clear_notice()
+	_last_tick = tick
 	for ev: Dictionary in ship.get("events", []):
 		match str(ev.get("type", "")):
 			"field_degraded":
