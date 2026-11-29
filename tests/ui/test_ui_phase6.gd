@@ -458,11 +458,21 @@ func test_every_button_shows_a_rejection_and_the_next_tick_event() -> void:
 func test_weapons_authority_choice_and_destruct_values_reach_the_command() -> void:
 	var m := await _mount("weapons", "desktop")
 	var p: PanelBase = m[0]
+	# the captain is away: the first officer may start (D-DEST-001)
+	m[1].ship_extra["weapons"]["autodestruct"] = {"state": "idle", "kind": "primary", "left_s": 0.0, "auth": {"started_by": "", "confirmed_by": "", "unavailable": ["captain"]}}
+	m[2].step_once()
+	await get_tree().process_frame
+	assert_bool((p.find_child("ctl_by_captain", true, false) as Control).visible).is_false()
+	assert_bool((p.find_child("ctl_by_ops", true, false) as Control).visible).is_false()
 	(p.find_child("ctl_by_xo", true, false) as PanelButton).pressed.emit()
 	(p.find_child("val_seconds", true, false) as PanelSlider).value = 300.0
 	_press_ctl(m, "ad_start", true)
 	assert_dict(m[1].commands[-1]).is_equal({"type": "autodestruct_start", "by": "xo", "seconds": 300})
-	(p.find_child("ctl_by_ops", true, false) as PanelButton).pressed.emit()
+	# started by the first officer: the operations manager confirms (D-DEST-002)
+	m[1].ship_extra["weapons"]["autodestruct"] = {"state": "started", "kind": "primary", "left_s": 300.0, "auth": {"started_by": "xo", "confirmed_by": "", "unavailable": ["captain"]}}
+	m[2].step_once()
+	await get_tree().process_frame
+	assert_array(p.allowed_authorities()).is_equal(["ops"])
 	_press_ctl(m, "ad_confirm", true)
 	assert_dict(m[1].commands[-1]).is_equal({"type": "autodestruct_confirm", "by": "ops"})
 	(p.find_child("val_count", true, false) as PanelSlider).value = 7.0

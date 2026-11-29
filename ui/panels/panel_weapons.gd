@@ -6,6 +6,7 @@ extends PanelBase
 const LAUNCHERS := ["fwd", "aft", "saucer"]
 const STANDBY := ["cold", "partial", "full"]
 const AUTHORITIES := ["captain", "xo", "ops"]
+const OFFICER_NAME := {"captain": "CAPTAIN PRESENT", "xo": "FIRST OFFICER PRESENT", "ops": "OPS MANAGER PRESENT"}
 const SECONDS_MIN := 10.0   # ADR 0003 section 3: autodestruct_start seconds 10..3600
 const SECONDS_MAX := 3600.0
 
@@ -22,6 +23,38 @@ func _group_defs() -> Array:
 
 func _collapse_numbered() -> bool:
 	return true
+
+
+## Officers who can act, from weapons.autodestruct.auth.unavailable (sim: officer_available).
+func _available(who: String) -> bool:
+	var un: Variant = _ad().get("auth", {}).get("unavailable", [])
+	return not (un is Array and (un as Array).has(who))
+
+
+## The authorities the sim accepts now for the step the sequence is at (D-DEST-001 to D-DEST-003): the captain
+## starts, the first officer only while the captain is unavailable, the operations manager only while both are;
+## the first officer confirms, the captain only after the operations manager started, the operations manager
+## only while the first officer is unavailable or started it; the captain or first officer abort.
+func allowed_authorities() -> Array[String]:
+	var ad := _ad()
+	var state := str(ad.get("state", "idle"))
+	var started_by := str(ad.get("auth", {}).get("started_by", ""))
+	var out: Array[String] = []
+	for a in AUTHORITIES:
+		if not _available(a):
+			continue
+		var ok := false
+		match state:
+			"idle", "aborted":
+				ok = a == "captain" or (a == "xo" and not _available("captain")) or (a == "ops" and not _available("captain") and not _available("xo"))
+			"started":
+				if a != started_by:
+					ok = (a == "xo") or (a == "captain" and started_by == "ops") or (a == "ops" and (not _available("xo") or started_by == "xo"))
+			"counting", "confirmed":
+				ok = a == "captain" or a == "xo"
+		if ok:
+			out.append(a)
+	return out
 
 
 func _local_state() -> Dictionary:
@@ -58,6 +91,11 @@ func _build_controls() -> void:
 	for a in AUTHORITIES:
 		var au: String = a
 		add_button("by_" + au, "AUTHORITY " + au.to_upper(), func() -> void: _set_by(au), UiStatus.INFO)
+	begin_group("Officers present (fallback authority)")
+	for o in AUTHORITIES:
+		var of: String = o
+		add_button("avail_" + of, OFFICER_NAME[of], func() -> void: send_ctl("avail_" + of, {"type": "officer_available", "officer": of, "value": not _available(of)}), UiStatus.INFO)
+	begin_group("Auto-destruct sequence")
 	add_confirm_button("ad_start", "START DESTRUCT", func() -> Dictionary: return {"type": "autodestruct_start", "by": _by, "seconds": int(val("seconds"))})
 	add_confirm_button("ad_confirm", "2ND AUTHORITY", func() -> Dictionary: return {"type": "autodestruct_confirm", "by": _by})
 	add_button("ad_abort", "ABORT DESTRUCT", func() -> void: send_ctl("ad_abort", {"type": "autodestruct_abort", "by": _by}), UiStatus.CAUTION)
@@ -85,8 +123,15 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	var st := str(ship("weapons").get("phasers", {}).get("standby", "cold"))
 	for s in STANDBY:
 		set_button("standby_" + s, "PHASERS " + s.to_upper(), "SET" if s == st else "", UiStatus.OK if s == st else UiStatus.INFO)
+	var allowed := allowed_authorities()
+	if not allowed.is_empty() and not allowed.has(_by):
+		_by = allowed[0]
 	for a in AUTHORITIES:
 		set_button("by_" + a, "AUTHORITY " + a.to_upper(), "SELECTED" if a == _by else "", UiStatus.OK if a == _by else UiStatus.INFO)
+		var ab: PanelButton = _ctl.get("by_" + a)
+		if ab != null:
+			ab.visible = allowed.has(a)
+		set_toggle("avail_" + a, str(OFFICER_NAME[a]), _available(a))
 	var tubes: Dictionary = ship("weapons").get("torpedoes", {})
 	for l in LAUNCHERS:
 		var t: Dictionary = tubes.get(l, {})
