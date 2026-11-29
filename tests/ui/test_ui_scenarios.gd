@@ -132,7 +132,9 @@ func test_ignoring_a_scenario_loses_and_the_menu_shows_why() -> void:
 	_run_until_over(3000)
 	assert_str(_sc()["status"]).is_equal("lost")
 	assert_str(_sc()["reason"]).is_not_empty()
-	assert_array(_readout_texts()).contains(["LOST", _sc()["reason"].to_upper()])
+	assert_array(_readout_texts()).contains(["LOST"])
+	var reasons: Array = _main.find_children("*", "StatusStrip", true, false).filter(func(n: StatusStrip) -> bool: return n.show_reason).map(func(n: StatusStrip) -> String: return n.reason_text())
+	assert_array(reasons).contains(["REASON: " + _sc()["reason"].to_upper()])
 
 
 func test_the_ship_panels_have_a_rejecting_control_that_shows_the_reason() -> void:

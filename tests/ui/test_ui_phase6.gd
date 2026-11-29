@@ -114,7 +114,7 @@ const CONTROLS := {
 const ALLOWED_CMDS := {
 	"nacelles": ["nacelle_eject", "nacelle_injector_set", "pods_eject", "reactor_eject", "antimatter_generator_set", "bussard_set", "shield_compensation_set"],
 	"deflector": ["deflector_set", "sensor_mode_set", "tractor_engage", "tractor_release", "rcs_set", "set_allocation"],
-	"weapons": ["phaser_standby_set", "torpedo_load", "torpedo_prime", "torpedo_fire", "autodestruct_start", "autodestruct_confirm", "autodestruct_abort"],
+	"weapons": ["phaser_standby_set", "torpedo_load", "torpedo_prime", "torpedo_fire", "autodestruct_start", "autodestruct_confirm", "autodestruct_abort", "officer_available"],
 	"environment": ["env_system_set", "env_reserve_set", "env_limit_set", "shelter_order", "fire_contain", "fire_isolate", "fire_vent"],
 	"computer": ["computer_core_set", "diag_run", "diag_cancel", "sep_crew_battle_bridge", "sep_start", "sep_abort", "sep_rejoin", "assign_team"],
 	"engineering_log": ["set_alert", "set_mode", "dock_set"],
