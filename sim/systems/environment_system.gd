@@ -228,7 +228,7 @@ func section() -> Dictionary:
 		"o2_pct": float(rt.tune("environment", "o2_pct")) * quality, "quality": quality, "support_pct": support * 100.0,
 		"active_system": active_system, "cycle_h_left": float(cycle_left) / tph, "reserve_on": reserve_on,
 		"reserve_h_left": float(reserve_left) / tph, "gravity_g": {"saucer": gs * g_ok, "battle": gb * g_ok},
-		"gravity_sync": gravity_sync, "gravity_h_left": float(gravity_left) / tph, "evacuated": evacuated,
+		"gravity_sync": gravity_sync, "gravity_h_left": float(gravity_left) / tph, "evacuated": evacuated, "evacuating": shelter_ordered and not evacuated,
 		"shelter_h_left": float(shelter_left) / tph, "fire": fz,
 	}
 

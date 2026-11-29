@@ -62,15 +62,17 @@ func test_refill_moves_reserve_into_the_loop() -> void:
 func test_eps_loop_leak_overheats_the_busiest_conduit_compared_with_a_healthy_loop() -> void:
 	var integrity: Array = []
 	for leak in [false, true]:
-		var rt := H.make()
+		# the conduit load is spread over more conduits since SIF, IDF and shields have a grid per hull, so the heating is stronger
+		var rt := H.make(1, func(raw: Dictionary) -> void: raw["systems"]["coolant"]["eps_heat_gen"]["value"] = 16.0)
 		rt.send({"type": "set_alert", "value": "red"})
 		if leak:
 			rt.send_debug({"type": "damage", "target": "coolant_eps", "amount": 100})
 		H.run(rt, 600)
 		var comps: Dictionary = rt.snapshot()["components"]
 		var worst := 100.0
-		for id: String in ["eps_sub_saucer", "eps_sub_engineering", "eps_sub_nacelle", "eps_trunk_a", "eps_trunk_b", "eps_cross_link"]:
-			worst = minf(worst, float(comps[id]["integrity"]))
+		for id: String in comps:
+			if comps[id]["kind"] == "conduit":
+				worst = minf(worst, float(comps[id]["integrity"]))
 		integrity.append(worst)
 		if leak:
 			assert_float(rt.snapshot()["ship"]["coolant"]["coolant_eps"]["level"]).is_equal_approx(0.0, 0.001)

@@ -88,11 +88,17 @@ func test_gravity_holds_08_g_for_240_minutes_after_the_eps_fails() -> void:
 
 func test_shelters_take_time_and_then_hold_36_hours() -> void:
 	assert_bool(_e()["evacuated"]).is_false()
+	assert_bool(_e()["evacuating"]).is_false()
 	assert_bool(H.accepted(_rt, {"type": "shelter_order", "value": true})).is_true()
 	H.run(_rt, 200)
 	assert_bool(_e()["evacuated"]).is_false()
+	assert_bool(_e()["evacuating"]).is_true()
 	H.run(_rt, 150)
 	assert_bool(_e()["evacuated"]).is_true()
+	assert_bool(_e()["evacuating"]).is_false()
+	_rt.send({"type": "shelter_order", "value": false})
+	H.run(_rt, 3)
+	assert_bool(_e()["evacuating"]).is_false()
 	H.run(_rt, 20)
 	assert_float(_e()["shelter_h_left"]).is_less(36.0)  # D-ENVS-006
 	assert_float(_e()["shelter_h_left"]).is_greater(35.9)
@@ -157,3 +163,13 @@ func test_the_log_records_orders_and_events() -> void:
 		_rt.send({"type": "env_system_set", "value": "a" if i % 2 == 0 else "b"})
 		_rt.step()
 	assert_int((_rt.snapshot()["ship"]["log"] as Array).size()).is_equal(200)
+
+
+func test_cancelling_the_shelter_order_stops_the_evacuation() -> void:
+	_rt.send({"type": "shelter_order", "value": true})
+	H.run(_rt, 50)
+	assert_bool(_e()["evacuating"]).is_true()
+	_rt.send({"type": "shelter_order", "value": false})
+	H.run(_rt, 400)
+	assert_bool(_e()["evacuating"]).is_false()
+	assert_bool(_e()["evacuated"]).is_false()
