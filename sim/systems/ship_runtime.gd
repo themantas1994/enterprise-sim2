@@ -554,6 +554,18 @@ func send(c: Dictionary) -> Dictionary:
 	return r
 
 
+## A command the ship issues by itself (alert automation): like send but logged with kind `auto` (or `kind`) instead of
+## `order`, so the log tells the player's orders from the ship's.
+func send_auto(c: Dictionary, kind: String = "auto") -> Dictionary:
+	var r := send_debug(c)
+	if r.get("accepted", false) and valid:
+		var text := str(c.get("type"))
+		if kind == "diag_auto":
+			text = "Level %d diagnostic started by the %s" % [int(c.get("level", 0)), modes.alert]
+		_log(kind, str(c.get("target", "")), text)
+	return r
+
+
 ## A rejected command: the result plus a `rejected` ship event (also in the log), so a panel can show why.
 func _rejected(c: Dictionary, reason: String) -> Dictionary:
 	if valid:

@@ -41,6 +41,8 @@ var load_pct: float = 0.0
 var diag_pending: Array = []  # {level, target} queued by the alert, run one at a time
 var diag_repeat_at: int = -1  # tick of the next Red Alert Level 4 series
 var core_auto: bool = false  # the alert is starting a cold core
+var core_tries: int = 0  # rejected automatic start commands so far
+var core_seen: bool = false  # the start-up has left stage cold since the alert began it
 
 
 func setup(runtime: Variant) -> void:
@@ -129,8 +131,8 @@ func update(_snap: Dictionary) -> void:
 	_load()
 	_pump_diag()
 	_auto_core()
-	# D-MODE-001, D-MODE-005, D-WARP-033: an alert brings a core whose start-up is complete (standby) online; a cold core
-	# still needs the player's start-up sequence (documented simplification)
+	# D-MODE-001, D-MODE-005, D-WARP-033: an alert brings a core whose start-up is complete (standby) online (a cold core
+	# is started by _auto_core above)
 	var core_state: String = rt.comp("warp_core").get("state", "")
 	if core_state != "standby":
 		_online_sent = false
@@ -254,6 +256,8 @@ func _on_mode_change() -> void:
 			_queue_diag(5, "reduced_targets")  # D-MODE-027
 	if (mode == "yellow_alert" or mode == "red_alert") and rt.comp("warp_core").get("state", "") == "cold":
 		core_auto = true
+		core_tries = 0
+		core_seen = false
 		rt.event("core_start_auto", {"text": "the alert starts the cold warp core (D-WARP-033)"})
 	elif mode != "yellow_alert" and mode != "red_alert":
 		core_auto = false
@@ -268,9 +272,9 @@ func _pump_diag() -> void:
 	if rt.computer.primary_ok() <= 0 and not rt.computer.core_ok("e1"):
 		return
 	var d: Dictionary = diag_pending.pop_front()
-	var r: Dictionary = rt.send({"type": "diag_run", "level": d["level"], "target": d["target"]})
-	if r.get("accepted", false):
-		rt._log("diag_auto", d["target"], "Level %d diagnostic started by the %s" % [d["level"], alert])
+	var r: Dictionary = rt.send_auto({"type": "diag_run", "level": d["level"], "target": d["target"]}, "diag_auto")
+	if not r.get("accepted", false):
+		rt._log("diag_auto_failed", d["target"], "Level %d diagnostic of %s refused: %s" % [d["level"], d["target"], str(r.get("reason", ""))])
 
 
 func _auto_core() -> void:
@@ -280,12 +284,28 @@ func _auto_core() -> void:
 	if st != "cold":
 		core_auto = false  # the start-up is under way in the generic reactor (or the player took over)
 		return
-	if rt.sim.tick % 10 != 0:
+	var stage: String = rt.warp.stage
+	if stage != "cold":
+		core_seen = true
+	elif core_seen:
+		core_auto = false  # the player shut the start-up down: the alert does not restart it
+		rt._log("auto", "warp_core", "automatic core start stopped: the start-up was shut down")
 		return
-	match rt.warp.stage:
+	if rt.sim.tick % int(rt.tune("alert_auto", "core_retry_ticks")) != 0:
+		return
+	var c := {}
+	match stage:
 		"cold":
-			rt.send({"type": "reactor_start", "target": "warp_core"})
+			c = {"type": "reactor_start", "target": "warp_core"}
 		"heated":
-			rt.send({"type": "core_inject"})
+			c = {"type": "core_inject"}
 		"idle":
-			rt.send({"type": "core_pressurize"})
+			c = {"type": "core_pressurize"}
+	if c.is_empty():
+		return
+	var r: Dictionary = rt.send_auto(c)
+	if not r.get("accepted", false):
+		core_tries += 1
+		if core_tries >= int(rt.tune("alert_auto", "core_tries")):
+			core_auto = false
+			rt._log("auto_failed", "warp_core", "automatic core start gave up: %s" % str(r.get("reason", "")))

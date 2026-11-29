@@ -117,3 +117,57 @@ func test_reduced_power_and_green_do_not_prime() -> void:
 	_rt.send({"type": "set_mode", "value": "reduced_power"})
 	H.run(_rt, 30)
 	assert_bool(_tor()["fwd"]["primed"]).is_false()
+
+
+# ---- review round F: the automatic core start is bounded and stoppable, a refused diagnostic leaves a line ---------------
+
+func _cold(seed_value: int) -> ShipRuntime:
+	_rt.dispose()
+	_rt = H.make(seed_value, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "cold"))
+	H.run(_rt, 5)
+	return _rt
+
+
+func test_a_cold_core_start_that_keeps_failing_gives_up_after_a_few_tries() -> void:
+	_cold(51)
+	for i in range(1, 7):
+		_rt.send_debug({"type": "damage", "target": "warp_injector_matter_%d" % i, "amount": 100.0})
+	H.run(_rt, 3)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 600)
+	var rejected := _log_kind("rejected").filter(func(e: Dictionary) -> bool: return e["id"] == "" or true)
+	var failed := _log_kind("auto_failed")
+	assert_int(failed.size()).is_equal(1)
+	assert_str(failed[0]["text"]).contains("gave up")
+	assert_int(rejected.size()).is_less_equal(8)  # five automatic tries plus the few other refusals of the run
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")
+
+
+func test_the_player_shutting_the_start_up_down_stops_the_alert_from_restarting_it() -> void:
+	_cold(52)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 40)
+	assert_str(_rt.snapshot()["ship"]["warp"]["stage"]).is_not_equal("cold")
+	assert_bool(H.accepted(_rt, {"type": "reactor_shutdown", "target": "warp_core"})).is_true()
+	H.run(_rt, 300)
+	assert_str(_rt.snapshot()["ship"]["warp"]["stage"]).is_equal("cold")
+	assert_int(_log_kind("auto").size()).is_greater_equal(2)  # the first start and the line that it stopped
+	var starts := _log_kind("auto").filter(func(e: Dictionary) -> bool: return e["text"] == "reactor_start")
+	assert_int(starts.size()).is_equal(1)
+
+
+func test_automatic_commands_are_logged_as_auto_not_as_orders() -> void:
+	_cold(53)
+	_rt.send({"type": "set_alert", "value": "yellow"})
+	H.run(_rt, 60)
+	var orders := _log_kind("order").filter(func(e: Dictionary) -> bool: return e["text"] == "reactor_start")
+	assert_int(orders.size()).is_equal(0)
+	assert_int(_log_kind("auto").size()).is_greater_equal(1)
+
+
+func test_a_refused_automatic_diagnostic_leaves_a_log_line() -> void:
+	_rt.modes.diag_pending.append({"level": 4, "target": "no_such_component"})
+	H.run(_rt, 3)
+	var lines := _log_kind("diag_auto_failed")
+	assert_int(lines.size()).is_equal(1)
+	assert_str(lines[0]["text"]).contains("refused")

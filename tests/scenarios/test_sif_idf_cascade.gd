@@ -90,3 +90,14 @@ func test_same_seed_same_run() -> void:
 		H.run(rt, 900)
 	assert_str(H.fingerprint(_rt)).is_equal(H.fingerprint(b))
 	b.dispose()
+
+
+# review round F: the SIF ladder raises the alert during the scenario and the alert's automatic diagnostic holds the single
+# diagnostic slot (Level 4: 5 s, Level 3: 15 s); a player request meanwhile is refused and works again afterwards. The
+# scenario stays winnable by repair teams (test above), which need no diagnostic slot.
+func test_a_player_diagnostic_is_refused_while_an_automatic_one_runs() -> void:
+	var n := H.run_until(_rt, func() -> bool: return not _rt.computer.running.is_empty(), 1600)
+	assert_int(n).is_less(1600)
+	assert_bool(H.accepted(_rt, {"type": "diag_run", "level": 1, "target": "sif_grid"})).is_false()
+	H.run_until(_rt, func() -> bool: return _rt.computer.running.is_empty() and _rt.modes.diag_pending.is_empty(), 400)
+	assert_bool(H.accepted(_rt, {"type": "diag_run", "level": 1, "target": "sif_grid"})).is_true()

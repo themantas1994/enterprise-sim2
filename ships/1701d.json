@@ -2037,9 +2037,11 @@
   "systems": {
     "alert_auto": {
       "yellow_targets": {"value": ["warp_core", "phaser_array"], "source": "estimate", "reason": "Level 4 at Yellow Alert runs on the primary (warp core) and tactical (phaser) systems (D-MODE-002, D-MODE-028)"},
-      "red_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 3 at the start of Red Alert on warp propulsion (D-MODE-006) and the Level 4 repeats (D-MODE-007); the component id is a game choice"},
+      "red_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 3 at the start of Red Alert on warp propulsion (D-MODE-006) and the Level 4 repeats (D-MODE-007); the component id is a game choice (D-MODE-028)"},
+      "core_retry_ticks": {"value": 10, "source": "estimate", "reason": "ticks between the automatic start-up commands of a cold core at an alert, 1 s (D-WARP-032, D-MODE-029)"},
+      "core_tries": {"value": 5, "source": "estimate", "reason": "rejected automatic start-up commands after which the alert stops trying (D-MODE-029)"},
       "repeat_ticks": {"value": 3000, "source": "D-MODE-007", "reason": "five minutes at 10 ticks per second"},
-      "reduced_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 5 analysis at the start of Reduced Power (D-MODE-027); the manual names no system, the core carries the ship"}
+      "reduced_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 5 analysis at the start of Reduced Power (D-MODE-027); the manual names no system, the core carries the ship (D-MODE-028)"}
     },
     "free_play": {
       "grace_ticks": {"value": 3000, "source": "estimate", "reason": "first fault comes 5 minutes after the start so the player can settle (D-FREE-001)"},
