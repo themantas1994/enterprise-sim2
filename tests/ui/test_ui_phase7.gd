@@ -1011,3 +1011,56 @@ func test_a_refused_load_shows_the_reason_from_the_runtime() -> void:
 func _press_load_twice(screen: Node, slot: String) -> void:
 	for i in 2:
 		(screen.find_child("slot_load_" + slot, true, false) as PanelButton).pressed.emit()
+
+
+func _slider_problems(main: Control, label: String) -> Array:
+	var out: Array = []
+	var all: Array = []
+	_walk(main._node, all)
+	var sliders := all.filter(func(n: Node) -> bool: return n is PanelSlider and (n as Control).is_visible_in_tree())
+	var min_gap := UiScale.dp(10.0)
+	for s: PanelSlider in sliders:
+		if s.is_clipped():
+			out.append("%s slider caption cut '%s' (%s px wide)" % [label, s.label, s.size.x])
+		var r := s.text_rects()
+		if not r.is_empty() and float(r["value"].position.x) - float(r["label"].end.x) < min_gap:
+			out.append("%s slider '%s' label touches its value" % [label, s.label])
+	# neighbours in one row: the value of the left one and the label of the right one keep a gap
+	for a: PanelSlider in sliders:
+		for b: PanelSlider in sliders:
+			if a == b or a.get_parent() != b.get_parent():
+				continue
+			var ga := a.get_global_rect()
+			var gb := b.get_global_rect()
+			if absf(ga.position.y - gb.position.y) < 2.0 and gb.position.x >= ga.end.x - 1.0:
+				var ra := a.text_rects()
+				var rb := b.text_rects()
+				var gap := (gb.position.x + float(rb["label"].position.x)) - (ga.position.x + float(ra["value"].end.x))
+				if gap < min_gap:
+					out.append("%s '%s' value and '%s' label only %.1f px apart" % [label, a.label, b.label, gap])
+	return out
+
+
+func test_slider_captions_are_whole_and_neighbours_keep_a_gap_at_text_1_6() -> void:
+	var problems: Array = []
+	var seen := 0
+	UiSettings.text_scale = 1.6
+	for key in ["desktop", "landscape"]:
+		_size(key)
+		var hr := _fake_host()
+		var main := _main(hr[0])
+		await _frames(3)
+		for id: String in hr[0].panel_ids():
+			main._open(id)
+			hr[0].step_once()
+			await _frames(3)
+			for cid: String in (main._node as PanelBase).wide_ids.slice(0, 3):
+				(main._node as PanelBase).select(cid)
+				await _frames(2)
+				problems.append_array(_slider_problems(main, "%s '%s' sel %s" % [key, id, cid]))
+				seen += (main._node as PanelBase).find_children("*", "PanelSlider", true, false).size()
+		main.queue_free()
+		await _frames(3)
+	UiSettings.text_scale = 1.0
+	assert_int(seen).is_greater(10)
+	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems.slice(0, 40)))).is_empty()

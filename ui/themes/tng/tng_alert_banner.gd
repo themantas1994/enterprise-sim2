@@ -27,7 +27,7 @@ func _draw() -> void:
 			pill.set_corner_radius_all(int(h * 0.5))
 			draw_style_box(pill, r)
 	var font := get_theme_font("font", "Label")
-	var fs := int(h * 0.55)
+	var fs := int(h * 0.48)   # leaves clear space between the text and the hazard teeth
 	var tx := h * 0.9
 	var text_color := TngTokens.BLACK if phase_on else color
 	if show_glyph:

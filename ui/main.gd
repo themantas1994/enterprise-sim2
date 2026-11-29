@@ -155,7 +155,7 @@ func _build_ui(state: Dictionary) -> void:
 	_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_banner.size_flags_stretch_ratio = 1.0
 	if UiScale.compact:
-		_banner.custom_minimum_size.y = UiScale.dp(40.0)   # not scaled with the text: the panel needs the room
+		_banner.custom_minimum_size.y = UiScale.dp(46.0)   # not scaled with the text: the panel needs the room
 	head.add_child(_banner)
 	if not UiScale.compact:
 		# On a short window the scenario status lives in the station menu and the engineering log.
