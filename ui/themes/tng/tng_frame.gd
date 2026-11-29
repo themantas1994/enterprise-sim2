@@ -5,7 +5,7 @@ extends FrameBox
 
 
 static func bar_h() -> float:
-	return UiScale.dp(26.0) * maxf(1.0, UiScale.text_factor())
+	return UiScale.dp(26.0) * (1.0 if UiScale.compact else maxf(1.0, UiScale.text_factor()))
 
 
 func _init() -> void:
@@ -36,5 +36,5 @@ func _draw() -> void:
 	inner.corner_radius_top_left = int(bar * 0.8)
 	draw_style_box(inner, Rect2(Vector2(bar, bar), Vector2(bar, bar)))
 	var font := get_theme_font("font", "Label")
-	var fs := maxi(TngTokens.min_font(), int(bar * 0.7))
+	var fs := maxi(TngTokens.floor_font(), int(bar * 0.7))
 	draw_string(font, Vector2(bar * 2.2, bar * 0.5 + fs * 0.35), TngTokens.fit(font, title, fs, maxf(0.0, size.x - bar * 3.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TngTokens.BLACK)

@@ -330,7 +330,8 @@ func test_status_strip_shows_no_bare_dash_without_a_scenario() -> void:
 	hr[0].step_once()
 	await _frames(2)
 	texts = all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
-	assert_array(texts).contains(["FREE PLAY", "FAULT FIRE", "02:00", "2 RAISED, 1 RESOLVED, 1 OPEN"])
+	assert_array(texts).contains(["FREE PLAY", "FAULT FIRE", "02:00"])
+	assert_str(strip.reason_text()).is_equal("FAULTS: 2 RAISED, 1 RESOLVED, 1 OPEN")
 	strip.queue_free()
 
 
@@ -838,5 +839,88 @@ func test_text_size_slider_shows_the_capped_value_on_a_narrow_window() -> void:
 	s = main._node.find_child("opt_text_scale", true, false) as PanelSlider
 	assert_str(s.value_text()).is_equal("160%")
 	assert_str(s.label).is_equal("TEXT SIZE")
+	main.queue_free()
+	await _frames(3)
+
+
+func _content_share(main: Control) -> float:
+	var total := 0.0
+	for sc: ScrollContainer in main._node._scrolls():
+		if sc.is_visible_in_tree():
+			total += sc.size.y
+	return total / float(_vp.size.y)
+
+
+func test_panel_content_gets_most_of_a_short_screen_at_every_text_size() -> void:
+	for tscale in [1.0, 1.3, 1.6]:
+		UiSettings.text_scale = tscale
+		_size("landscape")
+		var hr := _fake_host()
+		var main := _main(hr[0])
+		await _frames(3)
+		for id in ["shields", "nacelles", "msd"]:
+			main.show_panel(id)
+			hr[0].step_once()
+			await _frames(3)
+			var share := _content_share(main)
+			assert_float(share).override_failure_message("%s @ %.1f share %.2f" % [id, tscale, share]).is_greater_equal(0.6)
+		main.queue_free()
+		await _frames(3)
+	UiSettings.text_scale = 1.0
+
+
+func test_options_last_control_scrolls_fully_into_view() -> void:
+	for key in ["landscape", "portrait", "desktop"]:
+		for tscale in [1.0, 1.6]:
+			UiSettings.text_scale = tscale
+			_size(key)
+			var hr := _fake_host()
+			var main := _main(hr[0])
+			await _frames(3)
+			main.show_options()
+			await _frames(3)
+			var o: OptionsScreen = main._node
+			o.scroll.scroll_vertical = 100000
+			await _frames(2)
+			var s := o.find_child("opt_text_scale", true, false) as Control
+			var view := o.scroll.get_global_rect()
+			var r := s.get_global_rect()
+			assert_bool(r.position.y >= view.position.y - 0.5 and r.end.y <= view.end.y + 0.5).override_failure_message("%s %.1f slider %s in %s" % [key, tscale, r, view]).is_true()
+			main.queue_free()
+			await _frames(3)
+	UiSettings.text_scale = 1.0
+
+
+func test_station_menu_reason_wraps_and_priority_row_is_legible() -> void:
+	_size("landscape")
+	var hr := _fake_host()
+	hr[1].ship_extra["scenario"]["reason"] = "shields collapsed while the warp core was offline and nobody answered the alert in time"
+	hr[1].ship_extra["scenario"]["status"] = "lost"
+	var main := _main(hr[0])
+	await _frames(3)
+	hr[0].step_once()
+	await _frames(2)
+	var all: Array = []
+	_walk(main._node, all)
+	var strips := all.filter(func(n: Node) -> bool: return n is StatusStrip and n.show_reason)
+	assert_int(strips.size()).is_equal(1)
+	var reason: Label = strips[0]._reason
+	assert_str(reason.text).contains("NOBODY ANSWERED")
+	assert_int(reason.autowrap_mode).is_not_equal(TextServer.AUTOWRAP_OFF)
+	assert_bool(reason.get_global_rect().end.x <= float(_vp.size.x) + 1.0).is_true()
+	main.show_panel("eps")
+	await _frames(3)
+	var p: PanelBase = main._node
+	p.select("eps_trunk_a") if false else p.select(p.ids[0])
+	await _frames(3)
+	var prio := p.find_child("*", true, false)
+	var buttons: Array = []
+	_walk(p, buttons)
+	var caps := buttons.filter(func(n: Node) -> bool: return n is PanelButton and n.caption.begins_with("PRIORITY")).map(func(n: PanelButton) -> String: return n.caption)
+	if not caps.is_empty():
+		assert_array(caps).contains(["PRIORITY - 1", "PRIORITY + 1"])
+		var pbs := buttons.filter(func(n: Node) -> bool: return n is PanelButton and n.caption.begins_with("PRIORITY"))
+		for b: PanelButton in pbs:
+			assert_str(b.sub_caption).is_empty()
 	main.queue_free()
 	await _frames(3)

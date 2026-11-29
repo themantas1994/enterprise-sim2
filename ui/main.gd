@@ -131,6 +131,7 @@ func _build_ui(state: Dictionary) -> void:
 		_node = null
 	var vis := get_viewport().get_visible_rect().size
 	UiScale.view_w_dp = vis.x / maxf(UiScale.dp(1.0), 0.01)
+	UiScale.compact = vis.y / maxf(UiScale.dp(1.0), 0.01) < UiScale.COMPACT_H_DP
 	theme = TngTheme.build()
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -145,7 +146,7 @@ func _build_ui(state: Dictionary) -> void:
 	_ui.add_child(col)
 	var portrait := UiScale.is_stacked(self)
 	var head: BoxContainer
-	if portrait:
+	if portrait and not UiScale.compact:
 		head = VBoxContainer.new()
 	else:
 		head = HBoxContainer.new()
@@ -153,16 +154,26 @@ func _build_ui(state: Dictionary) -> void:
 	_banner = kit.banner()
 	_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_banner.size_flags_stretch_ratio = 1.0
+	if UiScale.compact:
+		_banner.custom_minimum_size.y = UiScale.dp(40.0)   # not scaled with the text: the panel needs the room
 	head.add_child(_banner)
-	var strip := StatusStrip.new()
-	strip.host = host
-	strip.kit = kit
-	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	strip.size_flags_stretch_ratio = 2.5
-	head.add_child(strip)
+	if not UiScale.compact:
+		# On a short window the scenario status lives in the station menu and the engineering log.
+		var strip := StatusStrip.new()
+		strip.host = host
+		strip.kit = kit
+		strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip.size_flags_stretch_ratio = 2.5
+		head.add_child(strip)
 	_tab_scroll = ScrollContainer.new()
 	_tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(_tab_scroll)
+	if UiScale.compact:
+		# short window: alert banner and tabs share one row
+		_tab_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_tab_scroll.size_flags_stretch_ratio = 2.0
+		head.add_child(_tab_scroll)
+	else:
+		col.add_child(_tab_scroll)
 	_tabs = HBoxContainer.new()
 	_tab_scroll.add_child(_tabs)
 	_body = Control.new()
@@ -238,14 +249,14 @@ func _build_tabs() -> void:
 		_tabs.remove_child(child)
 		child.queue_free()
 	var pids: Array[String] = host.panel_ids() if host != null else []
-	var h := maxf(UiScale.touch_min(), UiScale.fs(18.0) * 2.0)
+	var h := UiScale.touch_min() if UiScale.compact else maxf(UiScale.touch_min(), UiScale.fs(18.0) * 2.0)
 	_add_tab("tab_menu", "Stations", show_menu, h)
 	_add_tab("tab_saves", "Save and load", show_saves, h)
 	_add_tab("tab_options", "Options", show_options, h)
 	for pid in pids:
 		var p := pid
 		_add_tab("tab_" + p, host.panel_title(p), func() -> void: show_panel(p), h)
-	_tab_scroll.custom_minimum_size = Vector2(0, maxf(UiScale.dp(60.0), h + UiScale.dp(10.0)))
+	_tab_scroll.custom_minimum_size = Vector2(0, h + UiScale.dp(10.0) if UiScale.compact else maxf(UiScale.dp(60.0), h + UiScale.dp(10.0)))
 
 
 func _add_tab(node_name: String, title: String, on_press: Callable, h: float) -> void:

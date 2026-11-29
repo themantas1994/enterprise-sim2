@@ -23,7 +23,7 @@ func _draw() -> void:
 	var y := size.y * 0.72
 	var vt := value_text()
 	var vw := font.get_string_size(vt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(font, Vector2(0, fs), TngTokens.fit(font, label, fs, size.x - vw - UiScale.dp(8.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TngTokens.PEACH)
+	draw_string(font, Vector2(0, fs), TngTokens.fit(font, label, fs, size.x - vw - UiScale.dp(20.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TngTokens.PEACH)
 	draw_string(font, Vector2(size.x - vw, fs), vt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TngTokens.TEXT)
 	var track := Rect2(Vector2(knob_w * 0.5, y - track_h * 0.5), Vector2(maxf(1.0, size.x - knob_w), track_h))
 	draw_rect(track, TngTokens.DIM)

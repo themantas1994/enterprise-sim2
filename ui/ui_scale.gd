@@ -21,6 +21,7 @@ static func clear_override() -> void:
 	_density_override = -1.0
 	_ppu_override = -1.0
 	view_w_dp = 0.0
+	compact = false
 
 
 static func density() -> float:
@@ -55,6 +56,10 @@ static var view_w_dp := 0.0
 ## Narrowest window (dp) that gets the whole text size range: below it the size is capped in proportion, so a
 ## row of label, bar and value still fits (1.6 needs about 530 dp; a 432 dp portrait phone gets 1.3).
 const FULL_TEXT_DP := 330.0
+## True on a short window (under 520 dp tall, a phone held sideways): the header shrinks to the alert banner
+## and one row of tabs, and frame title bars keep their normal height, so the panel gets most of the screen.
+static var compact := false
+const COMPACT_H_DP := 520.0
 
 
 ## The text size in effect: the option, capped on a narrow window.

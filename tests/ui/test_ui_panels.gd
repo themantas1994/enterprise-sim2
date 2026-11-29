@@ -485,7 +485,9 @@ func test_station_menu_lists_panels_and_scenarios_and_shows_status() -> void:
 	var all: Array = []
 	_walk(menu, all)
 	var texts := all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
-	assert_array(texts).contains(["LOST", "SHIELDS COLLAPSED", "00:12"])
+	assert_array(texts).contains(["LOST", "00:12"])
+	var reasons := all.filter(func(n: Node) -> bool: return n is StatusStrip and n.show_reason).map(func(n: StatusStrip) -> String: return n.reason_text())
+	assert_array(reasons).contains(["REASON: SHIELDS COLLAPSED"])
 
 
 func test_main_scene_opens_the_station_menu_and_quick_tabs_switch_panels() -> void:

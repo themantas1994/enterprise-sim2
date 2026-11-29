@@ -38,6 +38,7 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", int(UiScale.dp(8.0)))
 	var cm := MarginContainer.new()
 	cm.add_theme_constant_override("margin_right", int(UiScale.dp(12.0)))
+	cm.add_theme_constant_override("margin_bottom", int(UiScale.dp(24.0)))   # the last control scrolls fully into view
 	cm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cm.add_child(col)
 	scroll.add_child(cm)

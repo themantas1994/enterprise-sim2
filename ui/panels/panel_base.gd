@@ -262,6 +262,7 @@ func _build() -> void:
 	var left := kit.frame(title)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 2.2
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL   # stacked layouts share the height
 	split.add_child(left)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -299,6 +300,7 @@ func _build() -> void:
 	right.custom_minimum_size = Vector2(UiScale.dp(250.0) * maxf(1.0, UiScale.text_factor()), 0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(right)
 	var rscroll := ScrollContainer.new()
 	rscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -689,9 +691,11 @@ func _rebuild_inspector_if_needed(_snap_data: Dictionary) -> void:
 		s.value_changed.connect(_on_alloc_changed)
 		_ins["alloc"] = s
 		_ins_body.add_child(s)
+		_ins["prio"] = kit.readout("Priority", "")
+		_ins_body.add_child(_ins["prio"])
 		var prow := HFlowContainer.new()
 		_ins_body.add_child(prow)
-		for spec in [["PRIORITY -", -1], ["PRIORITY +", 1]]:
+		for spec in [["PRIORITY - 1", -1], ["PRIORITY + 1", 1]]:
 			var pb := kit.button()
 			pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var step: int = spec[1]
@@ -745,8 +749,7 @@ func _update_inspector(_snap_data: Dictionary) -> void:
 		_updating = false
 		(_ins["alloc"] as PanelSlider).queue_redraw()
 		var pr := str(int(c.get("priority", 0)))
-		(_ins["priom"] as PanelButton).set_caption("PRIORITY -", pr)
-		(_ins["priop"] as PanelButton).set_caption("PRIORITY +", pr)
+		(_ins["prio"] as Readout).set_pair("Priority", pr, UiStatus.INFO)
 
 
 func _send(cmd: Dictionary) -> Dictionary:
