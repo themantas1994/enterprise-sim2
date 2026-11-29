@@ -82,8 +82,15 @@ func _init() -> void:
 	clip_contents = true
 	_build()
 	resized.connect(_layout)
+	UiSettings.bus.changed.connect(_on_setting)
 	_apply_mode()
 	apply({})
+
+
+## Reduced motion switched on or off while the view is open: redraw at once in the other look.
+func _on_setting(key: String) -> void:
+	if key == "reduced_motion":
+		apply(_snap)
 
 
 func _disconnect_host() -> void:
@@ -490,7 +497,7 @@ func _layout() -> void:
 		_root.transform = Transform2D(Vector2(s, 0), Vector2(0, s), origin)
 	if compact:
 		return
-	var fs := int(round(UiScale.fs(11.0)))
+	var fs := int(round(UiScale.fs(12.0)))
 	for id: String in _hubs:
 		var h: Dictionary = _hubs[id]
 		var y := (-190.0 if id == "eps_hub_a" else 190.0)

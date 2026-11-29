@@ -210,6 +210,7 @@ func test_zoom_is_limited() -> void:
 	var m := _map()
 	m.set_zoom(99.0)
 	assert_float(m.zoom).is_equal(FlowMap.ZOOM_MAX)
+	assert_float(FlowMap.ZOOM_MAX).is_equal(5.0)
 	m.set_zoom(0.1)
 	assert_float(m.zoom).is_equal(1.0)
 

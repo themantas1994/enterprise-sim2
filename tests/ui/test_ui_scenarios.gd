@@ -157,7 +157,13 @@ func test_real_ship_panels_keep_every_touch_target_at_48_dp_at_both_sizes() -> v
 			var vp := SubViewport.new()
 			vp.size = cfg[0]
 			add_child(vp)
-			var panel: PanelBase = (load("res://ui/panels/panel_%s.tscn" % pid) as PackedScene).instantiate()
+			var inst: Control = (load("res://ui/panels/panel_%s.tscn" % pid) as PackedScene).instantiate()
+			if not (inst is PanelBase):
+				# the animated Phase 8 panels have no inspector rows to select; tests/ui/test_ui_phase8.gd sweeps their targets
+				inst.free()
+				vp.queue_free()
+				continue
+			var panel: PanelBase = inst
 			panel.host = _host
 			vp.add_child(panel)
 			var seen := {}
@@ -214,8 +220,8 @@ func test_no_caption_is_cut_and_no_text_is_below_the_floor_at_both_sizes() -> vo
 				menu.host = _host
 				root = menu
 			else:
-				var panel: PanelBase = (load("res://ui/panels/panel_%s.tscn" % screen) as PackedScene).instantiate()
-				panel.host = _host
+				var panel: Control = (load("res://ui/panels/panel_%s.tscn" % screen) as PackedScene).instantiate()
+				panel.set("host", _host)
 				root = panel
 			vp.add_child(root)
 			var picks: Array = [""]
@@ -239,8 +245,19 @@ func test_no_caption_is_cut_and_no_text_is_below_the_floor_at_both_sizes() -> vo
 						assert_bool(n.is_truncated() and not n.sub_caption.begins_with("NO:")).override_failure_message("truncated caption %s '%s' '%s'" % [where, n.caption, n.sub_caption]).is_false()
 						for fs: int in n.drawn_font_sizes():
 							assert_bool(float(fs) >= floor_size).override_failure_message("small text %s: %d" % [where, fs]).is_true()
-					elif (n is Label or n is Readout or n is BarGauge) and n.is_visible_in_tree():
+					elif (n is Label or n is Readout or n is BarGauge) and n.is_visible_in_tree() and not _inside_flow_map(n):
 						var fsz := float(n.get_theme_font_size("font_size", "Label"))
 						assert_bool(fsz >= floor_size).override_failure_message("small text %s: %s" % [where, fsz]).is_true()
 			vp.queue_free()
 	await get_tree().process_frame
+
+
+## Labels inside the flow map are drawn in its design space and scaled with the map's zoom; their on-screen size is checked by
+## test_map_text_reaches_the_floor_at_max_zoom in test_ui_phase8.gd, not by their raw font size.
+func _inside_flow_map(n: Node) -> bool:
+	var p := n.get_parent()
+	while p != null:
+		if p is FlowMap:
+			return true
+		p = p.get_parent()
+	return false

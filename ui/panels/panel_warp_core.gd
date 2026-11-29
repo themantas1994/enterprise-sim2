@@ -6,6 +6,9 @@ const WARP_MAX := 9.6   # D-DESIGN-003 maximum warp factor; the runtime validate
 const EJECT_ARM_TICKS := 30
 
 var _core: Readout
+var _core_view: CoreView
+var _core_toggle: PanelButton
+var _core_open := true
 
 
 func _group_defs() -> Array:
@@ -59,9 +62,41 @@ func _build_controls() -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	# the compact animated core (Phase 8): shown on desktop and phone landscape, collapsed by default on a phone held upright
+	_core_open = not UiScale.is_portrait(self)
+	_core_toggle = kit.button()
+	_core_toggle.name = "core_view_toggle"
+	_core_toggle.custom_minimum_size = Vector2(UiScale.dp(132.0), UiScale.dp(52.0))
+	_core_toggle.pressed.connect(func() -> void: _set_core_open(not _core_open))
+	c.add_child(_core_toggle)
+	_core_view = CoreView.new()
+	_core_view.name = "core_view"
+	_core_view.compact = true
+	_core_view.unit = host.power_unit() if host != null else ""
+	_core_view.host = host
+	c.add_child(_core_view)
+	_set_core_open(_core_open)
 	_core = kit.readout("Core")
 	c.add_child(_core)
 	add_seg(c, "step", "Cold start steps")
+
+
+func _set_core_open(open: bool) -> void:
+	_core_open = open
+	if _core_view != null:
+		_core_view.visible = open
+	if _core_toggle != null:
+		_core_toggle.set_caption("CORE VIEW", "SHOWN" if open else "HIDDEN")
+		_core_toggle.set_toggle_state(open)
+
+
+func _local_state() -> Dictionary:
+	return {"core_view_open": _core_open}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if d.has("core_view_open"):
+		_set_core_open(bool(d["core_view_open"]))
 
 
 func _update_controls(_snap_data: Dictionary) -> void:

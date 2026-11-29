@@ -28,7 +28,7 @@ const SAVE_DIR := "user://saves"
 const SHIP_PATH := "res://ships/1701d.json"
 const PANEL_FILE := "res://ships/1701d_panels.json"
 const RUNTIME_SCRIPT := "res://sim/systems/ship_runtime.gd"
-const PANEL_ORDER := ["msd", "warp_core", "fuel", "eps", "shields", "impulse", "sif_idf", "damage_control", "nacelles", "deflector", "weapons", "environment", "computer", "engineering_log"]
+const PANEL_ORDER := ["msd", "warp_core", "core_cutaway", "fuel", "eps", "flow_map", "shields", "impulse", "sif_idf", "damage_control", "nacelles", "deflector", "weapons", "environment", "computer", "engineering_log"]
 
 var snapshot: Dictionary = {}
 var prev: Dictionary = {}

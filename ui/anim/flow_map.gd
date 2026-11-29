@@ -18,11 +18,11 @@ const LAYOUT_PATH := "res://ui/anim/flow_layout_1701d.json"
 const CORNER_RADIUS := 18.0               # design units, rounded elbows of every route
 const HIT_PX := 9.0                       # design units around a line that count as a hit
 const TAP_SLOP := 8.0                     # screen px a press may move and still be a tap
-const ZOOM_MAX := 3.0
+const ZOOM_MAX := 5.0
 const WHEEL_STEP := 70.0
 const ZOOM_STEP := 1.15
 const FONT_NODE := 15                     # design-space font sizes
-const FONT_BAR := 12
+const FONT_BAR := 13
 const TONES := {"peach": TngTokens.PEACH, "salmon": TngTokens.SALMON, "tan": TngTokens.TAN, "blue": TngTokens.PALE_BLUE, "lavender": TngTokens.LAVENDER}
 const LAYER_NAMES := ["eps", "coolant", "plasma"]
 const PLASMA_IDS := {"port": "plasma_port", "stbd": "plasma_stbd"}
@@ -83,7 +83,14 @@ func _init() -> void:
 		card.add_child(l)
 		_card_labels[key] = l
 	resized.connect(_apply_view)
+	UiSettings.bus.changed.connect(_on_setting)
 	_refresh_card()
+
+
+## Reduced motion switched on or off while the view is open: redraw at once in the other look.
+func _on_setting(key: String) -> void:
+	if key == "reduced_motion":
+		apply(_snap)
 
 
 func _disconnect_host() -> void:
