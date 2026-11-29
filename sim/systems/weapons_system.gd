@@ -18,7 +18,10 @@ extends ShipSystem
 ## officer_available {officer captain|xo|ops, value bool}. Authority (D-DEST-001, D-DEST-002): the captain starts and the
 ## first officer confirms; the first officer may start only while the captain is unavailable, the operations manager
 ## only while captain and first officer are unavailable; the operations manager confirms only while the first officer
-## is unavailable or started it. An unavailable officer cannot act.
+## is unavailable or started it; the captain confirms a start by the operations manager. An unavailable officer cannot act.
+## The captain or first officer may abort (once available again), the operations manager only while both are unavailable,
+## so a start by the operations manager can always be undone. The interval is chosen at the start (D-DEST-002 puts it
+## after the confirmation; documented simplification).
 
 const LAUNCHERS := {"fwd": "torpedo_launcher_fwd", "aft": "torpedo_launcher_aft", "saucer": "torpedo_launcher_saucer"}
 const AUTH := ["captain", "xo", "ops"]
@@ -176,11 +179,12 @@ func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
 			ad_conf = by
 			rt.event("autodestruct_confirmed", {"by": by})
 			return ok()
-	if by != "captain" and by != "xo":
-		return no("only the captain or first officer can cancel (D-DEST-003)")
+	if by == "ops" and not (unavailable.has("captain") and unavailable.has("xo")):
+		return no("only the captain or first officer can cancel; the operations manager only while both are unavailable (D-DEST-003)")
 	if ad_state != "started" and ad_state != "counting":
 		return no("nothing to abort (state %s)" % ad_state)
 	ad_state = "aborted"
+	ad_conf = ""
 	rt.event("autodestruct_aborted", {"by": by})
 	return ok()
 

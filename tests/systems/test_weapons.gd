@@ -168,3 +168,22 @@ func test_ops_confirms_only_when_the_first_officer_is_unavailable() -> void:
 	H.accepted(_rt, {"type": "officer_available", "officer": "xo", "value": false})
 	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "xo"})).is_false()
 	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "ops"})).is_true()
+
+
+# review round G: an ops start must never leave nobody able to confirm or abort
+func test_ops_start_can_be_aborted_by_ops_while_both_are_unavailable_and_confirmed_by_the_captain_afterwards() -> void:
+	H.accepted(_rt, {"type": "officer_available", "officer": "captain", "value": false})
+	H.accepted(_rt, {"type": "officer_available", "officer": "xo", "value": false})
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "ops", "seconds": 30})).is_true()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "ops"})).is_false()  # one officer cannot do both
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_abort", "by": "ops"})).is_true()  # but can undo it
+	assert_str(_w()["autodestruct"]["state"]).is_equal("aborted")
+	assert_str(_w()["autodestruct"]["auth"]["confirmed_by"]).is_empty()
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_start", "by": "ops", "seconds": 30})).is_true()
+	H.accepted(_rt, {"type": "officer_available", "officer": "captain", "value": true})
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_abort", "by": "ops"})).is_false()  # the captain is back: ops may not abort
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_confirm", "by": "captain"})).is_true()
+	assert_str(_w()["autodestruct"]["auth"]["started_by"]).is_equal("ops")
+	H.run(_rt, 3)
+	assert_bool(H.accepted(_rt, {"type": "autodestruct_abort", "by": "captain"})).is_true()
+	assert_str(_w()["autodestruct"]["auth"]["confirmed_by"]).is_empty()
