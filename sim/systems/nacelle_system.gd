@@ -110,6 +110,7 @@ func _lose(side: String, why: String) -> void:
 		return
 	attached[side] = false
 	flow[side] = 0.0
+	fault_rate[side] = 0.0  # a lost nacelle no longer heats
 	rt.cmd({"type": "damage", "target": "warp_nacelle_" + side, "amount": 100.0})
 	rt.event("nacelle_lost", {"target": side, "reason": why})
 	if rt.propulsion.warp > 0.0 or rt.propulsion.warp_target > 0.0:

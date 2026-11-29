@@ -41,7 +41,7 @@ func _t(key: String) -> float:
 
 
 func update(_snap: Dictionary) -> void:
-	if not active:
+	if not active or rt.destroyed:
 		return
 	elapsed += 1
 	for f: Dictionary in faults:
@@ -112,12 +112,15 @@ func _candidates(fam: String) -> Array:
 				if healthy[k].size() >= 2:
 					out.append_array(healthy[k])
 		"computer_core_loss":
+			# all three cores healthy and online; the engineering core is spared while the ship is separated (D-COMP-007)
 			var okc: Array = []
 			for id: String in CORES:
-				if float(rt.comp(id).get("integrity", 0.0)) >= 100.0:
+				if float(rt.comp(id).get("integrity", 0.0)) >= 100.0 and not rt.computer.offline[id.right(2)]:
 					okc.append(id)
 			if okc.size() == 3:
-				out.append_array(okc)
+				for id: String in okc:
+					if id != "computer_core_e1" or rt.separation.state != "separated":
+						out.append(id)
 		"fire":
 			for z: String in EnvironmentSystem.ZONES:
 				var fz: Dictionary = rt.environment.fire[z]
@@ -134,14 +137,18 @@ func _advance(f: Dictionary) -> void:
 	var now: int = rt.sim.tick
 	if not f["applied"]:
 		if now >= int(f["due"]):
-			_apply(f)
+			if _candidates(f["family"]).has(f["target"]):
+				_apply(f)
+			else:
+				_cancel(f)  # the player changed the situation during the lead (vented the zone, closed the injectors, ...)
 		return
 	var fam: String = f["family"]
 	var esc := false
 	var res := false
 	match fam:
 		"coolant_leak":
-			res = float(rt.comp("coolant_core")["integrity"]) >= 100.0 and rt.coolant.level["coolant_core"] >= _t("ok_level")
+			res = float(rt.comp("coolant_core")["integrity"]) >= 100.0 and rt.coolant.level["coolant_core"] >= _t("ok_level") \
+				and not rt.coolant.isolated["coolant_core"]
 			esc = float(rt.comp("warp_core")["temp"]) >= _t("esc_core_temp")
 		"sif_idf_loss", "computer_core_loss":
 			res = float(rt.comp(f["target"])["integrity"]) >= 100.0
@@ -165,11 +172,18 @@ func _advance(f: Dictionary) -> void:
 		rt.event("free_play_escalation", {"id": f["id"], "family": fam, "target": f["target"], "text": last_warning})
 
 
+func _cancel(f: Dictionary) -> void:
+	f["applied"] = true
+	f["resolved"] = true
+	rt.event("free_play_resolved", {"id": f["id"], "family": f["family"], "target": f["target"], "text": "%s cancelled: the situation changed" % f["id"]})
+
+
 func _apply(f: Dictionary) -> void:
 	f["applied"] = true
 	f["raised_tick"] = rt.sim.tick
 	match f["family"]:
 		"coolant_leak":
+			rt.coolant.reserve = maxf(rt.coolant.reserve, _t("reserve_min"))  # resupply, so the loop can always be refilled
 			rt.cmd({"type": "damage", "target": "coolant_core", "amount": _t("leak_damage")})
 		"sif_idf_loss", "computer_core_loss":
 			rt.cmd({"type": "damage", "target": f["target"], "amount": 100.0})

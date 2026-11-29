@@ -2048,6 +2048,7 @@
       "retry_ticks": {"value": 300, "source": "estimate", "reason": "wait before the next try when the drawn family has no eligible target (D-FREE-002)"},
       "leak_lead": {"value": 300, "source": "estimate", "reason": "coolant leak warning lead, 30 s (D-FREE-003)"},
       "leak_damage": {"value": 25, "source": "estimate", "reason": "integrity removed from the core coolant loop, a slow leak far below the scenario value (D-FREE-003)"},
+      "reserve_min": {"value": 60.0, "source": "estimate", "reason": "coolant reserve (percent of a loop) restored when a leak starts, so a late leak can always be refilled to the ok level (D-FREE-003)"},
       "ok_level": {"value": 60.0, "source": "estimate", "reason": "loop level (percent) at which the leak counts as resolved, as the coolant_leak scenario (D-FREE-003)"},
       "esc_core_temp": {"value": 90.0, "source": "estimate", "reason": "core temperature (K scale of the sim, 67 at rest, 150 overload) that raises the second warning (D-FREE-003)"},
       "gen_lead": {"value": 300, "source": "estimate", "reason": "SIF or IDF generator loss warning lead (D-FREE-004)"},

@@ -3,6 +3,7 @@ extends RefCounted
 ## Each fault gets its documented response `delay` ticks after the effect; between faults it flies at warp.
 
 var delay: int = 100
+var isolate_first: bool = false  # the trap: isolating the core loop stops its cooling flow
 var warp_factor: float = 5.0
 var sent: int = 0
 var rejected: int = 0
@@ -37,6 +38,8 @@ func act(rt: ShipRuntime) -> void:
 		_answered[f["id"]] = true
 		match f["family"]:
 			"coolant_leak":
+				if first and isolate_first:
+					_send(rt, {"type": "coolant_isolate", "target": "coolant_core", "value": true})
 				if first:
 					_send(rt, {"type": "assign_team", "team": "dc_team_1", "target": "coolant_core"})
 					_send(rt, {"type": "coolant_refill", "target": "coolant_core", "value": true})
