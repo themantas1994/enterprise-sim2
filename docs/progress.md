@@ -539,3 +539,70 @@ Orson's session check at start: `get_session` reported model claude-sonnet-5-5, 
 
 Workers run only targeted directories: one directory at a time (`res://tests/systems`,
 `res://tests/scenarios`, `res://tests/ui`); the full suite runs once on the final tree by Mae and by the main session.
+
+### Spawn log (Phase 7)
+
+One line per spawn: agent, task, model, effort, result. All ran as `general-purpose` (no `implementer` or `reviewer` type here); the
+models and efforts match the AGENTS.md table (Orson sonnet/high, Kit, Lyra, Mae sonnet/medium, Greta sonnet/high, Nell opus/high).
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Iris (R1) | not spawned | n/a | n/a | no value from the manual was needed; every new value is an `estimate` row |
+| Kit (K3 part A) | interface note docs/decisions/0004-phase7-save-and-freeplay.md | sonnet | medium | note written (120 lines), measured thresholds added later |
+| Kit (K3 part B) | tests first, save/load, free play (five D8 families), carry-over items, ledger rows | sonnet | medium | targeted runs green; resumed once; report said two test files were not re-run in full, Mae's full run covered them |
+| Lyra (L1) | settings, audio, resize and rotation rebuild, save/load and free-play screens | sonnet | medium | tests/ui green; found that `orientation=0` blocked rotation (I changed it to 6) |
+| Mae (M2) | full headless suite, 50 screenshots, emulator | sonnet | medium | 455 cases, 0 failures, 0 orphans; emulator not verified (no /dev/kvm); found text size 1.6 unusable on the phone |
+| Greta (G1) | review of `git diff main...HEAD` | sonnet | high | 16 findings (2 medium, rest low), no high |
+| Nell (S1) | save and free-play code and ships/1701d.json against the ledger | opus | high | 18 findings (1 high, 5 medium, rest low); manual not available to her (claude-config was out of her scope), ledger comparison only |
+| Kit (fix round A to I) | confirmed findings of Greta and Nell | sonnet | medium | interrupted once by a usage limit (HTTP 429, no work lost to commits, redo from the list); all done or documented; tests/systems 256, tests/scenarios 69 green |
+| Lyra (fix rounds 1 to 3) | UI findings, Mae's screenshot findings, new authority rules, load error, text 1.6 captions | sonnet | medium | interrupted once by the same limit; tests/ui 117 cases green |
+| Mae (screenshots again) | re-render after the UI fixes | sonnet | medium | 60 PNGs viewed; one fail (text 1.6 captions), fixed by Lyra and re-shot |
+
+No model call failed, so no rerun on a lighter model was needed. The ledger checker `scripts/check_ship_sources.py` does not detect duplicate ids
+(three engine ids collided once, found by hand): not changed in this phase, listed for Phase 8.
+
+### Notes (Phase 7)
+
+- Paulo's decisions D6 to D8 were answered in the session (the prompt lines were empty, so I asked): D6 keep dropping out of warp, D7 no
+  change to the Cruise preset, D8 all five families.
+- Deviation from PLAN.md: `project.godot` now has `display/window/handheld/orientation=6` (SCREEN_SENSOR, ENG-GODOT-021) so phones
+  rotate; PLAN.md section 6 is amended. Option "lock to landscape" (default off) applies `DisplayServer.screen_set_orientation`
+  on Android only.
+- Kit's free-play answer for a coolant leak is `assign_team` plus `coolant_refill`. Nell found that the isolate-first answer in the
+  first ADR text overheats the core (measured: past 150 about 30 ticks after isolating); the ADR now says not to isolate the core loop.
+- Free play has its own seeded generator, so a diagnostic or Borg draw cannot shift the fault sequence. Unanswered injector fault at
+  Warp 5 cold: second warning +956, loss +2013; warm +673 and +1730; Warp 9.6 warm needs `set_output warp_core 5000`, else the ship
+  drops out of warp.
+- Saves carry a hash of the ship data; a save for changed ship data is refused with a reason (`ShipRuntime.load_error`).
+- Documented, not fixed: Separated Flight alert automation (D-MODE-024), phaser Level 3 at Red, Red Alert arms no torpedo on a fresh
+  ship, torpedoes re-primed after every shot, shape validation of saves is deep only for fixed-key structures.
+- Source gate: new rows D-FREE-001..010, D-MODE-028, D-MODE-029, D-UI-001..009 (all `estimate`), ENG-GODOT-019..033 (engine class
+  reference of 4.7.2 via `godot --doctool`; the class XML has empty descriptions in this build, so rows rely on signatures and
+  constants; Android, Windows and non-Linux behaviour of `rename_absolute` and `has_feature` are marked not verified).
+
+### Verification (Phase 7)
+
+All run by me on HEAD at the final tree, each with `set -o pipefail`, its own log in /tmp/claude-0/final/ and its real exit status:
+
+| step | exit | detail |
+|---|---|---|
+| `scripts/install_godot.sh` | 0 | |
+| `scripts/install_gdunit4.sh` | 0 | |
+| `scripts/check_sim_purity.sh` | 0 | sim purity: OK |
+| `python3 -I scripts/check_ship_sources.py` | 0 | ship sources: OK |
+| `scripts/selftest_checks.sh` | 0 | selftest: OK |
+| `scripts/run_tests.sh` | 0 | 487 cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; 28 min 10 s |
+| `scripts/setup_android.sh` | 0 | |
+| `scripts/export.sh linux` / `windows` / `android` | 0 / 0 / 0 | debug builds; APK 57.4 MB |
+| cleanup grep of Phase 5 criterion 1 (after deleting `build/`) | no match | |
+
+Screenshots: docs/screens/1701d/, 60 PNGs (14 panels plus the station menu at 1280x720 and at the phone size 2160x1080 px, density 2.5;
+five long panels also scrolled; options, saves, a failed load, weapons toggles, text size 1.6, red alert with reduced motion), rendered
+windowed under Xvfb with the Compatibility renderer; all were viewed after the last UI change.
+
+Not verified: the Android emulator smoke test (no /dev/kvm here, as in Phases 4 to 6); Windows and Android runtime behaviour (exports only,
+so haptics, `screen_set_orientation`, `user://` writes and audio on a device are untested); the GitHub Actions run on the PR (see the
+PR); manual page checks by Nell (the manual was out of her reach: she compared with ledger rows only; no value in this phase is a
+manual value).
+
+Values the manual could not confirm: none were looked up; all new values are game tuning (`estimate` rows).
