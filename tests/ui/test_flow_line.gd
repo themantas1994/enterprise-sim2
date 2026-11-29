@@ -177,7 +177,7 @@ func test_set_phase_only_moves_the_phase() -> void:
 	var l := _line()
 	var c := AnimClock.new()
 	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
-	var k := _param(l, "speed_k")
+	var k: Variant = _param(l, "speed_k")
 	l.set_phase(0.6)
 	assert_float(float(_param(l, "phase"))).is_equal(0.6)
 	assert_float(float(_param(l, "speed_k"))).is_equal(float(k))
