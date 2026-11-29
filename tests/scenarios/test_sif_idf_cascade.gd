@@ -76,7 +76,10 @@ func test_win_by_finding_the_later_faults_with_a_level_1_diagnostic() -> void:
 	assert_int(n).is_less(1800)
 	assert_str(_sc()["status"]).is_equal("won")
 	assert_int(_sc()["facts"]["sif_lost"]).is_less(5)
-	assert_bool(_rt.snapshot()["ship"]["computer"]["diag"]["last"]["found"].size() > 0).is_true()
+	# Phase 7: the Red Alert Level 3 on the warp core runs after this diagnostic and replaces `diag.last`, so the faults the
+	# Level 1 found are read from the log
+	var found: Array = _rt.snapshot()["ship"]["log"].filter(func(e: Dictionary) -> bool: return e["kind"] == "fault_found")
+	assert_bool(found.size() > 0).is_true()
 
 
 func test_same_seed_same_run() -> void:

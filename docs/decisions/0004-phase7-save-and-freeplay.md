@@ -59,8 +59,8 @@ at `raised_tick = warned_tick + lead`, then, if the existing state crosses the e
 | family (D8) | raised by | precondition | warning lead (ticks) | survival response (player commands) | estimate and reason |
 |---|---|---|---|---|---|
 | coolant leak | `damage {target coolant_core, amount leak_damage 25}` (the scenario hook, smaller) | warp core online, `coolant_core` integrity 100 | 300 | `coolant_isolate coolant_core` then `assign_team` on `coolant_core`, `coolant_refill`; within 600 ticks of the effect; second warning when core temp passes `esc_core_temp` 90 | D-FREE-003: slower than the 2 min of D-CORE-001 so the player has a margin |
-| SIF/IDF generator loss | `latent_fault {target, amount 100, at raised_tick}` on one random running `sif_gen_*` or `idf_gen_*` | at least 2 generators of that set healthy | 300 | backup engages (D-SIF-025); `assign_team` on the lost generator within 1500 ticks, ladder stays below 3; never two sets lost at once | D-FREE-004: repair time is `dc` base, no manual value |
-| computer core loss | `latent_fault {target computer_core_p1, _p2 or _e1, amount 100, at raised_tick}` | the other two cores `ok` | 300 | the survivors cover (D-COMP-006); `assign_team` on the core within 1500 ticks; secondary functions may drop meanwhile | D-FREE-005 |
+| SIF/IDF generator loss | `damage {target, amount 100}` at the effect tick on one random healthy `sif_gen_*` or `idf_gen_*` | at least 2 generators of that set healthy | 300 | backup engages (D-SIF-025); `assign_team` on the lost generator within 1500 ticks, ladder stays below 3; never two sets lost at once | D-FREE-004: repair time is `dc` base, no manual value |
+| computer core loss | `damage {target computer_core_p1, _p2 or _e1, amount 100}` at the effect tick | all three cores healthy | 300 | the survivors cover (D-COMP-006); `assign_team` on the core within 1500 ticks; secondary functions may drop meanwhile | D-FREE-005 |
 | fire | `fire_ignite {zone, level 0.15}` (zone drawn from the three) | that zone level 0, not vented | 100 | `fire_contain {zone}` within 400 ticks (D-FIRE-001); second warning at level 0.5, `fire_isolate` (D-FIRE-002); vent only after `shelter_order` (D-FIRE-003) | D-FREE-006: D-FIRE-005 has no rates |
 | nacelle injector fault | `nacelle_fault {target port or stbd, rate 0.0006}` (coil heat per tick) | nacelle attached, `injectors_closed` false | 600 (the `inj_alarm` flag shows later) | `set_warp 0` (a nacelle below half power only drops out of warp, D6), `nacelle_injector_set {value false}` within 600 ticks; FreePlaySystem then calls `inject_fault(side, 0)`; second warning at coil heat 0.6 | D-FREE-007: never a nacelle loss without both warnings |
 
@@ -73,15 +73,15 @@ may change them, never the testable rules below.
 Measured in Part B (probe runs, ship flying Warp 5, scripted player; `tests/systems/test_free_play.gd`): the answer windows in
 the table are the latest delays after the effect that still resolve the fault without destruction. Unanswered, the leak drains the
 loop to 0 in about 1600 ticks, the core overheats (second warning at 90, about 1000 ticks after the effect) and the existing D1
-rule ejects it (no breach, no destruction in 3000 ticks); an unanswered fire reaches level 0.5 at +90 (second warning) and 1.0 at
-+300 and destroys nothing in 3000 ticks; an unanswered injector fault warns at +1000 (coil heat 0.6) and loses the nacelle, and so
+rule ejects it (no breach, no destruction in 3000 ticks); an unanswered fire reaches level 0.5 at +90 (second warning) and 1.0 by
++400 and destroys nothing in 3000 ticks; an unanswered injector fault warns at +1000 (coil heat 0.6) and loses the nacelle, and so
 the ship at warp, at +2000 (`nacelle_loss_at_warp`), 1000 ticks after the second warning; generator and computer faults destroy
 nothing. The player answers 100 ticks after the effect by default. A Warp 5 to 0 drop took about 100 ticks.
 
 "Survivable" (tests): (a) every `raised_tick` has a `free_play_warning` at least its lead earlier; (b) for each family a
 probe run with no response shows no destruction before `raised_tick + esc_gap_ticks` and a `free_play_escalation` event before
-any destruction at all; (c) a scripted player that applies the table's response within the stated time of the effect never sees
-`destroyed` in 36000 ticks (1 simulated hour) for each of at least 5 seeds; (d) same seed twice gives equal fault logs.
+any destruction at all; (c) a scripted player that applies the table's response (100 ticks after the effect) never sees `destroyed` in 36000
+ticks (1 simulated hour) for each of 5 seeds (`test_free_play_long.gd`, about 2.5 minutes per seed, one test case each); (d) same seed twice gives equal fault logs.
 A fault is `resolved` when its target is restored: leak = loop integrity 100 and no leak; generator or core = component
 integrity 100; fire = zone level 0; injector = fault rate 0.
 
@@ -98,14 +98,14 @@ integrity 100; fire = zone level 0; injector = fault rate 0.
 
 | item | rule (ledger) | lives in | trace for the UI |
 |---|---|---|---|
-| Level 3/4 diagnostics | Yellow: Level 4 on primary and tactical systems (D-MODE-002); Red: Level 3 on warp propulsion at the start (D-MODE-006), Level 4 repeated every 5 minutes = 3000 ticks (D-MODE-007) | ModeSystem queues `diag_run` through ComputerSystem on alert change and a repeat timer | `computer.diag.running/last/queue_ids`, log kind `diag_auto` |
-| torpedo priming | Yellow: one torpedo primed, launchers partial standby (D-MODE-019); Red: one per launcher armed with 1.5 kg (D-MODE-020), only if loaded | ModeSystem calls WeaponsSystem helpers on alert change | `weapons.torpedoes.<l>.primed/armed`, log kind `torpedo_auto` |
+| Level 3/4 diagnostics | Yellow: Level 4 on primary and tactical systems (D-MODE-002); Red: Level 3 on warp propulsion at the start (D-MODE-006), Level 4 repeated every 5 minutes = 3000 ticks (D-MODE-007) | ModeSystem queues `diag_run` through ComputerSystem on alert change and a repeat timer (targets `systems.alert_auto.*`, D-MODE-028) | `computer.diag.running/last/queue_ids`, log kind `diag_auto` |
+| torpedo priming | Yellow: one torpedo primed, launchers partial standby (D-MODE-019); Red: one per launcher armed with 1.5 kg (D-MODE-020), only if loaded | WeaponsSystem each tick while the effective mode is yellow or red (launchers need a loaded torpedo) | `weapons.torpedoes.<l>.primed/armed`, log kind `torpedo_auto` |
 | Level 5 in Reduced Power | Level 5 analysis at the start of Reduced Power (D-MODE-027) | ModeSystem on entering `reduced_power` | `computer.diag`, log kind `diag_auto` |
-| cold core at alert | a core in `cold` begins the 3-step start-up by itself at Yellow (20 percent) or Red (75 percent) and goes online when step 3 is done (D-WARP-032, D-WARP-033) | ModeSystem issues the existing `core_*` start commands | `warp.step`, event `core_start_auto` |
-| auto-destruct authority | the captain starts (`captain`), the first officer confirms (`xo`), the operations manager (`ops`) only if that officer is unavailable (D-DEST-001, D-DEST-002); same-officer start and confirm already rejected | WeaponsSystem `_autodestruct`; new command `officer_available {officer, value bool}` sets availability | `weapons.autodestruct.auth {started_by, confirmed_by, unavailable Array}`; a rejection `reason` names the order |
+| cold core at alert | a core in `cold` begins the 3-step start-up by itself at Yellow (20 percent) or Red (75 percent) and goes online when step 3 is done (D-WARP-032, D-WARP-033) | ModeSystem sends the existing `reactor_start`, `core_inject`, `core_pressurize` as each stage ends | `warp.step`, event `core_start_auto` |
+| auto-destruct authority | the captain starts, the first officer (`xo`) confirms (D-DEST-001, D-DEST-002); `xo` may start only while the captain is unavailable, `ops` only while captain and `xo` are; `ops` confirms only while `xo` is unavailable or started it; an unavailable officer cannot act | WeaponsSystem `_autodestruct`; new command `officer_available {officer, value bool}` | `weapons.autodestruct.auth {started_by, confirmed_by, unavailable Array}`; a rejection `reason` names the order |
 
 Entries removed from `documented_simplifications`: `alert_diagnostics`, `alert_torpedo_readiness`, `cold_core_at_alert`,
-`autodestruct_authority`, `save_load_phase6`; `reduced_power_details` stays, reworded without Level 5. A new entry
+`autodestruct_authority`, `save_load_phase6`; `reduced_power_details` stays unchanged (it never listed Level 5). A new entry
 `free_play_faults` records that fault rates are estimates. ADR 0003 section 7 (hooks, cold core, save) is superseded by this note.
 
 ## 5. Ownership

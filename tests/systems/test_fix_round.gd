@@ -190,10 +190,11 @@ func test_reduced_power_keeps_a_core_that_is_the_only_power_source() -> void:
 	assert_array(kinds).contains(["core_kept"])
 
 
-func test_yellow_and_red_never_cold_start_a_core() -> void:
+# Phase 7 (D-WARP-033): the old test expected an alert never to start a cold core; the alert now starts the start-up
+func test_yellow_and_red_start_a_cold_core_through_the_start_up_steps() -> void:
 	_rt = H.make(1, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "cold"))
 	H.run(_rt, 3)
 	_rt.send({"type": "set_alert", "value": "red"})
 	H.run(_rt, 50)
-	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")
-	assert_str(_rt.snapshot()["ship"]["warp"]["stage"]).is_equal("cold")
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")  # the start-up is still heating
+	assert_str(_rt.snapshot()["ship"]["warp"]["stage"]).is_not_equal("cold")
