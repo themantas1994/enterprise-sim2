@@ -7,7 +7,7 @@ const F := preload("res://tests/ui/ui_fixtures.gd")
 const FakeRuntime := preload("res://tests/ui/fake_runtime.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const PANELS := ["msd", "warp_core", "fuel", "eps", "shields", "impulse", "sif_idf", "damage_control"]
-const HOST_API := ["snapshot", "prev", "snapshot_ready", "scenario_changed", "panel_ids", "panel_title", "panel_components", "all_ids", "power_unit", "send", "scenario_ids", "start_scenario", "load_errors", "has_runtime"]
+const HOST_API := ["snapshot", "prev", "snapshot_ready", "scenario_changed", "panel_ids", "panel_title", "panel_components", "all_ids", "power_unit", "send", "scenario_ids", "start_scenario", "load_errors", "has_runtime", "start_free_play", "save_slot", "load_slot", "delete_slot", "slot_names", "slot_info", "last_error", "resolve_slot"]
 
 
 func after_test() -> void:
@@ -356,7 +356,7 @@ func test_ui_scripts_use_only_the_public_host_interface() -> void:
 	var re := RegEx.new()
 	re.compile("host\\.([A-Za-z_][A-Za-z0-9_]*)")
 	var files: Array = []
-	for d in ["res://ui/panels", "res://ui"]:
+	for d in ["res://ui/panels", "res://ui", "res://ui/screens"]:
 		var dir := DirAccess.open(d)
 		for f in dir.get_files():
 			if f.ends_with(".gd") and f != "sim_host.gd":
@@ -485,7 +485,9 @@ func test_station_menu_lists_panels_and_scenarios_and_shows_status() -> void:
 	var all: Array = []
 	_walk(menu, all)
 	var texts := all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
-	assert_array(texts).contains(["LOST", "SHIELDS COLLAPSED", "00:12"])
+	assert_array(texts).contains(["LOST", "00:12"])
+	var reasons := all.filter(func(n: Node) -> bool: return n is StatusStrip and n.show_reason).map(func(n: StatusStrip) -> String: return n.reason_text())
+	assert_array(reasons).contains(["REASON: SHIELDS COLLAPSED"])
 
 
 func test_main_scene_opens_the_station_menu_and_quick_tabs_switch_panels() -> void:

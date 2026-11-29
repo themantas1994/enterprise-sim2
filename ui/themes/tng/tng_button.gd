@@ -18,7 +18,7 @@ func _metrics(h: float) -> Dictionary:
 ## Font sizes and (possibly cut) texts for the current size: shrink down to the minimum, then ellipsis.
 func _fit_info(font: Font) -> Dictionary:
 	var m := _metrics(size.y)
-	var fs := int(UiScale.dp(18.0))
+	var fs := int(UiScale.fs(18.0))
 	var avail := maxf(0.0, size.x - float(m["text_x"]) - float(m["pad"]) * 0.6)
 	var min_fs := TngTokens.min_font()
 	var small := maxi(min_fs, int(fs * 0.75))
@@ -46,10 +46,15 @@ func _grow_to_fit() -> void:
 	var h := maxf(custom_minimum_size.y, UiScale.touch_min())
 	var m := _metrics(h)
 	var min_fs := TngTokens.min_font()
-	var small := maxi(min_fs, int(int(UiScale.dp(18.0)) * 0.75))
+	var small := maxi(min_fs, int(int(UiScale.fs(18.0)) * 0.75))
 	var need := maxf(font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, min_fs).x, font.get_string_size(sub_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, min_fs).x)
 	need = need + float(m["text_x"]) + float(m["pad"]) * 0.6 + UiScale.dp(4.0)
-	custom_minimum_size.x = maxf(custom_minimum_size.x, minf(need, UiScale.dp(MAX_GROW_DP)))
+	custom_minimum_size.x = maxf(custom_minimum_size.x, minf(need, minf(UiScale.dp(MAX_GROW_DP) * maxf(1.0, UiScale.text_factor()), UiScale.dp(maxf(UiScale.view_w_dp * 0.8, 130.0)) if UiScale.view_w_dp > 0.0 else 1.0e9)))
+	# Taller for a bigger text size: caption, sub-caption and the fill bar line must fit.
+	var need_h := float(int(UiScale.fs(18.0))) + UiScale.dp(16.0)
+	if sub_caption != "":
+		need_h += float(small) + UiScale.dp(4.0)
+	custom_minimum_size.y = maxf(custom_minimum_size.y, need_h)
 
 
 func set_caption(main: String, sub: String = "") -> void:
@@ -57,24 +62,38 @@ func set_caption(main: String, sub: String = "") -> void:
 	_grow_to_fit()
 
 
-func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	var radius := minf(r.size.y * 0.5, UiScale.dp(28.0))
+## Fill colour of the pill: by level, an off toggle keeps the normal colour, a disabled button is darker.
+func base_color() -> Color:
 	var base := TngTokens.PEACH
 	if level == UiStatus.CAUTION:
 		base = TngTokens.AMBER
 	elif level == UiStatus.ALARM:
 		base = TngTokens.SALMON
-	elif level == UiStatus.OFF:
+	elif level == UiStatus.OFF and not toggle:
 		base = TngTokens.DIM
 	if disabled:
 		base = base.darkened(0.55)
+	return base
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var radius := minf(r.size.y * 0.5, UiScale.dp(28.0))
+	var base := base_color()
 	if button_pressed or is_pressed():
 		base = TngTokens.TEXT
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = base
 	pill.set_corner_radius_all(int(radius))
 	draw_style_box(pill, r)
+	if toggle and is_on:
+		# lit frame: a bright double ring around the pill
+		var lit := StyleBoxFlat.new()
+		lit.draw_center = false
+		lit.border_color = TngTokens.TEXT
+		lit.set_border_width_all(maxi(3, int(UiScale.dp(3.0))))
+		lit.set_corner_radius_all(int(radius))
+		draw_style_box(lit, r)
 	if selected:
 		var ring := StyleBoxFlat.new()
 		ring.draw_center = false

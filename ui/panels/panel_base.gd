@@ -45,6 +45,7 @@ var _ctl_parent: Container = null     # where add_button puts buttons (a group r
 var _armed := {}                    # confirm button key -> tick of the first press
 var _ro := {}                       # extra readouts, by key
 var _gg := {}                       # extra gauges and segmented bars, by key
+var _portrait := false               # laid out for a tall window: the inspector goes below the controls
 var _vals := {}                     # value slider key -> slider (never sends by itself)
 
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 	if theme == null:
 		theme = TngTheme.build()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_portrait = UiScale.is_stacked(self)
 	_refresh_ids()
 	_build()
 	if host != null:
@@ -69,6 +71,60 @@ func _process(delta: float) -> void:
 		_debounce[key]["left"] -= delta
 		if _debounce[key]["left"] <= 0.0:
 			_flush_one(key)
+
+
+# --- rebuild support -----------------------------------------------------------------------
+
+func _scrolls() -> Array:
+	return find_children("*", "ScrollContainer", true, false)
+
+
+## State a rebuild (resize, rotation, text size) must not lose: the selected component, pending confirms,
+## held slider values and the scroll positions. Everything the sim drives comes back from the snapshot.
+func capture_state() -> Dictionary:
+	flush_controls()
+	var vals := {}
+	for k: String in _vals:
+		vals[k] = (_vals[k] as PanelSlider).value
+	var sc: Array = []
+	for c: ScrollContainer in _scrolls():
+		sc.append(c.scroll_vertical)
+	return {"selected": selected, "armed": _armed.duplicate(), "arm_tick": _arm_tick, "vals": vals, "scroll": sc, "local": _local_state()}
+
+
+## Panel-local selections (a chosen authority, a diagnostics target, a chosen team) that a rebuild must keep.
+func _local_state() -> Dictionary:
+	return {}
+
+
+func _set_local_state(_d: Dictionary) -> void:
+	pass
+
+
+func restore_state(d: Dictionary) -> void:
+	var sel := str(d.get("selected", ""))
+	if sel != "" and wide_ids.has(sel):
+		select(sel)
+	_set_local_state(d.get("local", {}))
+	_arm_tick = int(d.get("arm_tick", _arm_tick))
+	var vals: Dictionary = d.get("vals", {})
+	for k: String in vals:
+		if _vals.has(k):
+			(_vals[k] as PanelSlider).set_value_no_signal(float(vals[k]))
+			(_vals[k] as PanelSlider).queue_redraw()
+	_armed = (d.get("armed", {}) as Dictionary).duplicate()
+	for key: String in _armed:
+		if _is_armed(key):
+			_show_armed(key)
+	_on_snapshot(_snap(), {})
+
+
+## Called a couple of frames after the rebuild, when the content has its size.
+func restore_scroll(d: Dictionary) -> void:
+	var sc: Array = d.get("scroll", [])
+	var list := _scrolls()
+	for i in mini(sc.size(), list.size()):
+		(list[i] as ScrollContainer).scroll_vertical = int(sc[i])
 
 
 # --- reading -----------------------------------------------------------------
@@ -196,12 +252,17 @@ func _build() -> void:
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, m)
 	add_child(margin)
-	var split := HBoxContainer.new()
+	var split: BoxContainer
+	if _portrait:
+		split = VBoxContainer.new()
+	else:
+		split = HBoxContainer.new()
 	margin.add_child(split)
 	var title: String = host.panel_title(panel_id) if host != null else panel_id
 	var left := kit.frame(title)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 2.2
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL   # stacked layouts share the height
 	split.add_child(left)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -236,9 +297,10 @@ func _build() -> void:
 	_build_controls()
 	_build_extra(_extra)
 	var right := kit.frame("INSPECTOR")
-	right.custom_minimum_size = Vector2(UiScale.dp(250.0), 0)
+	right.custom_minimum_size = Vector2(UiScale.dp(250.0) * maxf(1.0, UiScale.text_factor()), 0)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(right)
 	var rscroll := ScrollContainer.new()
 	rscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -629,9 +691,11 @@ func _rebuild_inspector_if_needed(_snap_data: Dictionary) -> void:
 		s.value_changed.connect(_on_alloc_changed)
 		_ins["alloc"] = s
 		_ins_body.add_child(s)
+		_ins["prio"] = kit.readout("Priority", "")
+		_ins_body.add_child(_ins["prio"])
 		var prow := HFlowContainer.new()
 		_ins_body.add_child(prow)
-		for spec in [["PRIORITY -", -1], ["PRIORITY +", 1]]:
+		for spec in [["PRIORITY - 1", -1], ["PRIORITY + 1", 1]]:
 			var pb := kit.button()
 			pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var step: int = spec[1]
@@ -685,8 +749,7 @@ func _update_inspector(_snap_data: Dictionary) -> void:
 		_updating = false
 		(_ins["alloc"] as PanelSlider).queue_redraw()
 		var pr := str(int(c.get("priority", 0)))
-		(_ins["priom"] as PanelButton).set_caption("PRIORITY -", pr)
-		(_ins["priop"] as PanelButton).set_caption("PRIORITY +", pr)
+		(_ins["prio"] as Readout).set_pair("Priority", pr, UiStatus.INFO)
 
 
 func _send(cmd: Dictionary) -> Dictionary:
@@ -788,9 +851,15 @@ func _guarded_press(key: String, make: Callable, needs_confirm: Callable) -> voi
 		send_ctl(key, make.call())
 
 
-## A toggle: caption plus ON or OFF on the button (the marker shape and the text carry the state).
-func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK) -> void:
-	set_button(key, caption, "ON" if on else "OFF", on_level if on else UiStatus.OFF)
+## A toggle: caption plus ON or OFF on the button, a lit frame when on and normal brightness when off (the
+## marker shape and the text carry the state, never the colour alone). `note` replaces the ON text (for
+## example "ON, FAILED"); `on_level` is the level shown when on.
+func set_toggle(key: String, caption: String, on: bool, on_level: String = UiStatus.OK, note: String = "") -> void:
+	var sub := (note if note != "" else "ON") if on else "OFF"
+	set_button(key, caption, sub, on_level if on else UiStatus.OFF)
+	var b: PanelButton = _ctl.get(key)
+	if b != null:
+		b.set_toggle_state(on)
 
 
 ## A labelled slider that only holds a value (read it with val()); a button sends it.

@@ -83,7 +83,7 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	if _sheltering():
 		set_button("shelter", "CANCEL SHELTER", "EVACUATING" if evacuating and not e.get("evacuated", false) else "EVACUATED", UiStatus.ALARM)
 	else:
-		set_button("shelter", "SHELTER ORDER", "OFF", UiStatus.OFF)
+		set_toggle("shelter", "SHELTER ORDER", false)
 	sync_slider("limit", float(ship("modes").get("env_limit", 1.0)))
 	for z in ZONES:
 		var f := _zone(z)

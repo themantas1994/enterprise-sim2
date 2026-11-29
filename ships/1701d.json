@@ -2035,6 +2035,34 @@
     }
   },
   "systems": {
+    "alert_auto": {
+      "yellow_targets": {"value": ["warp_core", "phaser_array"], "source": "estimate", "reason": "Level 4 at Yellow Alert runs on the primary (warp core) and tactical (phaser) systems (D-MODE-002, D-MODE-028)"},
+      "red_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 3 at the start of Red Alert on warp propulsion (D-MODE-006) and the Level 4 repeats (D-MODE-007); the component id is a game choice (D-MODE-028)"},
+      "core_retry_ticks": {"value": 10, "source": "estimate", "reason": "ticks between the automatic start-up commands of a cold core at an alert, 1 s (D-WARP-032, D-MODE-029)"},
+      "core_tries": {"value": 5, "source": "estimate", "reason": "rejected automatic start-up commands after which the alert stops trying (D-MODE-029)"},
+      "repeat_ticks": {"value": 3000, "source": "D-MODE-007", "reason": "five minutes at 10 ticks per second"},
+      "reduced_targets": {"value": ["warp_core"], "source": "estimate", "reason": "Level 5 analysis at the start of Reduced Power (D-MODE-027); the manual names no system, the core carries the ship (D-MODE-028)"}
+    },
+    "free_play": {
+      "grace_ticks": {"value": 3000, "source": "estimate", "reason": "first fault comes 5 minutes after the start so the player can settle (D-FREE-001)"},
+      "mean_gap": {"value": 6000, "source": "estimate", "reason": "mean extra gap between faults, about 6 faults per simulated hour (D-FREE-001)"},
+      "min_gap": {"value": 1800, "source": "estimate", "reason": "minimum gap between a resolved fault and the next decision (D-FREE-001)"},
+      "retry_ticks": {"value": 300, "source": "estimate", "reason": "wait before the next try when the drawn family has no eligible target (D-FREE-002)"},
+      "leak_lead": {"value": 300, "source": "estimate", "reason": "coolant leak warning lead, 30 s (D-FREE-003)"},
+      "leak_damage": {"value": 25, "source": "estimate", "reason": "integrity removed from the core coolant loop, a slow leak far below the scenario value (D-FREE-003)"},
+      "reserve_min": {"value": 60.0, "source": "estimate", "reason": "coolant reserve (percent of a loop) restored when a leak starts, so a late leak can always be refilled to the ok level (D-FREE-010)"},
+      "ok_level": {"value": 60.0, "source": "estimate", "reason": "loop level (percent) at which the leak counts as resolved, as the coolant_leak scenario (D-FREE-003)"},
+      "esc_core_temp": {"value": 90.0, "source": "estimate", "reason": "core temperature (K scale of the sim, 67 at rest, 150 overload) that raises the second warning (D-FREE-003)"},
+      "gen_lead": {"value": 300, "source": "estimate", "reason": "SIF or IDF generator loss warning lead (D-FREE-004)"},
+      "comp_lead": {"value": 300, "source": "estimate", "reason": "computer core loss warning lead (D-FREE-005)"},
+      "fire_lead": {"value": 100, "source": "estimate", "reason": "fire warning lead, 10 s (D-FREE-006)"},
+      "fire_level": {"value": 0.15, "source": "estimate", "reason": "fire level at ignition, a small fire (D-FREE-006)"},
+      "esc_fire": {"value": 0.5, "source": "estimate", "reason": "fire level that raises the second warning (D-FREE-006)"},
+      "inj_lead": {"value": 600, "source": "estimate", "reason": "injector fault warning lead, 60 s (D-FREE-007)"},
+      "inj_rate": {"value": 0.0006, "source": "estimate", "reason": "coil heat added per tick by the injector fault (D-FREE-007)"},
+      "slow_esc_ticks": {"value": 1200, "source": "estimate", "reason": "time after which an unrepaired generator or computer core raises the second warning, inside the 1500-tick answer window (D-FREE-004, D-FREE-005)"},
+      "esc_coil_heat": {"value": 0.6, "source": "estimate", "reason": "coil heat that raises the second warning, well below the loss level 1.0 (D-FREE-007)"}
+    },
     "warp": {
       "ambient_k": {"value": 300.0, "source": "estimate", "reason": "cold-system starting temperature, room temperature scale (D-CORE-004)"},
       "heat_k": {"value": 2500000.0, "source": "D-WARP-011"},
@@ -2357,15 +2385,19 @@
       "automatic_core_ejection": "Manual: the core is ejected when the safety forcefield is breached or damage threatens the SIF (D-SAFE-003, D-SAFE-004, D-SAFE-009). Sim: automatic ejection when the containment field has fallen to 20 percent (D-SAFE-013), the annular forcefield is not holding and the ejection system is powered; the SIF-threat trigger (D-SAFE-004) is not modelled.",
       "nacelle_loss": "Manual: loss of a nacelle at warp tears the ship apart; the controller retunes the field after separation for the changed shape (D-NAC-014). Sim: the ship is destroyed (nacelle_loss_at_warp) when a nacelle is lost while any hull holds warp, also after separation; nacelles below half power drop the ship out of warp instead (field collapse, not dissociation); the retune only blocks changes of the warp factor for 10 s after separation.",
       "shield_warp_coupling": "Manual: shields at maximum output cost 32 percent of the warp coupling unless software compensates (D-SHLD-020). Sim: compensation is on by default and fails during the failover to the engineering core and with no core; the loss then scales with the shield output level.",
-      "cold_core_at_alert": "Manual: Yellow and Red Alert bring an off-line core to operating condition at 20 and 75 percent (D-MODE-001, D-MODE-005, D-WARP-033). Sim: a core whose start-up is complete (standby) is brought online by the alert; a cold core still needs the player's three start-up steps.",
-      "alert_diagnostics": "Manual: Yellow runs Level 4 on primary and tactical systems, Red runs Level 3 at the start and Level 4 every 5 minutes, Reduced Power starts with Level 5 (D-MODE-002, D-MODE-006, D-MODE-007, D-MODE-027). Sim: no diagnostics run by themselves; the player starts them (diag_run).",
-      "alert_torpedo_readiness": "Manual: Yellow primes one torpedo, Red arms one per launcher with 1.5 kg (D-MODE-019, D-MODE-020). Sim: torpedoes are loaded, primed and fired by command only.",
       "reduced_power_details": "Manual: in Reduced Power the deflectors sit at minimum at warp (15.9) and the core is cold-shut when not at warp (D-MODE-011). Sim: the deflector output follows the speed curve; the core is shut only when the mode is entered.",
-      "autodestruct_authority": "Manual: the captain starts, the first officer confirms, the operations manager is the fallback (D-DEST-001, D-DEST-002). Sim: any two different officers of captain, xo and ops may start and confirm; the order is not enforced.",
       "fire_forcefield": "Manual: a containment forcefield seals a small fire, larger fires use isolation doors (D-FIRE-001, D-FIRE-002). Sim: the forcefield can be commanded on a fire of any size.",
       "saucer_launcher_capacity": "Manual: each launcher holds up to 10 torpedoes (D-TORP-003; 11.4 gives it for the forward and aft launchers). Sim: the saucer launcher is given the same capacity.",
       "evacuation_time": "Manual: evacuation to the shelters takes over 50 minutes (D-ENVS-006). Sim: 30 s of game time (estimate, D-ENVS-012); the 30-minute contingency supply of the corridor modules (D-ENVS-009, D-ENVS-011) is not modelled.",
-      "save_load_phase6": "ShipRuntime save and load does not cover the Phase 6 state (nacelles, deflector, separation, computer, weapons, environment); it is planned for Phase 7."
+      "red_alert_torpedoes_on_a_fresh_ship": "Manual: Red Alert arms one torpedo per launcher (D-MODE-020). Sim: only launchers that hold a torpedo are armed, and the launchers start empty, so a fresh ship arms nothing until the player loads them (torpedo_load).",
+      "phaser_level3_at_red": "Manual: Red Alert also runs a Level 3 check on the phasers (D-MODE-020). Sim: the automatic Level 3 covers the warp core only (systems.alert_auto.red_targets, D-MODE-028).",
+      "separated_flight_alert_automation": "Manual: Separated Flight is Cruise-like when benign and a Red subset in an emergency (D-MODE-024). Sim: alert diagnostics and the cold core start follow the mode name (yellow_alert, red_alert, reduced_power), so Separated Flight starts none; the torpedo readiness uses the effective mode and does arm.",
+      "torpedo_reprime": "Manual: one torpedo is primed at Yellow and one per launcher is armed at Red (D-MODE-019, D-MODE-020). Sim: the readiness is held every tick while the alert lasts, so a launcher with torpedoes left is armed again right after a shot (design choice).",
+      "nacelle_injector_close_clears_fault": "Manual: plasma injectors are repairable in flight (D-NAC-016). Sim: in free play, closing the injectors of the faulty nacelle at sublight ends the injector fault without a repair.",
+      "free_play_computer_core": "Manual: one primary core carries the whole primary load (D-COMP-006) and the engineering core backs both (D-COMP-007). Sim: free play loses one core only while all three are healthy and online, and never the engineering core while the ship is separated.",
+      "alert_diagnostic_slot": "Game rule, not in the manual (D-DIAG-009): one diagnostic runs at a time; the alert's automatic diagnostics queue for the slot and a player diag_run is refused while one runs (Level 4: 5 s, Level 3: 15 s).",
+      "autodestruct_interval": "Manual: the computer asks for the interval after the confirmation (D-DEST-002). Sim: the interval is chosen with autodestruct_start.",
+      "free_play_faults": "Free play (ADR 0004, D8): the five fault families, their warning leads, rates and answer windows are game tuning, not manual values (D-FREE-001..008). The second warning before a destructive state is a game rule; the manual describes no such announcement."
     }
   }
 }

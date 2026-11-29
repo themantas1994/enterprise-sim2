@@ -67,7 +67,7 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	sync_slider("level", float(s.get("alert_level", 0.85)))
 	var comp_on: bool = s.get("compensation", true)
 	var comp_ok: bool = s.get("compensation_ok", true)
-	set_button("compensation", "COMPENSATION", ("ON" if comp_ok else "ON, FAILED") if comp_on else "OFF", (UiStatus.OK if comp_ok else UiStatus.CAUTION) if comp_on else UiStatus.OFF)
+	set_toggle("compensation", "COMPENSATION", comp_on, UiStatus.OK if comp_ok else UiStatus.CAUTION, "ON" if comp_ok else "ON, FAILED")
 
 
 func _update_extra(_snap_data: Dictionary) -> void:

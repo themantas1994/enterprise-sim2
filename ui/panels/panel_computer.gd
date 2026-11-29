@@ -17,6 +17,14 @@ func _group_defs() -> Array:
 	]
 
 
+func _local_state() -> Dictionary:
+	return {"diag_target": _diag_target}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	_diag_target = str(d.get("diag_target", _diag_target))
+
+
 func diag_target() -> String:
 	return _diag_target if _diag_target != "" else selected
 

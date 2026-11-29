@@ -174,3 +174,23 @@ func _load_pct(key: String) -> float:
 		return float(rt.tune("computer", "e1_load_pct")) if rt.separation.state == "separated" or primary_ok() == 0 else 0.0
 	var n := primary_ok()
 	return 100.0 / float(maxi(1, n))
+
+
+func validate_state(d: Dictionary) -> bool:
+	var run: Dictionary = d["running"]
+	if not run.is_empty():
+		if not dict_of(run, {"level": TYPE_INT, "target": TYPE_STRING, "left_s": TYPE_FLOAT, "_left": TYPE_INT}) and not dict_of(run, {"level": TYPE_INT, "target": TYPE_STRING, "left_s": TYPE_FLOAT, "_left": TYPE_INT, "_out": TYPE_BOOL}):
+			return false
+		if int(run["level"]) < 1 or int(run["level"]) > 5 or not rt.components().has(run["target"]):
+			return false
+	var lst: Dictionary = d["last"]
+	if not lst.is_empty():
+		if not dict_of(lst, {"level": TYPE_INT, "target": TYPE_STRING, "found": TYPE_ARRAY, "at_tick": TYPE_INT, "finished": TYPE_BOOL}):
+			return false
+		for id: Variant in lst["found"]:
+			if typeof(id) != TYPE_STRING:
+				return false
+	for f: Variant in d["latent"]:
+		if not dict_of(f, {"id": TYPE_STRING, "amount": TYPE_FLOAT, "at": TYPE_INT}) or not rt.components().has(f["id"]):
+			return false
+	return true

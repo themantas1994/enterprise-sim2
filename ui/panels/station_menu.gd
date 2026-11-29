@@ -13,6 +13,11 @@ var _scenarios: HFlowContainer
 var _error: Label
 var _sig := ""
 var _buttons := {}
+var _scroll: ScrollContainer
+var _free_row: HFlowContainer
+var _seed: LineEdit
+var _free_msg: Label
+var _seed_text := ""
 
 
 func _ready() -> void:
@@ -32,6 +37,7 @@ func _ready() -> void:
 	var frame := kit.frame("STATIONS")
 	margin.add_child(frame)
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	frame.body.add_child(scroll)
@@ -49,6 +55,30 @@ func _ready() -> void:
 	_scenarios.add_theme_constant_override("h_separation", int(UiScale.dp(8.0)))
 	_scenarios.add_theme_constant_override("v_separation", int(UiScale.dp(6.0)))
 	col.add_child(_scenarios)
+	_free_row = HFlowContainer.new()
+	_free_row.add_theme_constant_override("h_separation", int(UiScale.dp(8.0)))
+	_free_row.add_theme_constant_override("v_separation", int(UiScale.dp(6.0)))
+	col.add_child(_free_row)
+	_seed = LineEdit.new()
+	_seed.name = "free_seed"
+	_seed.placeholder_text = "SEED (OPTIONAL)"
+	_seed.text = _seed_text
+	_seed.max_length = 12
+	_seed.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_seed.custom_minimum_size = Vector2(UiScale.dp(200.0), UiScale.touch_min())
+	_seed.add_to_group("touch_target")
+	_free_row.add_child(_seed)
+	var fb := kit.button()
+	fb.name = "free_play"
+	fb.custom_minimum_size = Vector2(UiScale.dp(200.0), UiScale.dp(52.0))
+	fb.set_caption("Free play", "random faults")
+	fb.pressed.connect(start_free_play)
+	_free_row.add_child(fb)
+	_free_msg = Label.new()
+	_free_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_free_msg.add_theme_color_override("font_color", TngTokens.RED)
+	_free_msg.visible = false
+	col.add_child(_free_msg)
 	var strip := StatusStrip.new()
 	strip.host = host
 	strip.kit = kit
@@ -62,6 +92,39 @@ func _ready() -> void:
 		host.snapshot_ready.connect(func(_s: Dictionary, _p: Dictionary) -> void: _refresh())
 		host.scenario_changed.connect(_refresh)
 	_refresh()
+
+
+## Free play with the seed field: empty keeps the current seed, otherwise a whole number of 0 or more.
+func start_free_play() -> bool:
+	var t := _seed.text.strip_edges()
+	var seed_in := -1
+	if t != "":
+		if not t.is_valid_int() or t.to_int() < 0:
+			_free_msg.text = "SEED MUST BE A WHOLE NUMBER OF 0 OR MORE"
+			_free_msg.visible = true
+			return false
+		seed_in = t.to_int()
+	_free_msg.visible = false
+	if host == null or not host.start_free_play(seed_in):
+		_free_msg.text = "FREE PLAY COULD NOT START"
+		_free_msg.visible = true
+		return false
+	return true
+
+
+func capture_state() -> Dictionary:
+	return {"scroll": _scroll.scroll_vertical if _scroll != null else 0, "seed": _seed.text if _seed != null else _seed_text}
+
+
+func restore_state(d: Dictionary) -> void:
+	_seed_text = str(d.get("seed", ""))
+	if _seed != null:
+		_seed.text = _seed_text
+
+
+func restore_scroll(d: Dictionary) -> void:
+	if _scroll != null:
+		_scroll.scroll_vertical = int(d.get("scroll", 0))
 
 
 func _refresh() -> void:

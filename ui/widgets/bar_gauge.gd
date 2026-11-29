@@ -10,7 +10,7 @@ var level := UiStatus.OK
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(UiScale.dp(120.0), UiScale.dp(32.0))
+	custom_minimum_size = Vector2(UiScale.dp(120.0), UiScale.row_h())
 
 
 ## True when the era's drawing had to cut the label or the value text.

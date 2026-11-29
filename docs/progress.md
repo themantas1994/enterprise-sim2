@@ -486,3 +486,123 @@ Not verified: the Android emulator smoke test (no /dev/kvm here; Phases 4 and 5 
 ### Plan check (Phase 6)
 
 Orson sonnet/high confirmed at session start (`get_session`: claude-sonnet-5-5, effort high). Spawns match the AGENTS.md table: Iris sonnet/medium, Kit sonnet/medium (resumed twice), Lyra sonnet/medium (resumed twice), Mae sonnet/medium (resumed once), Greta sonnet/high, Nell opus/high. Mismatches: (1) Kit, Lyra, Mae, Greta and Nell ran as `general-purpose` because `implementer` and `reviewer` are not available; (2) Kit, Lyra and Mae were resumed more than the plan assumed, and a usage limit (HTTP 429) interrupted the fix round once; (3) the suite takes about 10 minutes, not 2; (4) the emulator step is not verified; (5) no model call failed, so the re-run rule was not used; (6) Mae and Greta did not find their memory slugs (no memory folder for them), Nell read agent-realsim-reviewer as persona only.
+
+## Phase 7: polish and platforms (2026-11-29)
+
+Goal (PLAN.md section 8, milestone 7): runtime save/load, theme rebuild on resize and rotation, audio, accessibility
+options, free-play mode with random faults, Android emulator smoke test, Windows check. The TNG Technical Manual
+(Sternbach and Okuda, 1991) wins wherever it gives a value; audio levels and free-play fault rates are not in it and
+stay `estimate` rows.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was at
+`origin/main` (6e61f7c, 0 ahead, 0 behind), so no reset was needed.
+
+### Decisions (Paulo, 2026-11-29; the lines in the prompt were not filled in, so I asked)
+
+| id | decision | effect |
+|---|---|---|
+| D6 | A nacelle starved below half power at warp drops out of warp (kept); only a lost nacelle is fatal | no change in `sim/` |
+| D7 | The Cruise preset is not changed: main impulse hot standby at warp still needs the core setpoint raised | no change; ADR 0003 section 7 stands |
+| D8 | Free-play random faults: coolant leak, SIF/IDF generator loss, computer core loss, fire, nacelle injector fault; never a nacelle loss or a core breach without warning | free-play fault table, see the Phase 7 ADR |
+
+### Acceptance criteria
+
+1. Cleanup grep prints no file (delete `build/` first):
+   `grep -rliE "1701-?a\b|1701-?e\b|themes/(tmp|fc)|tmp_kit|\| A-[A-Z]+-[0-9]{3}|Sovereign|Constitution|Haynes|Mr\. Scott" . --exclude-dir=.git --exclude=progress.md --exclude=PLAN.md`
+2. Source gate: every new value (audio levels, free-play fault rates and warning times, diagnostic intervals not in the
+   ledger) is an `estimate` row with a reason; only values the manual states go to Iris. `python3 -I scripts/check_ship_sources.py` exits 0.
+3. Save and load (tests first): `ShipRuntime.save()` and `ShipRuntime.from_save()` cover the core sim, every ship system,
+   `rt.rng.state`, setpoints, the log, scenario state and counters, and survive a JSON round trip; a malformed or
+   wrong-version save returns null and touches nothing. For each of the nine scenarios and for free play: save at tick N,
+   load, step M, and every snapshot equals the uninterrupted run (same seed, same command log).
+4. Free play: `ShipRuntime` runs a seeded free-play mode with the D8 fault families; the same seed gives the same faults;
+   every fault raised has a documented player response, and a scripted player survives a long run (at least 1 simulated
+   hour per seed over several seeds) with no destruction; faults that could destroy the ship are announced first.
+5. Carry-over closed (tests first, entries removed from `documented_simplifications`, `save_load_phase6` removed): Level 3
+   and 4 diagnostics at alert (D-MODE-002, 006, 007), torpedo priming per alert (D-MODE-019, 020), Level 5 at the start of
+   Reduced Power (D-MODE-027), the cold core started by an alert, auto-destruct authority order (D-DEST-001, 002).
+6. UI: panels and the theme rebuild on window resize and on phone rotation without losing state or clipping (tests/ui, 1280x720
+   and 864x432 dp, both orientations); procedural touch chirps with master volume and mute; options for reduced motion,
+   colour-blind-safe alerts (shape and blink, never colour only) and text size, saved in `user://`; save, load and free-play
+   menus; touch targets at least 48 dp; no copied audio or artwork.
+7. Screenshots in docs/screens/1701d/: long panels (nacelles, weapons, deflector, computer, environment) also scrolled to the
+   bottom; Bussard and Generator buttons no longer read as disabled; the station menu has no bare "-". Windowed Godot under
+   Xvfb (Compatibility renderer). Android emulator: only if /dev/kvm exists, else "not verified" with the reason. Windows: export
+   check only, runtime "not verified" unless a Windows host exists.
+8. All exit 0, each with `set -o pipefail`, its own log and its real exit status: `scripts/install_godot.sh`,
+   `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`, `python3 -I scripts/check_ship_sources.py`,
+   `scripts/selftest_checks.sh`, `scripts/run_tests.sh` (0 errors, 0 failures, 0 orphans; about 10 minutes), `scripts/setup_android.sh`
+   once, then `scripts/export.sh linux|windows|android` (android: source `~/.cache/enterprise-sim2/godot/android-env.sh` first).
+9. Reviews: Greta (G1, `git diff main...HEAD`) and Nell (S1, save and free-play code and ships/1701d.json against the ledger);
+   confirmed findings fixed and criterion 8 re-run on the final tree.
+10. PR against `main` opened and CI green; Phase 8 prompt written to claude-config and synced.
+
+Workers run only targeted directories: one directory at a time (`res://tests/systems`,
+`res://tests/scenarios`, `res://tests/ui`); the full suite runs once on the final tree by Mae and by the main session.
+
+### Spawn log (Phase 7)
+
+One line per spawn: agent, task, model, effort, result. All ran as `general-purpose` (no `implementer` or `reviewer` type here); the
+models and efforts match the AGENTS.md table (Orson sonnet/high, Kit, Lyra, Mae sonnet/medium, Greta sonnet/high, Nell opus/high).
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Iris (R1) | not spawned | n/a | n/a | no value from the manual was needed; every new value is an `estimate` row |
+| Kit (K3 part A) | interface note docs/decisions/0004-phase7-save-and-freeplay.md | sonnet | medium | note written (120 lines), measured thresholds added later |
+| Kit (K3 part B) | tests first, save/load, free play (five D8 families), carry-over items, ledger rows | sonnet | medium | targeted runs green; resumed once; report said two test files were not re-run in full, Mae's full run covered them |
+| Lyra (L1) | settings, audio, resize and rotation rebuild, save/load and free-play screens | sonnet | medium | tests/ui green; found that `orientation=0` blocked rotation (I changed it to 6) |
+| Mae (M2) | full headless suite, 50 screenshots, emulator | sonnet | medium | 455 cases, 0 failures, 0 orphans; emulator not verified (no /dev/kvm); found text size 1.6 unusable on the phone |
+| Greta (G1) | review of `git diff main...HEAD` | sonnet | high | 16 findings (2 medium, rest low), no high |
+| Nell (S1) | save and free-play code and ships/1701d.json against the ledger | opus | high | 18 findings (1 high, 5 medium, rest low); manual not available to her (claude-config was out of her scope), ledger comparison only |
+| Kit (fix round A to I) | confirmed findings of Greta and Nell | sonnet | medium | interrupted once by a usage limit (HTTP 429, no work lost to commits, redo from the list); all done or documented; tests/systems 256, tests/scenarios 69 green |
+| Lyra (fix rounds 1 to 3) | UI findings, Mae's screenshot findings, new authority rules, load error, text 1.6 captions | sonnet | medium | interrupted once by the same limit; tests/ui 117 cases green |
+| Mae (screenshots again) | re-render after the UI fixes | sonnet | medium | 60 PNGs viewed; one fail (text 1.6 captions), fixed by Lyra and re-shot |
+
+No model call failed, so no rerun on a lighter model was needed. The ledger checker `scripts/check_ship_sources.py` does not detect duplicate ids
+(three engine ids collided once, found by hand): not changed in this phase, listed for Phase 8.
+
+### Notes (Phase 7)
+
+- Paulo's decisions D6 to D8 were answered in the session (the prompt lines were empty, so I asked): D6 keep dropping out of warp, D7 no
+  change to the Cruise preset, D8 all five families.
+- Deviation from PLAN.md: `project.godot` now has `display/window/handheld/orientation=6` (SCREEN_SENSOR, ENG-GODOT-021) so phones
+  rotate; PLAN.md section 6 is amended. Option "lock to landscape" (default off) applies `DisplayServer.screen_set_orientation`
+  on Android only.
+- Kit's free-play answer for a coolant leak is `assign_team` plus `coolant_refill`. Nell found that the isolate-first answer in the
+  first ADR text overheats the core (measured: past 150 about 30 ticks after isolating); the ADR now says not to isolate the core loop.
+- Free play has its own seeded generator, so a diagnostic or Borg draw cannot shift the fault sequence. Unanswered injector fault at
+  Warp 5 cold: second warning +956, loss +2013; warm +673 and +1730; Warp 9.6 warm needs `set_output warp_core 5000`, else the ship
+  drops out of warp.
+- Saves carry a hash of the ship data; a save for changed ship data is refused with a reason (`ShipRuntime.load_error`).
+- Documented, not fixed: Separated Flight alert automation (D-MODE-024), phaser Level 3 at Red, Red Alert arms no torpedo on a fresh
+  ship, torpedoes re-primed after every shot, shape validation of saves is deep only for fixed-key structures.
+- Source gate: new rows D-FREE-001..010, D-MODE-028, D-MODE-029, D-UI-001..009 (all `estimate`), ENG-GODOT-019..033 (engine class
+  reference of 4.7.2 via `godot --doctool`; the class XML has empty descriptions in this build, so rows rely on signatures and
+  constants; Android, Windows and non-Linux behaviour of `rename_absolute` and `has_feature` are marked not verified).
+
+### Verification (Phase 7)
+
+All run by me on HEAD at the final tree, each with `set -o pipefail`, its own log in /tmp/claude-0/final/ and its real exit status:
+
+| step | exit | detail |
+|---|---|---|
+| `scripts/install_godot.sh` | 0 | |
+| `scripts/install_gdunit4.sh` | 0 | |
+| `scripts/check_sim_purity.sh` | 0 | sim purity: OK |
+| `python3 -I scripts/check_ship_sources.py` | 0 | ship sources: OK |
+| `scripts/selftest_checks.sh` | 0 | selftest: OK |
+| `scripts/run_tests.sh` | 0 | 487 cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; 28 min 10 s |
+| `scripts/setup_android.sh` | 0 | |
+| `scripts/export.sh linux` / `windows` / `android` | 0 / 0 / 0 | debug builds; APK 57.4 MB |
+| cleanup grep of Phase 5 criterion 1 (after deleting `build/`) | no match | |
+
+Screenshots: docs/screens/1701d/, 60 PNGs (14 panels plus the station menu at 1280x720 and at the phone size 2160x1080 px, density 2.5;
+five long panels also scrolled; options, saves, a failed load, weapons toggles, text size 1.6, red alert with reduced motion), rendered
+windowed under Xvfb with the Compatibility renderer; all were viewed after the last UI change.
+
+Not verified: the Android emulator smoke test (no /dev/kvm here, as in Phases 4 to 6); Windows and Android runtime behaviour (exports only,
+so haptics, `screen_set_orientation`, `user://` writes and audio on a device are untested); the GitHub Actions run on the PR (see the
+PR); manual page checks by Nell (the manual was out of her reach: she compared with ledger rows only; no value in this phase is a
+manual value).
+
+Values the manual could not confirm: none were looked up; all new values are game tuning (`estimate` rows).

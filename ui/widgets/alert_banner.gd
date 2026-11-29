@@ -9,13 +9,53 @@ const BLINK_PERIOD := {"green": 0.0, "yellow": 1.2, "red": 0.5}
 var alert := "green"
 var text := ""
 var reduced_motion := false
+## Draw the distinct glyph per level (option alert_shapes). The outline shape and the text are always there.
+var show_glyph := true
 var phase_on := true
 var _clock := 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(UiScale.dp(160.0), UiScale.dp(40.0))
+	apply_settings()
+	custom_minimum_size = Vector2(UiScale.dp(160.0), UiScale.dp(46.0) * maxf(1.0, UiScale.text_factor()))
 	set_process(true)
+
+
+func _ready() -> void:
+	UiSettings.bus.changed.connect(_on_setting)
+
+
+func _exit_tree() -> void:
+	if UiSettings.bus.changed.is_connected(_on_setting):
+		UiSettings.bus.changed.disconnect(_on_setting)
+
+
+func _on_setting(_key: String) -> void:
+	apply_settings()
+
+
+## Reads reduced_motion and alert_shapes from UiSettings.
+func apply_settings() -> void:
+	reduced_motion = UiSettings.reduced_motion
+	show_glyph = UiSettings.alert_shapes
+	if blink_period() <= 0.0:
+		phase_on = true
+	queue_redraw()
+
+
+## Glyph drawn per level: circle (green), triangle (yellow), square with a cross (red).
+static func glyph_for(level: String) -> String:
+	match level:
+		"yellow":
+			return "triangle"
+		"red":
+			return "square_cross"
+	return "circle"
+
+
+## Everything that tells the levels apart without colour: outline shape, glyph, text and blinking.
+func signature() -> Dictionary:
+	return {"shape": shape(), "glyph": glyph_for(alert) if show_glyph else "", "text": text, "blinks": blink_period() > 0.0}
 
 
 func set_alert(level: String, label_text: String = "") -> void:

@@ -230,3 +230,13 @@ func section() -> Dictionary:
 
 func sections() -> Dictionary:
 	return {"separation": section()}
+
+
+func validate_state(d: Dictionary) -> bool:
+	var sf: Array = d["seat_failed"]
+	if sf.size() != seat_failed.size():
+		return false
+	for b: Variant in sf:
+		if typeof(b) != TYPE_BOOL:
+			return false
+	return ["docked", "preparing", "separated", "rejoining"].has(d["state"])

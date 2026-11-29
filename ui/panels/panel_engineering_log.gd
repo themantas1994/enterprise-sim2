@@ -9,6 +9,8 @@ const SHOWN := 30   # newest log lines on screen
 
 var _lines: VBoxContainer
 var _objectives: VBoxContainer
+var _faults: VBoxContainer
+var _fault_sig := ""
 var _log_sig := ""
 var _obj_sig := ""
 
@@ -41,6 +43,15 @@ func _build_extra(c: VBoxContainer) -> void:
 	add_ro(c, "destroyed", "Ship")
 	add_ro(c, "scenario", "Scenario")
 	add_ro(c, "events", "Events this tick")
+	add_heading(c, "Free play")
+	add_ro(c, "fp_state", "Free play")
+	add_ro(c, "fp_time", "Elapsed")
+	add_ro(c, "fp_seed", "Seed")
+	add_ro(c, "fp_counts", "Faults")
+	add_ro(c, "fp_next", "Next fault")
+	add_ro(c, "fp_warning", "Last warning")
+	_faults = VBoxContainer.new()
+	c.add_child(_faults)
 	add_heading(c, "Objectives")
 	_objectives = VBoxContainer.new()
 	c.add_child(_objectives)
@@ -79,8 +90,44 @@ func _update_extra(snap: Dictionary) -> void:
 	for e: Dictionary in evs:
 		kinds.append(str(e.get("type", "")))
 	set_ro("events", ", ".join(PackedStringArray(kinds)) if not kinds.is_empty() else "NONE", UiStatus.INFO)
+	_update_free_play(sh.get("freeplay", {}))
 	_sync_objectives(sc.get("objectives", []))
 	_sync_log(sh.get("log", []))
+
+
+## ship.freeplay (ADR 0004 section 3): facts and the faults, newest last in the data, open ones first on screen.
+func _update_free_play(fp: Variant) -> void:
+	var d: Dictionary = fp if typeof(fp) == TYPE_DICTIONARY else {}
+	var on: bool = d.get("active", false) == true
+	var facts: Dictionary = d.get("facts", {})
+	set_ro("fp_state", "ACTIVE" if on else "OFF", UiStatus.OK if on else UiStatus.OFF)
+	set_ro("fp_time", UiStatus.clock(float(facts.get("elapsed_ticks", 0))) if on else "-", UiStatus.INFO)
+	set_ro("fp_seed", str(int(d.get("seed", 0))) if on else "-", UiStatus.INFO)
+	set_ro("fp_counts", "%d RAISED, %d RESOLVED" % [int(d.get("faults_raised", 0)), int(facts.get("resolved", 0))] if on else "-", UiStatus.INFO)
+	var nxt := int(d.get("next_fault_ticks", -1))
+	set_ro("fp_next", UiStatus.clock(float(nxt)) if on and nxt >= 0 else ("FAULT OPEN" if on else "-"), UiStatus.INFO)
+	var warn := str(facts.get("last_warning", ""))
+	set_ro("fp_warning", warn if warn != "" else "NONE", UiStatus.CAUTION if warn != "" and on else UiStatus.INFO)
+	var rows: Array = []
+	for f: Variant in d.get("active_faults", []):
+		if typeof(f) == TYPE_DICTIONARY:
+			rows.append(f)
+	rows.reverse()
+	var sig := str(rows)
+	if sig == _fault_sig:
+		return
+	_fault_sig = sig
+	for child in _faults.get_children():
+		_faults.remove_child(child)
+		child.queue_free()
+	for f: Dictionary in rows:
+		var resolved: bool = f.get("resolved", false)
+		var raised := int(f.get("raised_tick", -1)) >= 0
+		var state := "RESOLVED" if resolved else ("ACTIVE" if raised else "WARNED")
+		var r := kit.readout("%s %s" % [str(f.get("id", "")), state], "%s %s" % [UiStatus.pretty(str(f.get("family", ""))), UiStatus.pretty(str(f.get("target", "")))])
+		r.set_pair("%s %s" % [str(f.get("id", "")), state], "%s %s" % [UiStatus.pretty(str(f.get("family", ""))), UiStatus.pretty(str(f.get("target", "")))], UiStatus.OK if resolved else (UiStatus.ALARM if raised else UiStatus.CAUTION))
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_faults.add_child(r)
 
 
 func _sync_objectives(objs: Array) -> void:

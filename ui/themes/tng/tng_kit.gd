@@ -53,6 +53,8 @@ func caption(text: String) -> Label:
 	var l := Label.new()
 	l.text = text.to_upper()
 	l.add_theme_color_override("font_color", TngTokens.LAVENDER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # a long heading wraps instead of widening the panel
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 

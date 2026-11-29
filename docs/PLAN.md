@@ -106,8 +106,9 @@ sans (Antonio, OFL); all touch with short chirps; alert states change colour and
 
 ## 6. Platforms and input
 
-Windows and Linux: mouse and keyboard, resizable, fullscreen, minimum 1280x720. Android: landscape, phones and
-tablets, touch targets at least 48 dp. Keyboard shortcuts on desktop, haptic tick on Android, volume and
+Windows and Linux: mouse and keyboard, resizable, fullscreen, minimum 1280x720. Android: phones and tablets, the
+screen follows the device sensor (landscape and portrait; Phase 7 decision, ENG-GODOT-021) with an option to lock
+landscape, touch targets at least 48 dp. Keyboard shortcuts on desktop, haptic tick on Android, volume and
 reduced-motion options.
 
 ## 7. Project layout

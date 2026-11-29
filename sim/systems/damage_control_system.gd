@@ -115,3 +115,13 @@ func id_detail() -> Dictionary:
 		var task: Dictionary = tasks.get(t, {})
 		out[t] = {"state": "working" if not task.is_empty() else "idle", "target": task.get("target", ""), "left": task.get("left", 0)}
 	return out
+
+
+func validate_state(d: Dictionary) -> bool:
+	for team: Variant in d["tasks"]:
+		if typeof(team) != TYPE_STRING or not TEAMS.has(team):
+			return false
+		var t: Variant = d["tasks"][team]
+		if not dict_of(t, {"target": TYPE_STRING, "left": TYPE_INT, "total": TYPE_INT}) or not rt.components().has(t["target"]):
+			return false
+	return true

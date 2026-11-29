@@ -14,7 +14,14 @@ extends ShipSystem
 ## destroyed (reason autodestruct); the primary yield belongs to the docked ship, the secondary to a separated ship
 ## (D-DEST-004, D-DEST-005, D-DEST-007).
 ## Commands: phaser_standby_set {value cold|partial|full}, torpedo_load {launcher, count}, torpedo_prime {launcher},
-## torpedo_fire {launcher}, autodestruct_start {by, seconds}, autodestruct_confirm {by}, autodestruct_abort {by}.
+## torpedo_fire {launcher}, autodestruct_start {by, seconds}, autodestruct_confirm {by}, autodestruct_abort {by},
+## officer_available {officer captain|xo|ops, value bool}. Authority (D-DEST-001, D-DEST-002): the captain starts and the
+## first officer confirms; the first officer may start only while the captain is unavailable, the operations manager
+## only while captain and first officer are unavailable; the operations manager confirms only while the first officer
+## is unavailable or started it; the captain confirms a start by the operations manager. An unavailable officer cannot act.
+## The captain or first officer may abort (once available again), the operations manager only while both are unavailable,
+## so a start by the operations manager can always be undone. The interval is chosen at the start (D-DEST-002 puts it
+## after the confirmation; documented simplification).
 
 const LAUNCHERS := {"fwd": "torpedo_launcher_fwd", "aft": "torpedo_launcher_aft", "saucer": "torpedo_launcher_saucer"}
 const AUTH := ["captain", "xo", "ops"]
@@ -26,6 +33,8 @@ var charge: float = 0.0
 var ad_state: String = "idle"
 var ad_by: String = ""
 var ad_left: int = 0
+var ad_conf: String = ""
+var unavailable: Array = []  # officers who cannot act (officer_available), D-DEST-001
 
 
 func setup(runtime: Variant) -> void:
@@ -74,6 +83,16 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			return _torpedo(type, cmd)
 		"autodestruct_start", "autodestruct_confirm", "autodestruct_abort":
 			return _autodestruct(type, cmd)
+		"officer_available":
+			var eo := chk_str(cmd, "officer", AUTH)
+			if eo == "":
+				eo = chk_bool(cmd, "value")
+			if eo != "":
+				return no(eo)
+			unavailable.erase(cmd["officer"])
+			if not cmd["value"]:
+				unavailable.append(cmd["officer"])
+			return ok()
 	return null
 
 
@@ -127,16 +146,23 @@ func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
 	if eby != "":
 		return no(eby + " (D-DEST-001)")
 	var by: String = cmd["by"]
+	if unavailable.has(by):
+		return no("%s is unavailable (D-DEST-001)" % by)
 	match type:
 		"autodestruct_start":
 			if ad_state != "idle" and ad_state != "aborted":
 				return no("auto-destruct already %s" % ad_state)
+			if by == "xo" and not unavailable.has("captain"):
+				return no("the captain starts the auto-destruct; the first officer only while the captain is unavailable (D-DEST-001)")
+			if by == "ops" and not (unavailable.has("captain") and unavailable.has("xo")):
+				return no("the operations manager starts only while captain and first officer are unavailable (D-DEST-001)")
 			var s: Variant = cmd.get("seconds", null)
 			var esec := chk_num(cmd, "seconds", float(rt.tune("weapons", "autodestruct_min_s")), float(rt.tune("weapons", "autodestruct_max_s")))
 			if esec != "":
 				return no(esec)
 			ad_state = "started"
 			ad_by = by
+			ad_conf = ""
 			ad_left = int(float(s) / Sim.DT)
 			rt.event("autodestruct_started", {"by": by})
 			return ok()
@@ -145,19 +171,47 @@ func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
 				return no("auto-destruct has not been started")
 			if by == ad_by:
 				return no("a different officer must confirm (D-DEST-002)")
+			if by == "ops" and not (unavailable.has("xo") or ad_by == "xo"):
+				return no("the first officer confirms; the operations manager only as fallback (D-DEST-002)")
+			if by == "captain" and ad_by != "ops":
+				return no("the first officer confirms (D-DEST-002)")
 			ad_state = "counting"
+			ad_conf = by
 			rt.event("autodestruct_confirmed", {"by": by})
 			return ok()
-	if by != "captain" and by != "xo":
-		return no("only the captain or first officer can cancel (D-DEST-003)")
+	if by == "ops" and not (unavailable.has("captain") and unavailable.has("xo")):
+		return no("only the captain or first officer can cancel; the operations manager only while both are unavailable (D-DEST-003)")
 	if ad_state != "started" and ad_state != "counting":
 		return no("nothing to abort (state %s)" % ad_state)
 	ad_state = "aborted"
+	ad_conf = ""
 	rt.event("autodestruct_aborted", {"by": by})
 	return ok()
 
 
+## D-MODE-019, D-MODE-020: Yellow primes one loaded torpedo, Red arms every loaded launcher (log kind torpedo_auto).
+func _alert_readiness() -> void:
+	var m: String = rt.modes.eff_mode()
+	if m != "yellow_alert" and m != "red_alert":
+		return
+	var primed_n := 0
+	for k: String in LAUNCHERS:
+		if launchers[k]["primed"]:
+			primed_n += 1
+	for k: String in LAUNCHERS:
+		var st: Dictionary = launchers[k]
+		if st["primed"] or int(st["loaded"]) < 1 or not usable(k):
+			continue
+		if m == "yellow_alert" and primed_n >= 1:
+			break
+		st["primed"] = true
+		st["prime_left"] = int(rt.tune("weapons", "prime_ticks"))
+		primed_n += 1
+		rt._log("torpedo_auto", k, "%s launcher primed by the %s (D-MODE-019, D-MODE-020)" % [k, "yellow alert" if m == "yellow_alert" else "red alert"])
+
+
 func update(_snap: Dictionary) -> void:
+	_alert_readiness()
 	var alloc: float = float(rt.comp("phaser_array").get("allocation", 0.0))
 	charge = move_toward(charge, alloc * rt.pf("phaser_array"), float(rt.tune("weapons", "charge_rate")))
 	for k: String in LAUNCHERS:
@@ -200,9 +254,17 @@ func section() -> Dictionary:
 		"autodestruct": {
 			"state": ad_state, "kind": "secondary" if rt.separation.state == "separated" else "primary",
 			"left_s": float(ad_left) * Sim.DT if ad_state == "counting" or ad_state == "started" else 0.0,
+			"auth": {"started_by": ad_by if ad_state != "idle" else "", "confirmed_by": ad_conf, "unavailable": unavailable.duplicate()},
 		},
 	}
 
 
 func sections() -> Dictionary:
 	return {"weapons": section()}
+
+
+func validate_state(d: Dictionary) -> bool:
+	for o: Variant in d["unavailable"]:
+		if typeof(o) != TYPE_STRING or not AUTH.has(o):
+			return false
+	return ["idle", "started", "counting", "aborted", "done"].has(d["ad_state"])

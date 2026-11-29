@@ -226,12 +226,25 @@ func test_alert_brings_a_core_with_a_finished_start_up_online_at_20_and_75_perce
 	assert_float(_rt.setpoints["warp_core"]).is_greater_equal(0.75 * 5000.0 - 0.01)  # D-MODE-005
 
 
-func test_alert_does_not_cold_start_a_cold_core() -> void:
+# Phase 7 (D-WARP-033): the alert now starts a cold core by itself; the old test expected it to stay cold
+func test_alert_starts_a_cold_core_through_the_three_steps() -> void:
 	_rt = H.make(15, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "cold"))
 	H.run(_rt, 5)
 	_rt.send({"type": "set_alert", "value": "red"})
-	H.run(_rt, 60)
-	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")  # the player's three steps are needed (documented)
+	H.run(_rt, 20)
+	var evs: Array = _rt.snapshot()["ship"]["log"].filter(func(e: Dictionary) -> bool: return e["kind"] == "core_start_auto")
+	assert_int(evs.size()).is_equal(1)
+	var n := H.run_until(_rt, func() -> bool: return H.comp(_rt, "warp_core")["state"] == "online", 6000)
+	assert_str(H.comp(_rt, "warp_core")["state"]).override_failure_message("core did not come online").is_equal("online")
+	assert_int(_rt.snapshot()["ship"]["warp"]["step"]).is_equal(3)
+	assert_float(_rt.setpoints["warp_core"]).is_greater_equal(0.75 * 5000.0 - 0.01)  # D-MODE-005, D-WARP-033
+	assert_int(n).is_less(6000)
+
+
+func test_green_alert_leaves_a_cold_core_cold() -> void:
+	_rt = H.make(15, func(raw: Dictionary) -> void: H.set_state(raw, "warp_core", "cold"))
+	H.run(_rt, 200)
+	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")
 
 
 func test_external_support_stays_while_docked_whatever_the_alert() -> void:
