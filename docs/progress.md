@@ -636,6 +636,38 @@ Q8 details I chose (not in the answer): the guard applies to `CoreView` (full an
 it counts only frames in which the clock is moving (not held, not reduced motion, view visible); once tripped it stays tripped until the
 view is rebuilt (no flapping); it never touches the shared `AnimClock` of other views.
 
+### Acceptance criteria
+
+1. `sim/` is unchanged: `git diff main...HEAD -- sim/` is empty and `scripts/check_sim_purity.sh` exits 0. Both views read `SimHost.snapshot`
+   and `prev` only; commands still go through `SimHost.send`.
+2. `FlowModel` (pure functions) has state-table tests for the seven core views, a leaking and an isolated coolant loop, an overloaded and
+   a dead conduit, the plasma presentation values and an empty snapshot. `AnimClock` wraps at 2.4 s and freezes under reduced motion,
+   hold and when the view is hidden.
+3. `FlowLine`, `CoreView` and `FlowMap` instantiate without script errors; shaders take their phase from script, never `TIME`; emitters are
+   seeded. The layout-coverage test names any conduit, node or route that is in the ship data and not the layout, or the reverse.
+4. Reduced motion shows a still picture (chevrons, hatching, outlines), live: switching it on and off while a view is open freezes and
+   resumes at once. Coolant lines are green, EPS peach, plasma amber, matter streams pale blue, antimatter salmon.
+5. A core ejected or destroyed freezes the picture: no reaction effects and no flow on dead lines. A missing snapshot section draws an
+   empty valid picture.
+6. `PerfGuard` trips after 3 s of average frame time above 33 ms, only while the clock is moving, drops the core view to flow only and
+   stays tripped until the view is rebuilt.
+7. Panels `core_cutaway` and `flow_map` are in the `panels` map, in the station order `warp_core, core_cutaway, fuel, eps, flow_map, ...`;
+   the Warp core panel embeds a compact core view with a collapse toggle (collapsed by default on a phone in portrait); the map shows a
+   read-only details card on tap. No clipped or truncated label at 1280x720, 864x432 dp, 432x864 dp and text scale 1.6; 0 orphans after 20
+   panel switches. Saves made before this phase are refused with the existing reason message.
+8. Every new tuning value is a ledger row `D-ANIM-###` (`estimate`); `grep -o "^| D-ANIM-[0-9]*" docs/sources.md | sort | uniq -d` prints nothing.
+9. Screenshots of both views at 1280x720 and 2160x1080 (density 2.5) in the states cold, running, Warp 9.6, coolant leak, injector fault,
+   breach contained, reduced motion and degraded, in `docs/screens/anim/`; every PNG viewed.
+10. Check commands, each with `set -o pipefail`, its own log and its real exit status, exit 0 expected: `scripts/install_godot.sh`,
+    `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`, `python3 -I scripts/check_ship_sources.py`, `scripts/selftest_checks.sh`,
+    `scripts/run_tests.sh` (full suite, 35 minutes or more, 0 errors, 0 failures, 0 orphans), `scripts/setup_android.sh`,
+    `scripts/export.sh linux`, `windows`, `android` (android: source `~/.cache/enterprise-sim2/godot/android-env.sh` first),
+    `scripts/shoot_anim.sh`. Task-level checks run one test file or directory at a time with `scripts/run_tests.sh res://tests/ui/<file>`.
+11. Greta (G1) reviews `git diff main...HEAD`; confirmed findings fixed. PR against `main` opened (not merged), subscribed, CI green.
+
+Not verifiable here and reported as "not verified": the Android emulator (needs /dev/kvm), phone performance, Windows and Android runtime,
+Xvfb software-GL timings are a proxy only.
+
 ### Open question (Q7b)
 
 The mockups show a load percentage on EPS hubs and nodes (EPS HUB A 71%). In the ship data those are `junctions`, which have no
