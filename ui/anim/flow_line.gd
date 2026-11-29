@@ -14,7 +14,7 @@ const KIND_FIELD := "field"
 const SHADER := preload("res://ui/anim/flow_line.gdshader")
 
 const PERIOD_PX := 16.0                  # dash period
-const CHEVRON_PX := 24.0                 # chevron period in the still picture
+const CHEVRON_PX := 48.0                 # chevron period in the still picture
 const BASE_ALPHA := 0.28                 # the idle line behind the dashes
 ## Dash periods travelled per 2.4 s loop at rate 1.0. Whole numbers so the pattern repeats exactly at the loop wrap.
 const BASE_PERIODS := {KIND_EPS: 6, KIND_COOLANT: 4, KIND_PLASMA: 9}

@@ -200,3 +200,20 @@ func test_shader_never_reads_the_engine_clock() -> void:
 	var code := FileAccess.get_file_as_string("res://ui/anim/core_reaction.gdshader")
 	assert_str(code).is_not_empty()
 	assert_object(RegEx.create_from_string("\\bTIME\\b").search(code)).is_null()
+
+
+func test_stopped_particles_are_hidden() -> void:
+	# A held clock never lets live particles fade, so a stopped emitter must be invisible (cold, reduced motion, degraded, lost).
+	var v := _view()
+	v.clock.hold = true
+	v.apply(F.snap())
+	assert_bool(v._particles.visible).is_true()
+	v.apply(_warp({"stage": "cold", "step": 0}))
+	assert_bool(v._particles.visible).is_false()
+	v.apply(F.snap())
+	v.perf.degraded = true
+	v.apply(F.snap())
+	assert_bool(v._particles.visible).is_false()
+	v.perf.reset()
+	UiSettings.set_reduced_motion(true)
+	assert_bool(v._particles.visible).is_false()

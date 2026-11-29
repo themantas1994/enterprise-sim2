@@ -70,12 +70,28 @@ func _run() -> void:
 				(panel.view as CoreView).apply(snap)
 			await _frames(4)
 			var path := "%s/%s_%s_%s.png" % [_out, view, st, _size]
-			var err := root.get_viewport().get_texture().get_image().save_png(path)
-			if err != OK:
-				push_error("shoot_anim: cannot save " + path)
-				failures += 1
+			failures += _save(path)
+			if view == "flow_map":
+				# the map is fitted to the width and scrolls vertically: also shoot the bottom half
+				(panel.map as FlowMap).set_pan(Vector2(0, -100000))
+				await _frames(3)
+				failures += _save("%s/%s_%s_%s_bottom.png" % [_out, view, st, _size])
+				(panel.map as FlowMap).set_pan(Vector2.ZERO)
+			elif _size == "phone":
+				# the readout column scrolls on a short window: also shoot its end
+				panel._scroll.scroll_vertical = 100000
+				await _frames(3)
+				failures += _save("%s/%s_%s_%s_scrolled.png" % [_out, view, st, _size])
+				panel._scroll.scroll_vertical = 0
 	UiSettings.set_reduced_motion(false)
 	quit(1 if failures > 0 else 0)
+
+
+func _save(path: String) -> int:
+	if root.get_viewport().get_texture().get_image().save_png(path) != OK:
+		push_error("shoot_anim: cannot save " + path)
+		return 1
+	return 0
 
 
 func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
@@ -106,6 +122,16 @@ func _state(base: Dictionary, st: String) -> Dictionary:
 		c["load"] = load_value
 		c["power"] = load_value * 3000.0 if id.begins_with("eps_") or id.begins_with("feed_") else load_value * 100.0
 		c["temp"] = 40.0
+	if st == "warp96":
+		for id in ["eps_trunk_a", "eps_trunk_b"]:
+			comps[id]["load"] = 1.05
+	elif st == "breach_contained":
+		for t in _topo:
+			if comps.has(t["id"]):
+				comps[t["id"]]["load"] = 0.0
+				comps[t["id"]]["power"] = 0.0
+	# the core's own output is what its two trunks carry
+	comps["warp_core"]["power"] = float(comps["eps_trunk_a"]["power"]) + float(comps["eps_trunk_b"]["power"])
 	var warp := F.warp()
 	var prop := {"warp": 9.0, "warp_target": 9.0}
 	var plasma := 0.7

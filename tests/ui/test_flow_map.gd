@@ -240,3 +240,15 @@ func test_hidden_map_does_not_advance_the_clock() -> void:
 	m.visible = true
 	m._process(1.2)
 	assert_float(m.clock.phase).is_equal(0.5)
+
+
+func test_card_has_no_empty_rows() -> void:
+	var m := _map()
+	for key: String in m._card_labels:
+		var lab: Label = m._card_labels[key]
+		assert_bool(lab.visible).override_failure_message(key).is_equal(key == "caption" or lab.text != "")
+	m.apply(F.snap())
+	m.select_id("eps_trunk_a")
+	for key: String in m._card_labels:
+		var lab: Label = m._card_labels[key]
+		assert_bool(lab.visible).override_failure_message(key).is_equal(key == "caption" or lab.text != "")

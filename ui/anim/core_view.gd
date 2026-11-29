@@ -440,6 +440,8 @@ func _refresh_particles() -> void:
 	var want := float(_m.get("intensity", 0.0)) > 0.0 and view != FlowModel.V_COLD and view != FlowModel.V_LOST \
 		and view != FlowModel.V_EJECTED and not perf.degraded and not UiSettings.reduced_motion and is_visible_in_tree()
 	var frozen := clock.hold
+	# Stopped emitters are hidden too: with a held clock (screenshots) live particles would never fade out.
+	_particles.visible = want
 	_particles.speed_scale = 0.0 if frozen else 1.0
 	if want != _particles.emitting or (want and frozen != _was_frozen):
 		_particles.emitting = want

@@ -573,8 +573,10 @@ func _refresh_card() -> void:
 	for key in l:
 		if key != "caption":
 			(l[key] as Label).text = ""
+	_card_show_filled()
 	if selected == "":
 		(l["hint"] as Label).text = "TAP A LINE OR NODE"
+		_card_show_filled()
 		return
 	(l["name"] as Label).text = _pretty(selected)
 	var state := FlowModel.S_DEAD
@@ -629,6 +631,14 @@ func _refresh_card() -> void:
 		(l["heat"] as Label).text = "HEAT %d %s" % [roundi(float(temp)), trend]
 	(l["flow"] as Label).text = flow_text
 	(l["hint"] as Label).text = _hint(state)
+	_card_show_filled()
+
+
+## Rows without text take no room (no gap between the caption and the hint when nothing is selected).
+func _card_show_filled() -> void:
+	for key: String in _card_labels:
+		var lab: Label = _card_labels[key]
+		lab.visible = key == "caption" or lab.text != ""
 
 
 func _prev_comp(id: String) -> Dictionary:

@@ -92,7 +92,7 @@ func test_impulse_engine_counts_and_eps_sources_follow_the_manual() -> void:
 func test_panel_map_ids_all_exist_and_follow_the_adr_order() -> void:
 	_rt = H.make()
 	var panels: Dictionary = _rt.data["panels"]
-	assert_array(panels.keys()).is_equal(["msd", "warp_core", "fuel", "eps", "shields", "impulse", "sif_idf", "damage_control", "nacelles", "deflector", "weapons", "environment", "computer", "engineering_log"])
+	assert_array(panels.keys()).is_equal(["msd", "warp_core", "fuel", "eps", "shields", "impulse", "sif_idf", "damage_control", "nacelles", "deflector", "weapons", "environment", "computer", "engineering_log", "core_cutaway", "flow_map"])   # Phase 8 panels are appended; the station order is SimHost.PANEL_ORDER
 	var comps: Dictionary = _rt.snapshot()["components"]
 	for pid: String in panels:
 		assert_str(str(panels[pid]["title"])).is_not_empty()

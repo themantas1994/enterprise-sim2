@@ -52,7 +52,7 @@ func test_new_idle_loads_do_not_change_the_cruise_plan() -> void:
 func test_panel_map_has_the_six_new_panels_in_order() -> void:
 	var panels: Dictionary = _rt.data["panels"]
 	var keys: Array = panels.keys()
-	assert_array(keys.slice(8)).is_equal(["nacelles", "deflector", "weapons", "environment", "computer", "engineering_log"])
+	assert_array(keys.slice(8, 14)).is_equal(["nacelles", "deflector", "weapons", "environment", "computer", "engineering_log"])   # the Phase 8 panels follow
 	assert_array(_rt.panel_components("nacelles")).contains(["warp_nacelle_port", "nacelle_coil_stbd_18", "antimatter_pod_30", "bussard_tank"])
 	assert_array(_rt.panel_components("deflector")).contains(["nav_deflector", "sensor_subspace", "tractor_dorsal", "rcs_quad_e2"])
 	assert_array(_rt.panel_components("weapons")).contains(["phaser_array", "phaser_arr_12", "torpedo_launcher_aft"])
