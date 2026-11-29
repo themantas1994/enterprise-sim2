@@ -8,6 +8,9 @@ extends Line2D
 const KIND_EPS := "eps"
 const KIND_COOLANT := "coolant"
 const KIND_PLASMA := "plasma"
+const KIND_MATTER := "matter"            # core view streams and the forcefield ring (Phase 8 Task 6)
+const KIND_ANTI := "anti"
+const KIND_FIELD := "field"
 const SHADER := preload("res://ui/anim/flow_line.gdshader")
 
 const PERIOD_PX := 16.0                  # dash period
@@ -44,6 +47,12 @@ static func kind_color(k: String) -> Color:
 			return TngTokens.GREEN
 		KIND_PLASMA:
 			return TngTokens.AMBER
+		KIND_MATTER:
+			return TngTokens.PALE_BLUE
+		KIND_ANTI:
+			return TngTokens.SALMON
+		KIND_FIELD:
+			return TngTokens.LAVENDER
 	return TngTokens.PEACH
 
 
@@ -124,6 +133,11 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 	_mat.set_shader_parameter("speed_k", speed)
 	_mat.set_shader_parameter("still", _still)
 	_mat.set_shader_parameter("phase", clock.phase)
+
+
+## Only the animation phase (a view that animates every frame calls this instead of apply).
+func set_phase(p: float) -> void:
+	_mat.set_shader_parameter("phase", p)
 
 
 ## 0 ok, 1 overload, 2 dead, 3 leak, 4 isolated.

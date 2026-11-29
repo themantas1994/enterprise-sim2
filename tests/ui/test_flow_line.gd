@@ -133,6 +133,9 @@ func test_kind_colours() -> void:
 	assert_object(_param(_line(FlowLine.KIND_EPS), "color")).is_equal(TngTokens.PEACH)
 	assert_object(_param(_line(FlowLine.KIND_COOLANT), "color")).is_equal(TngTokens.GREEN)
 	assert_object(_param(_line(FlowLine.KIND_PLASMA), "color")).is_equal(TngTokens.AMBER)
+	assert_object(_param(_line(FlowLine.KIND_MATTER), "color")).is_equal(TngTokens.PALE_BLUE)
+	assert_object(_param(_line(FlowLine.KIND_ANTI), "color")).is_equal(TngTokens.SALMON)
+	assert_object(_param(_line(FlowLine.KIND_FIELD), "color")).is_equal(TngTokens.LAVENDER)
 
 
 func test_configure_sets_geometry() -> void:
@@ -168,3 +171,13 @@ func test_rounded_route_keeps_ends_and_smooths_corners() -> void:
 	assert_bool(tight[1].distance_to(Vector2(5, 0)) < 0.001).is_true()
 	assert_int(FlowLine.rounded(route, 0.0).size()).is_equal(4)
 	assert_int(FlowLine.rounded(PackedVector2Array([Vector2(0, 0), Vector2(5, 5)]), 10.0).size()).is_equal(2)
+
+
+func test_set_phase_only_moves_the_phase() -> void:
+	var l := _line()
+	var c := AnimClock.new()
+	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
+	var k := _param(l, "speed_k")
+	l.set_phase(0.6)
+	assert_float(float(_param(l, "phase"))).is_equal(0.6)
+	assert_float(float(_param(l, "speed_k"))).is_equal(float(k))
