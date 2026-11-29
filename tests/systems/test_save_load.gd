@@ -118,3 +118,87 @@ func test_free_play_save_load_equals_uninterrupted_run() -> void:
 	var tweak := func(raw: Dictionary) -> void: raw["systems"]["free_play"]["grace_ticks"]["value"] = 60
 	assert_str(S.compare("free_play", 11, 200, 360, true, tweak)).is_empty()
 	assert_str(S.compare("free_play", 12, 90, 360, false, tweak)).is_empty()
+
+
+# ---- hostile saves (review round C): each must return null, with a reason, and leave a running game alone ------------
+
+func _mutated(good: Dictionary, edit: Callable) -> Dictionary:
+	var st: Dictionary = bytes_to_var(Marshalls.base64_to_raw(good["state"]))
+	edit.call(st)
+	var v := good.duplicate(true)
+	v["state"] = Marshalls.raw_to_base64(var_to_bytes(st))
+	return v
+
+
+func test_hostile_nested_shapes_nan_and_types_are_refused() -> void:
+	var rt := H.make(41)
+	rt.send({"type": "assign_team", "team": "dc_team_1", "target": "coolant_core"})
+	rt.send_debug({"type": "damage", "target": "coolant_core", "amount": 30.0})
+	rt.send({"type": "diag_run", "level": 1, "target": "sif_grid"})
+	H.run(rt, 20)
+	var before := rt.snapshot()
+	var good := rt.save()
+	assert_object(ShipRuntime.from_save(good)).is_not_null()
+	var edits := {
+		"launchers not a map of maps": func(st: Dictionary) -> void: st["systems"]["WeaponsSystem"]["launchers"] = {"fwd": 5, "aft": 5, "saucer": 5},
+		"launchers keys": func(st: Dictionary) -> void: st["systems"]["WeaponsSystem"]["launchers"] = {"x": {}},
+		"nan in a float var": func(st: Dictionary) -> void: st["systems"]["WarpCoreSystem"]["ratio"] = NAN,
+		"inf in a nested dict": func(st: Dictionary) -> void: st["systems"]["CoolantSystem"]["level"]["coolant_core"] = INF,
+		"task with a wrong team": func(st: Dictionary) -> void: st["systems"]["DamageControlSystem"]["tasks"] = {"bob": {"target": "x", "left": 1, "total": 2}},
+		"task with a wrong shape": func(st: Dictionary) -> void: st["systems"]["DamageControlSystem"]["tasks"] = {"dc_team_1": 7},
+		"task with an unknown target": func(st: Dictionary) -> void: st["systems"]["DamageControlSystem"]["tasks"] = {"dc_team_1": {"target": "nope", "left": 1, "total": 2}},
+		"diagnostic with a wrong shape": func(st: Dictionary) -> void: st["systems"]["ComputerSystem"]["running"] = {"level": "x"},
+		"latent fault with a wrong shape": func(st: Dictionary) -> void: st["systems"]["ComputerSystem"]["latent"] = [5],
+		"free-play fault with a wrong family": func(st: Dictionary) -> void: st["systems"]["FreePlaySystem"]["faults"] = [{"id": "a", "family": "zz", "target": "port", "raised_tick": 1, "warned_tick": 1, "resolved": false, "applied": false, "escalated": false, "due": 1}],
+		"free-play fault with a wrong shape": func(st: Dictionary) -> void: st["systems"]["FreePlaySystem"]["faults"] = ["x"],
+		"seat flags": func(st: Dictionary) -> void: st["systems"]["SeparationSystem"]["seat_failed"] = [true],
+		"officer list": func(st: Dictionary) -> void: st["systems"]["WeaponsSystem"]["unavailable"] = [5],
+		"setpoint of an unknown id": func(st: Dictionary) -> void: st["setpoints"]["nope"] = 1.0,
+		"setpoint that is not a number": func(st: Dictionary) -> void: st["setpoints"]["warp_core"] = "x",
+		"setpoint that is NaN": func(st: Dictionary) -> void: st["setpoints"]["warp_core"] = NAN,
+		"scales that is not a map": func(st: Dictionary) -> void: st["scales"] = {"warp_core": 3},
+		"log entry that is not a map": func(st: Dictionary) -> void: st["log_entries"] = [4],
+		"ship event without a type": func(st: Dictionary) -> void: st["ship_events"] = [{"tick": 1}],
+		"missing tunes with a number": func(st: Dictionary) -> void: st["missing_tunes"] = [3],
+		"a system block missing": func(st: Dictionary) -> void: st["systems"].erase("NacelleSystem"),
+		"a variable missing": func(st: Dictionary) -> void: st["systems"]["NacelleSystem"].erase("shape"),
+		"an extra variable": func(st: Dictionary) -> void: st["systems"]["NacelleSystem"]["extra"] = 1,
+	}
+	for name: String in edits:
+		var bad := _mutated(good, edits[name])
+		assert_object(ShipRuntime.from_save(bad)).override_failure_message("hostile save loaded: " + name).is_null()
+		assert_str(ShipRuntime.load_error).override_failure_message("no reason for: " + name).is_not_empty()
+	assert_bool(rt.snapshot() == before).is_true()
+	H.run(rt, 3)
+	assert_int(rt.tick).is_equal(23)
+	rt.dispose()
+
+
+func test_header_types_ship_data_and_the_reason_text() -> void:
+	var rt := H.make(42)
+	H.run(rt, 5)
+	var good := rt.save()
+	for bad_kind: Variant in [5, ["ship_runtime"], null, {}]:
+		var v := good.duplicate(true)
+		v["kind"] = bad_kind
+		assert_object(ShipRuntime.from_save(v)).is_null()
+	var v2 := good.duplicate(true)
+	v2["version"] = 7
+	assert_object(ShipRuntime.from_save(v2)).is_null()
+	assert_str(ShipRuntime.load_error).contains("another version")
+	v2 = good.duplicate(true)
+	v2["state"] = "AAAA"
+	assert_object(ShipRuntime.from_save(v2)).is_null()
+	assert_str(ShipRuntime.load_error).contains("damaged")
+	v2 = good.duplicate(true)
+	v2["ship_id"] = "NCC-0"
+	assert_object(ShipRuntime.from_save(v2)).is_null()
+	assert_str(ShipRuntime.load_error).contains("another ship")
+	# the same ship id with edited ship data (a tuning value) is a different game
+	var other := ShipData.read_file(H.SHIP)
+	other["systems"]["free_play"]["mean_gap"]["value"] = 1234
+	assert_object(ShipRuntime.from_save(good, other)).is_null()
+	assert_str(ShipRuntime.load_error).contains("ship data changed")
+	assert_object(ShipRuntime.from_save(good)).is_not_null()
+	assert_str(ShipRuntime.load_error).is_empty()
+	rt.dispose()

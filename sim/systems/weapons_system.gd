@@ -257,3 +257,10 @@ func section() -> Dictionary:
 
 func sections() -> Dictionary:
 	return {"weapons": section()}
+
+
+func validate_state(d: Dictionary) -> bool:
+	for o: Variant in d["unavailable"]:
+		if typeof(o) != TYPE_STRING or not AUTH.has(o):
+			return false
+	return ["idle", "started", "counting", "aborted", "done"].has(d["ad_state"])

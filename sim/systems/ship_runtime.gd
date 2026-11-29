@@ -386,36 +386,50 @@ func save() -> Dictionary:
 	}
 	return {
 		"version": SAVE_VERSION, "kind": "ship_runtime", "ship_id": str(raw.get("registry", "")),
-		"seed": str(seed_value), "rng_seed": str(rng.seed), "rng_state": str(rng.state), "tick": tick,
+		"data_hash": str(raw.hash()), "seed": str(seed_value), "rng_seed": str(rng.seed), "rng_state": str(rng.state), "tick": tick,
 		"sim": sim.save(), "state": Marshalls.raw_to_base64(var_to_bytes(state)),
 	}
 
 
+## Why the last from_save returned null ("" after a success): another version, another ship, changed ship data or damaged.
+static var load_error: String = ""
+
+
+static func _fail(why: String) -> ShipRuntime:
+	load_error = why
+	return null
+
+
 ## Rebuilds a runtime from save() output (also after a JSON round trip). Returns null, touching nothing, for a
-## malformed, wrong-version, wrong-ship or wrong-type save. `ship_data_raw` empty = the default ship file.
+## malformed, wrong-version, wrong-ship, changed-ship-data or wrong-shape save (reason in `load_error`).
+## `ship_data_raw` empty = the default ship file.
 static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRuntime:
+	load_error = ""
 	var raw_data := ship_data_raw if not ship_data_raw.is_empty() else ShipData.read_file(DEFAULT_SHIP)
-	if raw_data.is_empty() or not _header_ok(d, raw_data):
-		return null
+	if raw_data.is_empty():
+		return _fail("the ship file cannot be read")
+	var bad := _header_error(d, raw_data)
+	if bad != "":
+		return _fail(bad)
 	var blob_raw := Marshalls.base64_to_raw(d["state"])
 	if blob_raw.is_empty():
-		return null
+		return _fail("damaged save: state block")
 	var st: Variant = bytes_to_var(blob_raw)
 	if typeof(st) != TYPE_DICTIONARY or not _blob_ok(st):
-		return null
+		return _fail("damaged save: state block")
 	var loaded := Sim.from_save(d["sim"])
 	if loaded == null or loaded.tick != int(d["tick"]):
-		return null
+		return _fail("damaged save: core state")
 	var sc: ScenarioBase = null
 	var sc_state: Variant = st["scenario"]
 	if sc_state != null:
 		sc = ScenarioRegistry.create(sc_state["id"])
 		if sc == null:
-			return null
+			return _fail("damaged save: unknown scenario")
 	var r := create_from_data(raw_data, String(d["seed"]).to_int())
 	if not r.valid:
 		r.dispose()
-		return null
+		return _fail("the ship file is not valid")
 	r._build_for(sc)
 	var sys: Dictionary = st["systems"]
 	var ok := sys.size() == r.systems.size()
@@ -428,9 +442,11 @@ static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRunt
 		ok = ShipSystem.vars_load(sc, sc_state["vars"])
 		sc.set("_rt", r)
 		r.scenario = sc
+	if ok:
+		ok = r._maps_ok(st)
 	if not ok:
 		r.dispose()
-		return null
+		return _fail("damaged save: system state")
 	r.sim = loaded
 	r.tick = loaded.tick
 	r.rng.seed = String(d["rng_seed"]).to_int()
@@ -456,23 +472,60 @@ static func _is_int_str(v: Variant) -> bool:
 	return typeof(v) == TYPE_STRING and String(v).is_valid_int()
 
 
-static func _header_ok(d: Dictionary, raw_data: Dictionary) -> bool:
+## "" when the header fits this ship data, else the reason.
+static func _header_error(d: Dictionary, raw_data: Dictionary) -> String:
 	var v: Variant = d.get("version")
-	if (typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT) or float(v) != float(SAVE_VERSION):
-		return false
-	if d.get("kind") != "ship_runtime" or typeof(d.get("ship_id")) != TYPE_STRING:
-		return false
+	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+		return "damaged save: version"
+	if float(v) != float(SAVE_VERSION):
+		return "save from another version (%s, this game reads %d)" % [str(v), SAVE_VERSION]
+	if typeof(d.get("kind")) != TYPE_STRING or d["kind"] != "ship_runtime" or typeof(d.get("ship_id")) != TYPE_STRING:
+		return "damaged save: header"
 	if d["ship_id"] != str(raw_data.get("registry", "")):
-		return false
+		return "save for another ship (%s)" % d["ship_id"]
+	if typeof(d.get("data_hash")) != TYPE_STRING or d["data_hash"] != str(raw_data.hash()):
+		return "the ship data changed since the save"
 	for k: String in ["seed", "rng_seed", "rng_state"]:
 		if not _is_int_str(d.get(k)):
-			return false
+			return "damaged save: " + k
 	var t: Variant = d.get("tick")
 	if typeof(t) != TYPE_INT and typeof(t) != TYPE_FLOAT:
-		return false
+		return "damaged save: tick"
 	if not is_finite(float(t)) or float(t) < 0.0 or float(t) != floorf(float(t)):
-		return false
-	return typeof(d.get("sim")) == TYPE_DICTIONARY and typeof(d.get("state")) == TYPE_STRING
+		return "damaged save: tick"
+	if typeof(d.get("sim")) != TYPE_DICTIONARY or typeof(d.get("state")) != TYPE_STRING:
+		return "damaged save: blocks"
+	return ""
+
+
+## The id-keyed maps and the log lists of a loaded blob hold what the runtime will index and print.
+func _maps_ok(st: Dictionary) -> bool:
+	for k: String in ["setpoints", "sent_out", "sent_demand", "sent_priority", "scales", "managed_demands"]:
+		for id: Variant in st[k]:
+			if typeof(id) != TYPE_STRING or not _defs.has(id):
+				return false
+			var v: Variant = st[k][id]
+			if k == "scales":
+				if typeof(v) != TYPE_DICTIONARY or not ShipSystem.plain_ok(v):
+					return false
+				for src: Variant in v:
+					if typeof(src) != TYPE_STRING or (typeof(v[src]) != TYPE_FLOAT and typeof(v[src]) != TYPE_INT) or not ShipSystem.plain_ok(v[src]):
+						return false
+			elif k == "managed_demands":
+				if not ShipSystem.plain_ok(v):
+					return false
+			elif (typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT) or not ShipSystem.plain_ok(v):
+				return false
+	for e: Variant in st["log_entries"]:
+		if not ShipSystem.dict_of(e, {"tick": TYPE_INT, "kind": TYPE_STRING, "id": TYPE_STRING, "text": TYPE_STRING}):
+			return false
+	for e: Variant in st["ship_events"]:
+		if typeof(e) != TYPE_DICTIONARY or typeof(e.get("type")) != TYPE_STRING or not ShipSystem.plain_ok(e):
+			return false
+	for m: Variant in st["missing_tunes"]:
+		if typeof(m) != TYPE_STRING:
+			return false
+	return true
 
 
 static func _blob_ok(st: Dictionary) -> bool:

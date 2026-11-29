@@ -215,3 +215,18 @@ func _busy() -> bool:
 		if not f["resolved"]:
 			return true
 	return false
+
+
+func validate_state(d: Dictionary) -> bool:
+	for f: Variant in d["faults"]:
+		if not dict_of(f, {
+			"id": TYPE_STRING, "family": TYPE_STRING, "target": TYPE_STRING, "raised_tick": TYPE_INT, "warned_tick": TYPE_INT,
+			"resolved": TYPE_BOOL, "applied": TYPE_BOOL, "escalated": TYPE_BOOL, "due": TYPE_INT,
+		}):
+			return false
+		if not FAMILIES.has(f["family"]):
+			return false
+		var t: String = f["target"]
+		if not (rt.components().has(t) or EnvironmentSystem.ZONES.has(t) or NacelleSystem.SIDES.has(t)):
+			return false
+	return true

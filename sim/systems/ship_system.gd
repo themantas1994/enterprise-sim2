@@ -65,13 +65,80 @@ static func vars_load(obj: Object, d: Dictionary) -> bool:
 	if d.size() != names.size():
 		return false
 	for n: String in names:
-		if not d.has(n):
+		if not d.has(n) or not shape_ok(obj.get(n), d[n]):
 			return false
-		var cur: Variant = obj.get(n)
-		if typeof(d[n]) != typeof(cur) or typeof(d[n]) == TYPE_OBJECT:
-			return false
+	if obj is ShipSystem and not (obj as ShipSystem).validate_state(d):
+		return false
 	for n: String in names:
 		obj.set(n, d[n])
+	return true
+
+
+## Extra check of a system's loaded variables whose structure is dynamic (not fixed by the fresh state). Called by
+## vars_load before anything is applied.
+func validate_state(_d: Dictionary) -> bool:
+	return true
+
+
+## True when `v` has the shape of the fresh value `tpl`: same type, finite numbers, dictionaries with fixed keys keep their
+## keys (recursively), no objects anywhere. Dynamic containers (empty in the fresh state) are only checked for finite
+## numbers and plain types; their owner validates them in validate_state.
+static func shape_ok(tpl: Variant, v: Variant) -> bool:
+	if typeof(v) != typeof(tpl) and not (typeof(tpl) == TYPE_NIL):
+		return false
+	match typeof(v):
+		TYPE_FLOAT:
+			return is_finite(v)
+		TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
+			return false
+		TYPE_DICTIONARY:
+			if not (tpl as Dictionary).is_empty():
+				if v.size() != tpl.size():
+					return false
+				for k: Variant in tpl:
+					if not v.has(k) or not shape_ok(tpl[k], v[k]):
+						return false
+				return true
+			for k: Variant in v:
+				if not plain_ok(k) or not plain_ok(v[k]):
+					return false
+			return true
+		TYPE_ARRAY:
+			for e: Variant in v:
+				if not plain_ok(e):
+					return false
+			return true
+	return true
+
+
+## Plain data only (bool, int, finite float, String, Vector types, nested arrays and dictionaries of the same).
+static func plain_ok(v: Variant) -> bool:
+	match typeof(v):
+		TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
+			return false
+		TYPE_FLOAT:
+			return is_finite(v)
+		TYPE_DICTIONARY:
+			for k: Variant in v:
+				if not plain_ok(k) or not plain_ok(v[k]):
+					return false
+		TYPE_ARRAY:
+			for e: Variant in v:
+				if not plain_ok(e):
+					return false
+	return true
+
+
+## True when `v` is a Dictionary with exactly the given keys and the given types (a TYPE_ constant per key, TYPE_NIL = any
+## plain value); numbers must be finite.
+static func dict_of(v: Variant, types: Dictionary) -> bool:
+	if typeof(v) != TYPE_DICTIONARY or v.size() != types.size():
+		return false
+	for k: Variant in types:
+		if not v.has(k) or not plain_ok(v[k]):
+			return false
+		if types[k] != TYPE_NIL and typeof(v[k]) != types[k]:
+			return false
 	return true
 
 
