@@ -60,7 +60,7 @@ const CONTROLS := {
 		"fire_aft": [{"type": "torpedo_fire", "launcher": "aft"}, true],
 		"fire_saucer": [{"type": "torpedo_fire", "launcher": "saucer"}, true],
 		"ad_start": [{"type": "autodestruct_start", "by": "captain", "seconds": 60}, true],
-		"ad_confirm": [{"type": "autodestruct_confirm", "by": "captain"}, true],
+		"ad_confirm": [{"type": "autodestruct_confirm", "by": "xo"}, true],
 		"ad_abort": [{"type": "autodestruct_abort", "by": "captain"}, false],
 	},
 	"environment": {
