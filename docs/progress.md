@@ -721,3 +721,31 @@ because the local `main` ref is not updated by `git fetch origin main` (I refres
   labels inside the map from the raw font-size check for this reason. Reduced-motion chevrons on the thinnest core streams (6 design units) are small.
 - Xvfb software-GL frame time is about 5 ms at 1280x720 with or without particles (ADR 0005); the downgrade guard (Q8 B) is therefore not expected to
   trip there. The screenshot driver sets the clock phase to 0.22 and forces the degraded state itself.
+
+### Verification (Phase 8)
+
+All run by me on the final code (commit a8dd2c3; later commits only changed docs), each with `set -o pipefail`, its own log in /tmp/claude-0/logs/ and its real exit status:
+
+| step | exit | detail |
+|---|---|---|
+| `scripts/install_godot.sh` / `install_gdunit4.sh` | 0 / 0 | Godot 4.7.2, GdUnit4 v6.2.3 |
+| `scripts/check_sim_purity.sh` | 0 | sim purity: OK; `git diff origin/main...HEAD -- sim/` is empty |
+| `python3 -I scripts/check_ship_sources.py` | 0 | ship sources: OK; no duplicate `D-ANIM` or `ENG-GODOT` ids (21 D-ANIM rows) |
+| `scripts/selftest_checks.sh` | 0 | selftest: OK |
+| `scripts/run_tests.sh` (whole suite) | 0 | 589 cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; 38 min 23 s |
+| `scripts/setup_android.sh` | 0 | |
+| `scripts/export.sh linux` / `windows` / `android` | 0 / 0 / 0 | Linux 74.4 MB, Windows 103.8 MB, Android debug APK 57.5 MB |
+| `scripts/shoot_anim.sh` | 0 | 55 PNGs in docs/screens/anim/ (see below) |
+| CI on the PR head (1f4f2fd) | green | Static checks, GdUnit4 headless, Export Linux, Windows, Android all succeeded; the AAB stub is skipped by design |
+
+Tests added: `test_anim_clock` 3, `test_flow_model` 15, `test_flow_line` 15, `test_perf_guard` 9, `test_core_view` 20, `test_flow_map` 25, `test_ui_phase8` 15 cases. Task 3 and 4 had no separate red run (the red step was the parse error of the missing class).
+
+Screenshots: docs/screens/anim/, 55 PNGs: both views at 1280x720 and at the phone size 2160x1080 (density 2.5) in the states cold, running, warp96,
+coolant_leak, injector_fault (lost injectors), breach_contained, reduced_motion; the core view also in degraded and containment_fault; the flow map also
+scrolled to its bottom, and the core readouts scrolled on the phone. Mae viewed all 52 of the second set; Orson viewed the changed ones after each fix
+(reduced motion, warp96 bottom, injector fault, coolant leak, chevrons). Windowed Godot under Xvfb with the Compatibility renderer.
+
+Not verified: the Android emulator (no /dev/kvm here); phone performance (software-GL baseline of about 5 ms per frame at 1280x720 is a proxy only, ADR 0005;
+the automatic downgrade at 33 ms over 3 s is untested on a device); Windows and Android runtime behaviour (exports only, CI builds them); GPU particles on
+a phone (CPU particles chosen); the look of the two new panels on real touch hardware (pinch zoom and drag are implemented and unit tested through
+signals, not through a touchscreen).
