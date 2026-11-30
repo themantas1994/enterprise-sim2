@@ -110,6 +110,7 @@ func _mode_case(mode: String, warp: float, core_mw: float) -> void:
 	rt.send({"type": "core_set_mode", "value": "warp"})
 	if core_mw > 0.0:
 		rt.send({"type": "set_output", "target": "warp_core", "value": core_mw})
+	_step(rt, 300)   # a player switches the core and raises its setpoint first; the warp order in the same tick can starve the nacelles
 	rt.send({"type": "set_warp", "value": warp})
 	var worst_at_warp: Dictionary = {}
 	var worst_tick := 0
