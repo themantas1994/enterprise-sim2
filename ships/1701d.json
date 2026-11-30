@@ -1302,73 +1302,73 @@
     {
       "id": "impulse_main_eng_1",
       "name": "Main impulse engine 1",
-      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-REACT-006)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_main_eng_2",
       "name": "Main impulse engine 2",
-      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-REACT-006)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_main_eng_3",
       "name": "Main impulse engine 3",
-      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-REACT-006)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_main_eng_4",
       "name": "Main impulse engine 4",
-      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-REACT-006)"},
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_saucer_1_eng_1",
       "name": "Saucer impulse engine 1.1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_saucer_1_eng_2",
       "name": "Saucer impulse engine 1.2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_saucer_2_eng_1",
       "name": "Saucer impulse engine 2.1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
     },
     {
       "id": "impulse_saucer_2_eng_2",
       "name": "Saucer impulse engine 2.2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
     },
     {
       "id": "spare_chamber_1",
       "name": "Spare reaction chamber module 1",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
     },
     {
       "id": "spare_chamber_2",
       "name": "Spare reaction chamber module 2",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
     },
     {
       "id": "spare_chamber_3",
       "name": "Spare reaction chamber module 3",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
     },
     {
       "id": "spare_chamber_4",
       "name": "Spare reaction chamber module 4",
-      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-REACT-006)"},
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
       "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
     },
     {
