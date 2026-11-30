@@ -33,6 +33,7 @@ var compact := false:
 		queue_redraw()
 
 var _snap: Dictionary = {}
+var _prev: Dictionary = {}
 var _m: Dictionary = {}
 var _particles: Array[CPUParticles2D] = []
 var _was_frozen := false
@@ -67,6 +68,7 @@ func wants_particles(_model: Dictionary) -> bool:
 func apply(snap: Dictionary, prev: Dictionary = {}) -> void:
 	var before: Dictionary = prev if not prev.is_empty() else _snap
 	_snap = snap
+	_prev = before
 	_m = compute(snap, before)
 	refresh_particles()
 	queue_redraw()
@@ -161,6 +163,7 @@ func _notification(what: int) -> void:
 
 func _on_setting(key: String) -> void:
 	if key == "reduced_motion":
+		_m = compute(_snap, _prev)       # a model may bake the setting in (flicker, motion): recompute so it is not stale until the next snapshot
 		refresh_particles()
 		queue_redraw()
 

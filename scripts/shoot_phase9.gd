@@ -109,6 +109,14 @@ func _run() -> void:
 			av.perf.degraded = bool(e.get("degraded", false))
 			av.refresh_particles()
 		await _frames(4)
+		# a strip that sits below the fold of a long panel is scrolled into view, so the picture shows it
+		for v: Node in panel.find_children("*", "AnimView", true, false):
+			var up: Node = v.get_parent()
+			while up != null and not (up is ScrollContainer):
+				up = up.get_parent()
+			if up is ScrollContainer:
+				(up as ScrollContainer).ensure_control_visible(v as Control)
+		await _frames(3)
 		var path := "%s/%s_%s_%s.png" % [_out, panel_id, e["name"], _size]
 		failures += _save(path)
 		shots += 1
