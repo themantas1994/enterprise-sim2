@@ -10,7 +10,7 @@ extends VBoxContainer
 ##   func _local_state() -> Dictionary: return _strip.state()
 ##   func _set_local_state(d: Dictionary) -> void: _strip.restore(d)
 
-const HEIGHT_DP := 160.0
+const HEIGHT_DP := 160.0       # the default of AnimView.strip_height_dp
 
 var view: AnimView
 var toggle: Node
@@ -34,7 +34,7 @@ func setup(kit: WidgetKit, key: String, caption: String, v: AnimView, owner_cont
 	view = v
 	view.name = key
 	view.compact = true
-	view.custom_minimum_size = Vector2(0.0, UiScale.dp(HEIGHT_DP))
+	view.custom_minimum_size = Vector2(0.0, UiScale.dp(view.strip_height_dp))
 	if host != null:
 		view.unit = str(host.power_unit()) if host.has_method("power_unit") else ""
 		view.host = host

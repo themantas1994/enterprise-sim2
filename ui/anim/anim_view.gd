@@ -24,6 +24,8 @@ var host: Node:
 var clock := AnimClock.new()
 var perf := PerfGuard.new()
 var unit := ""
+## Height of this view inside an AnimStrip, in dp (ledger D-ANIM-024); a view with more to show sets a larger value in its _init.
+var strip_height_dp := 160.0
 var compact := false:
 	set(value):
 		compact = value

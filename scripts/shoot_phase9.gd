@@ -16,6 +16,7 @@ const PHASE := 0.22
 
 var _out := "docs/screens/anim"
 var _size := "desktop"
+var _load_failures := 0
 
 
 func _initialize() -> void:
@@ -53,8 +54,11 @@ func _entries() -> Array:
 	files.sort()
 	for f: String in files:
 		var s: Script = load("%s/%s" % [SHOTS_DIR, f])
-		if s != null and s.has_method("entries"):
-			all.append_array(s.call("entries"))
+		if s == null or not s.has_method("entries"):
+			push_error("shoot_phase9: cannot load the shots file %s" % f)   # a broken shots file must fail the run, not vanish
+			_load_failures += 1
+			continue
+		all.append_array(s.call("entries"))
 	return all
 
 
@@ -80,7 +84,9 @@ func _run() -> void:
 	await _frames(4)
 	var failures := 0
 	var shots := 0
-	for e: Dictionary in _entries():
+	var entries := _entries()
+	failures += _load_failures
+	for e: Dictionary in entries:
 		var panel_id: String = e["panel"]
 		main.show_panel(panel_id)
 		await _frames(4)
