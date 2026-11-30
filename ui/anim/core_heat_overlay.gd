@@ -18,7 +18,10 @@ const LEVEL_W := 12.0
 const LEVEL_Y0 := -280.0
 const LEVEL_H := 560.0
 const TICK_X := -258.0
-const FONT_SIZE := 18
+const TEXT_SIZE := 20
+const TEXT_X := 224.0
+const TEXT_W := 104.0
+const COMPACT_SCALE := 0.78    # the compact strip is 300 design units tall: the rings (up to radius 197) are drawn smaller there
 
 var m: Dictionary = {}
 var compact := false
@@ -29,6 +32,7 @@ var moving := false
 func set_model(model_in: Dictionary, is_compact: bool) -> void:
 	m = model_in
 	compact = is_compact
+	scale = Vector2.ONE * (COMPACT_SCALE if compact else 1.0)
 	queue_redraw()
 
 
@@ -121,15 +125,24 @@ func _draw() -> void:
 		if left > 0.0:
 			draw_arc(Vector2.ZERO, COUNT_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * left, 48, TngTokens.RED, 7.0)
 		draw_arc(Vector2.ZERO, COUNT_RADIUS + 9.0, 0.0, TAU, 48, TngTokens.TEXT, 1.5)
-	if bool(m.get("field_low", false)):
-		var c := Vector2(170.0, -150.0)
-		draw_polyline(PackedVector2Array([c + Vector2(0, -16), c + Vector2(15, 12), c + Vector2(-15, 12), c + Vector2(0, -16)]), TngTokens.AMBER, 3.0)
-		draw_line(c + Vector2(0, -6), c + Vector2(0, 4), TngTokens.AMBER, 3.0)
 	if not compact:
-		var text := caption()
-		if text != "":
-			draw_string(TngTokens.font(), Vector2(-90.0, -ARC_RADIUS - 28.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, FONT_SIZE, col if heat > 0.0 else TngTokens.TEXT)
+		_draw_text(col, heat)
 		_draw_loops()
+
+
+## The words: in the clear area right of the chamber (between the two EPS trunks), where the frame pills do not cover them.
+func _draw_text(col: Color, heat: float) -> void:
+	var f := TngTokens.font()
+	var text := caption()
+	if text != "":
+		draw_string(f, Vector2(TEXT_X, -52.0), text, HORIZONTAL_ALIGNMENT_LEFT, TEXT_W, TEXT_SIZE, col if heat > 0.0 else TngTokens.TEXT)
+	if heat > 0.0:
+		draw_string(f, Vector2(TEXT_X, -26.0), "TEMP %d" % roundi(float(m.get("temp", 0.0))), HORIZONTAL_ALIGNMENT_LEFT, TEXT_W, TEXT_SIZE, TngTokens.TEXT)
+	if bool(m.get("field_low", false)):
+		var c := Vector2(TEXT_X + 10.0, 58.0)
+		draw_polyline(PackedVector2Array([c + Vector2(0, -14), c + Vector2(14, 11), c + Vector2(-14, 11), c + Vector2(0, -14)]), TngTokens.AMBER, 3.0)
+		draw_line(c + Vector2(0, -5), c + Vector2(0, 3), TngTokens.AMBER, 3.0)
+		draw_string(f, Vector2(TEXT_X + 32.0, 64.0), "FIELD LOW", HORIZONTAL_ALIGNMENT_LEFT, TEXT_W - 32.0, TEXT_SIZE, TngTokens.AMBER)
 
 
 func _draw_loops() -> void:

@@ -32,6 +32,7 @@ var _mat: ShaderMaterial
 var _state := 2
 var _still := false
 var _heat := 0.0                   # Phase 9 heat tint, 0..1 (set_heat)
+var _sparks: FlowSparks            # Phase 9 A4 spark marks, created on first use
 var _speed := 0.0                  # signed dash periods per loop (speed_k)
 var _last_phase := -1.0
 var _offset := 0.0                 # dash pattern shift in periods, 0..1: advanced by speed times the phase moved, so a change of
@@ -133,6 +134,27 @@ func heat() -> float:
 	return _heat
 
 
+## Phase 9 A4: `n` zigzag spark marks along the line (0 removes them). They flicker with the phase while moving and all show in the still picture.
+func set_sparks(n: int) -> void:
+	if n > 0 and _sparks == null:
+		_sparks = FlowSparks.new()
+		_sparks.configure(points)
+		add_child(_sparks)
+	if _sparks != null:
+		if _sparks.points != points:
+			_sparks.configure(points)
+		_sparks.set_count(n)
+		_sparks.visible = n > 0
+
+
+func spark_count() -> int:
+	return _sparks.count if _sparks != null else 0
+
+
+func visible_sparks() -> int:
+	return _sparks.visible_marks() if _sparks != null and _sparks.visible else 0
+
+
 func _apply_dead() -> void:
 	_state = 2
 	_mat.set_shader_parameter("state", 2)
@@ -156,12 +178,16 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 	_mat.set_shader_parameter("still", _still)
 	_mat.set_shader_parameter("phase", clock.phase)
 	_advance(clock.phase)
+	if _sparks != null:
+		_sparks.set_phase(clock.phase, not _still and clock.is_moving())
 
 
 ## Only the animation phase (a view that animates every frame calls this instead of apply).
 func set_phase(p: float) -> void:
 	_mat.set_shader_parameter("phase", p)
 	_advance(p)
+	if _sparks != null:
+		_sparks.set_phase(p, not _still)
 
 
 func _advance(p: float) -> void:
