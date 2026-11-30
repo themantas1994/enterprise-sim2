@@ -33,8 +33,10 @@ func test_healthy_fields_have_no_ladder_and_cruise_uses_the_minimum_generators()
 	assert_float(H.demand(_rt, "idf")).is_equal_approx(24.0, 0.01)  # 4 x 12 x 0.5 MW (D-IDF-014)
 	_rt.send({"type": "set_alert", "value": "yellow"})
 	H.run(_rt, 10)
-	assert_float(H.demand(_rt, "sif")).is_equal_approx(1392.0, 0.01)  # all 5 generators + 4 backup units at 20% hot standby (D5, D-SIF-027)
-	assert_float(H.demand(_rt, "idf")).is_equal_approx(43.2, 0.01)  # + 6 backup units at 20% (D5, D-IDF-022)
+	# Alert: the same active generators as Cruise (D-SIF-013, D-IDF-014); the 3 other main
+	# generators and the 4 backup units are at hot standby, 20% of their rating (D-SIF-021, D-SIF-027, D-SIF-028)
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(480.0 + (3.0 + 4.0) * 48.0, 0.01)  # 816
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(24.0 + (2.0 + 6.0) * 1.2, 0.01)  # 33.6 (D-IDF-018, D-IDF-022, D-IDF-023)
 
 
 func test_one_lost_generator_is_covered_by_a_backup_at_55_percent() -> void:
@@ -47,8 +49,27 @@ func test_one_lost_generator_is_covered_by_a_backup_at_55_percent() -> void:
 	var s: Dictionary = _rt.snapshot()
 	assert_int(s["ship"]["sif_idf"]["ladder"]).is_equal(0)
 	assert_int(s["ship"]["sif_idf"]["sif_lost"]).is_equal(1)
-	assert_float(H.demand(_rt, "sif")).is_equal_approx((4.0 + 0.55) * 240.0 + 3.0 * 48.0, 0.01)  # + 3 backup units left at 20% hot standby (D5)
+	# a hot-standby main generator takes the active slot: no backup unit is used, the field stays whole (D-SIF-021)
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(480.0 + (1.0 + 1.0 + 4.0) * 48.0, 0.01)
+	assert_float(s["ship"]["sif_idf"]["sif_strength"]).is_equal_approx(1.0, 1e-6)
+	assert_int(s["ship"]["sif_idf"]["sif_backup_units_left"]["primary"]).is_equal(2)
+	assert_array(s["ship"]["sif_idf"]["degraded_hulls"]["sif"]).is_empty()
 	assert_str(s["ship"]["alert"]).is_equal("yellow")
+
+
+func test_a_hull_without_live_generators_falls_back_on_a_backup_at_55_percent() -> void:
+	_rt = H.make()
+	H.run(_rt, 10)
+	_rt.send({"type": "set_alert", "value": "yellow"})
+	H.run(_rt, 5)
+	_kill("sif_gen_s1")
+	_kill("sif_gen_s2")
+	H.run(_rt, 10)
+	var s: Dictionary = _rt.snapshot()
+	# secondary hull: 0 live, 1 slot filled by a backup unit at 55%, 1 unit left at standby; primary: 1 active, 2 standby
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(240.0 + 0.55 * 240.0 + (2.0 + 3.0) * 48.0, 0.01)
+	assert_float(s["ship"]["sif_idf"]["sif_strength"]).is_equal_approx((1.0 + 0.55) / 2.0, 1e-6)
+	assert_int(s["ship"]["sif_idf"]["ladder"]).is_equal(1)
 
 
 func test_two_lost_generators_force_yellow_alert() -> void:

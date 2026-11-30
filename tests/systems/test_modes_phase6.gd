@@ -118,8 +118,8 @@ func test_d5_backup_generators_draw_20_percent_at_hot_standby_in_alerts_only() -
 	assert_float(_ship()["sif_idf"]["sif_standby_mw"]).is_equal(0.0)
 	_rt.send({"type": "set_alert", "value": "yellow"})
 	H.run(_rt, 20)
-	assert_float(_ship()["sif_idf"]["sif_standby_mw"]).is_equal_approx(4.0 * 240.0 * 0.2, 0.01)  # D-SIF-027
-	assert_float(_ship()["sif_idf"]["idf_standby_mw"]).is_equal_approx(6.0 * 6.0 * 0.2, 0.01)  # D-IDF-022
+	assert_float(_ship()["sif_idf"]["sif_standby_mw"]).is_equal_approx((3.0 + 4.0) * 240.0 * 0.2, 0.01)  # 3 main generators (D-SIF-028) + 4 backup units (D-SIF-027)
+	assert_float(_ship()["sif_idf"]["idf_standby_mw"]).is_equal_approx((2.0 + 6.0) * 6.0 * 0.2, 0.01)  # 2 main generators (D-IDF-023) + 6 backup units (D-IDF-022)
 	_rt.send({"type": "set_alert", "value": "red"})
 	H.run(_rt, 20)
 	assert_float(_ship()["sif_idf"]["sif_standby_mw"]).is_greater(100.0)

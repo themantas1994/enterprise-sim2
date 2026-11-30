@@ -143,7 +143,7 @@ func test_at_cap_zero_the_speed_holds() -> void:
 
 # ---- D, E: Reduced Power ------------------------------------------------------------------------------------
 
-func test_reduced_power_runs_one_sif_and_one_idf_generator_and_alerts_run_all() -> void:
+func test_reduced_power_runs_one_sif_and_one_idf_generator_and_alerts_keep_the_cruise_active_set() -> void:
 	_rt = H.make()
 	H.run(_rt, 20)
 	assert_float(H.demand(_rt, "sif")).is_equal_approx(2.0 * 240.0, 0.01)  # cruise: 1 per hull (D-SIF-013)
@@ -154,8 +154,8 @@ func test_reduced_power_runs_one_sif_and_one_idf_generator_and_alerts_run_all() 
 	assert_float(H.demand(_rt, "idf")).is_equal_approx(6.0, 0.01)  # D-IDF-019
 	_rt.send({"type": "set_mode", "value": "yellow_alert"})
 	H.run(_rt, 20)
-	assert_float(H.demand(_rt, "sif")).is_equal_approx(5.0 * 240.0 + 4.0 * 48.0, 0.01)  # + backup units at 20% hot standby (D5)
-	assert_float(H.demand(_rt, "idf")).is_equal_approx(6.0 * 6.0 + 6.0 * 1.2, 0.01)  # + backup units at 20% (D5)
+	assert_float(H.demand(_rt, "sif")).is_equal_approx(2.0 * 240.0 + 7.0 * 48.0, 0.01)  # Alert: Cruise's active generators, 3 main + 4 backup units at 20% hot standby (D-SIF-021)
+	assert_float(H.demand(_rt, "idf")).is_equal_approx(4.0 * 6.0 + 8.0 * 1.2, 0.01)  # 2 main + 6 backup units at 20% hot standby (D-IDF-018)
 
 
 func test_reduced_power_keeps_one_field_generator_when_a_generator_is_lost() -> void:

@@ -86,4 +86,9 @@ func test_cutting_trunk_and_cross_link_leaves_the_saucer_on_its_own_sources() ->
 	assert_float(c["feed_impulse_saucer_1"]["power"]).is_greater(0.0)
 	assert_float(c["feed_aux_fusion_1"]["power"]).is_greater(0.0)
 	assert_float(c["shield_grid"]["power"]).is_greater(shield_before + 500.0)
-	assert_float(c["eps_sub_saucer"]["power"]).is_equal_approx(0.0, 0.001)  # nothing came through the cut side
+	# nothing came through the cut side: the cut conduits carry nothing, and the saucer sources cover everything on the saucer
+	# submaster (with the hot-standby SIF and IDF the saucer has a surplus that can flow out through eps_sub_saucer)
+	assert_float(c["eps_trunk_a"]["power"]).is_equal_approx(0.0, 0.001)
+	assert_float(c["eps_cross_link"]["power"]).is_equal_approx(0.0, 0.001)
+	var sources: float = c["feed_impulse_saucer_1"]["power"] + c["feed_impulse_saucer_2"]["power"] + c["feed_aux_fusion_1"]["power"] + c["feed_aux_fusion_2"]["power"]
+	assert_float(c["eps_sub_saucer"]["power"]).is_less_equal(sources)
