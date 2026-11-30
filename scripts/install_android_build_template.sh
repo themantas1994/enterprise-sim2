@@ -7,7 +7,20 @@ set -euo pipefail
 cd "$REPO_ROOT"
 ver="${GODOT_VERSION}.stable"
 zip="$TEMPLATES_DIR/android_source.zip"
-[ -s "$zip" ] || { echo "missing $zip: run scripts/install_godot.sh first" >&2; exit 1; }
+if [ ! -s "$zip" ]; then
+  # install_godot.sh keeps only the non-Gradle templates, so fetch the templates package again (verified against the SHA512 pinned in
+  # scripts/pins.env, as install_godot.sh does) and take android_source.zip out of it.
+  tpz="Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
+  dl="$GODOT_HOME/download"
+  mkdir -p "$dl" "$TEMPLATES_DIR"
+  if ! echo "$GODOT_TEMPLATES_SHA512  $dl/$tpz" | sha512sum -c --status - 2>/dev/null; then
+    echo "downloading $tpz"
+    curl --proto '=https' --tlsv1.2 -fSL --retry 3 -o "$dl/$tpz" "$GODOT_BASE_URL/$tpz"
+  fi
+  echo "$GODOT_TEMPLATES_SHA512  $dl/$tpz" | sha512sum -c -
+  unzip -oqj "$dl/$tpz" templates/android_source.zip -d "$TEMPLATES_DIR"
+fi
+[ -s "$zip" ] || { echo "missing $zip" >&2; exit 1; }
 if [ -f android/.build_version ] && [ "$(cat android/.build_version)" = "$ver" ] && [ -f android/build/gradlew ]; then
   echo "android build template $ver already installed"
   exit 0
