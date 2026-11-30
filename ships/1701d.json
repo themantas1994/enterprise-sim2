@@ -32,7 +32,7 @@
       "chambers_per_engine": {"value": 3, "source": "D-IMP-009"},
       "state": "online",
       "deck": {"value": 23, "source": "D-IMP-001"},
-      "max_output": {"value": 1500.0, "source": "estimate", "reason": "game-sized; canon impulse figures do not fit the grid (D-IMP-009)"},
+      "max_output": {"value": 1380.0, "source": "estimate", "reason": "115 percent of the 1,200 rated output: no impulse engine may exceed 115 percent (D-IMP-015); game-sized, canon impulse figures do not fit the grid (D-IMP-009)"},
       "rated": {"value": 1200.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
       "output": {"value": 1200.0, "source": "estimate", "reason": "rated setting: the impulse system keeps ship power available when the core goes down (D-SAFE-002) (D-IMP-009)"},
       "startup_ticks": {"value": 5, "source": "estimate", "reason": "game tuning (D-IMP-009)"},

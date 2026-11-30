@@ -111,3 +111,12 @@ func test_red_alert_shields_reach_the_manual_continuous_load_at_full_level() -> 
 	H.run(rt, 400)
 	assert_float(H.demand(rt, "shield")).is_equal_approx(2688.0, 1.0)   # 7 generators x 384 MW (D-SHLD-014, D-SHLD-015)
 	rt.dispose()
+
+
+func test_impulse_main_maximum_is_115_percent_of_rated() -> void:
+	# D-IMP-015: no impulse engine above 115 percent of its rating (manual 6.3, book p79)
+	var rt := H.make(1)
+	var d: Dictionary = rt.def("impulse_main")
+	assert_float(float(d["max_output"])).is_equal_approx(1.15 * float(d["rated"]), 1e-6)
+	assert_float(float(d["max_output"])).is_equal(1380.0)
+	rt.dispose()
