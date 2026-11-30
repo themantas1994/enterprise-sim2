@@ -1300,6 +1300,78 @@
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
+      "id": "impulse_main_eng_1",
+      "name": "Main impulse engine 1",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_2",
+      "name": "Main impulse engine 2",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_3",
+      "name": "Main impulse engine 3",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_4",
+      "name": "Main impulse engine 4",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_1_eng_1",
+      "name": "Saucer impulse engine 1.1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_1_eng_2",
+      "name": "Saucer impulse engine 1.2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_2_eng_1",
+      "name": "Saucer impulse engine 2.1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_2_eng_2",
+      "name": "Saucer impulse engine 2.2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "spare_chamber_1",
+      "name": "Spare reaction chamber module 1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_2",
+      "name": "Spare reaction chamber module 2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_3",
+      "name": "Spare reaction chamber module 3",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_4",
+      "name": "Spare reaction chamber module 4",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
       "id": "nacelle_latches_port",
       "name": "Nacelle release latches port",
       "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
@@ -1816,7 +1888,19 @@
         "aux_fusion_2",
         "impulse_drive",
         "deuterium_tank_main",
-        "deuterium_aux_saucer"
+        "deuterium_aux_saucer",
+        "impulse_main_eng_1",
+        "impulse_main_eng_2",
+        "impulse_main_eng_3",
+        "impulse_main_eng_4",
+        "impulse_saucer_1_eng_1",
+        "impulse_saucer_1_eng_2",
+        "impulse_saucer_2_eng_1",
+        "impulse_saucer_2_eng_2",
+        "spare_chamber_1",
+        "spare_chamber_2",
+        "spare_chamber_3",
+        "spare_chamber_4"
       ]
     },
     "sif_idf": {
@@ -2436,8 +2520,8 @@
     "text": "Every value object carries a ledger id (docs/sources.md) or estimate with a one-line reason; see ADR 0002.",
     "documented_simplifications": {
       "fuel_burn": "Manual: a full antimatter load lasts about 3 years (D-FUEL-004), a full deuterium load about 3 years (D-FUEL-009), 7 years at Warp 6 (D-DESIGN-010). Sim: burn follows the delivered power of core and main impulse against nominal_mw (estimate), not the warp factor; nominal_mw is tuned to the 3-year figure.",
-      "backup_reactor_naming": "Manual: backup reactors at hot standby in Yellow and Red Alert (D-MODE-003, D-MODE-008) are the spare reaction chamber modules and auxiliary fusion units (D-IMP-009, D-IMP-010). Sim: the two saucer impulse groups stand in for the backup reactors (one at Yellow, both at Red).",
-      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,500 MW for the main engines (375 MW per engine) and 800 MW per saucer group (400 MW per engine); the engine count is data only.",
+      "backup_reactor_naming": "Manual: backup reactors at hot standby in Yellow and Red Alert (D-MODE-003, D-MODE-008) are the spare reaction chamber modules and auxiliary fusion units (D-IMP-009, D-IMP-010). Sim: the two saucer impulse groups stand in for the backup reactors (one at Yellow, both at Red); the four spare reaction chamber modules (spare_chamber_1..4) only show the state, hot standby in Yellow (spares 1 and 2) and Red (all four), and supply nothing (D-REACT-003, D-REACT-004).",
+      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,500 MW for the main engines and 800 MW per saucer group. Each engine is a junction component (impulse_main_eng_1..4, impulse_saucer_N_eng_1..2) and the group output scales with the engines whose integrity is above 0 (3 of 4 = 75 percent, D-REACT-001); the three chambers of an engine are not tracked one by one and share the engine state (D-REACT-002).",
       "core_rated_vs_separated_flight": "Manual: in Separated Flight (emergency) the core is held at least 90 percent (D-MODE-009). Sim: the core is held at 90 percent of its game maximum of 5,000 MW (D-CORE-004), which is above the game rated 4,000 MW; the core stays with the Battle Section and the saucer runs on its impulse and auxiliary fusion generators.",
       "sensor_blind_by_output": "Manual: about 55 percent of output blinds some sensors, depending on sensor mode and field of view (D-NAVD-010). Sim: wide mode blinds the subspace and gravimetric sensors above 55 percent, narrow mode above 70 percent (estimate, D-NAVD-015); the long-range array sees through the field mesh and is never blind.",
       "bussard_rate": "Manual: gas density only, no collection rate or tank capacity (D-BUSS-001, D-BUSS-007). Sim: collection grows with speed and collector power; the rate, the tank size and the scenario burn factor are estimates.",
