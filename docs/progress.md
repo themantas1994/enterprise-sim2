@@ -760,3 +760,91 @@ c by itself). `scripts/run_tests.sh` takes several paths for it. The static-chec
 together contain every test file exactly once, so nothing can drop out of CI. An aggregator job keeps the old check name `GdUnit4 tests (headless)` for the
 exports and for any branch rule. No test was skipped, shortened or changed; the expected wall-clock for tests is the longest shard (about 14 minutes locally,
 about 9 on a CI runner) instead of the sum. The timeout is 30 minutes per shard.
+
+## Phase 9: power audit, more animations, APK, signed release (2026-11-30)
+
+Goal: part P (power audit: is the "underpowered" feel canon?), part A (more animated displays), part X (APK of the PR head while CI runs),
+and the extras Paulo said yes to (E3 only). `sim/` stays free of UI and networking. The TNG Technical Manual wins wherever it gives a value.
+Design: `docs/superpowers/specs/2026-11-30-phase9-design.md`; plan: `docs/superpowers/plans/2026-11-30-phase9.md`.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high (`last_served_model` is not in the metadata of this
+build, so it is not reported). The working branch was already at `origin/main` (14bc813, 0 ahead, 0 behind).
+
+### Decisions (Paulo, 2026-11-30; asked one at a time with AskUserQuestion)
+
+| id | question | answer | effect |
+|---|---|---|---|
+| D1 | which animations | shields, core heating, fusion reactors, and "more". The note that the manual and sim have no fission reactors and that "fission" was read as the fusion chambers and auxiliary fusion generators was shown; Paulo did not correct it | A1, A2, A3 |
+| D2 | extras (asked as D2a and D2b, because a question holds at most four options) | all six: EPS overload sparks and conduit heat, SIF and IDF field, nacelle coils, injectors and warp field, navigational deflector beam, phaser and torpedo charge, antimatter pod containment | A4 to A9; nine animations in all |
+| D3 | power audit policy | B: fix contradictions with the manual; ask before retuning any game-sized estimate | retune only after a before/after table and a "keep" default |
+| D4 | LAN multi-station (E1) | no | E1 and ADR 0008 skipped; Android keeps internet=false |
+| D5 | scenario editor (E2) | no | E2 skipped |
+| D6 | signed Android release (E3) | yes, store (this also answers D6b) | AAB and APK, `scripts/export.sh android --release`, secrets only on main |
+| Q-A3a | per-engine reactor detail | add per-engine sim state | new `ship.reactors` snapshot section; `sim/`, `ships/` and tests change (interface note first) |
+| Q-A3b | how far the per-engine state goes | per-engine state, group output scales with working engines; spare modules and aux generators get a state; no new random free-play fault | engine loss lowers impulse output (power audit includes it) |
+| Q-drama | particle budget | same scale as Phase 8 | at most 24 particles per full view, 10 per compact view; PerfGuard on every particle view |
+| Q-MSD | shields on the Master Systems Display | yes, with ripples | the MSD is a tile list with no ship drawing, so it gets a compact shield view at the top (see Notes) |
+| Q-pkg | Android package name for the store | `io.github.themantas1994.enterprisesim2` fixed in the preset | the debug APK id changes too, so an older debug APK is a different app |
+
+Open for later (asked when the audit has results): whether to add a communications consumer (the manual lead, Iris R1a), and any retune of
+a game-sized estimate (one question per retuned group, default keep).
+
+### Acceptance criteria
+
+Part P
+1. `docs/decisions/0006-power-audit.md`, at most 100 lines (`wc -l`): one table row per generator, per consumer and per demand the sim recomputes each
+   tick: id, sim value, manual value, unit, book page, image-checked yes/no, verdict MATCH / CONTRADICTS / SCALED / MANUAL SILENT; plus a cause analysis
+   of "underpowered". Source ratings and stated loads are never compared with each other.
+2. A headless measurement, `scripts/power_report.sh` (exit 0): per mode (Cruise, Yellow, Red, Reduced Power, Separated Flight) at Warp 1, 6 and 9: supply
+   capacity, total demand, utilisation percent, shed consumers, headroom; and for each of the nine scenarios the worst point. The ADR says which cause it
+   supports (real supply shortage, shedding in normal play, panel readouts that look low, or something else).
+3. Canon rule: a value the manual gives and the sim matches is not touched. A CONTRADICTS is fixed (ledger row, `ships/1701d.json`, tests; its
+   `documented_simplifications` entry removed or updated). A SCALED or MANUAL SILENT value stays an `estimate` unless Paulo approves a retune
+   (D3 = B): the proposal is a before/after table (value, margin per mode, effect on each scenario), default "keep", one question per group. Any retune keeps
+   D-WARP-033, backup levels, the ratio curve, the failure ladder and every scenario's win and loss path.
+4. `tests/systems/test_power_budget.gd` pins supply, demand and margin per mode, so later tuning cannot change them silently.
+5. Ledger rows: the "True Q" episode figure (flavour only, unverified, never a sim value), the communications figure (MANUAL VALUE, NOT MODELLED) and each fix.
+   `grep -o "^| D-[A-Z]*-[0-9]*" docs/sources.md | sort | uniq -d` prints nothing.
+
+Part A (all nine animations plus the shields view on the Master Systems Display)
+6. Each animation has a pure model with unit tests for every state it maps: idle, normal, stressed, failed, lost, hidden, reduced motion, degraded.
+7. Phase 8 rules hold: snapshots are the only input; phase from `AnimClock` as a uniform, no `TIME` in any shader (`grep -n "TIME" ui/anim/*.gdshader` prints
+   nothing); `CPUParticles2D` with the fixed-seed recipe; budgets are `D-ANIM-###` rows (at most 24 per full view, 10 per compact view) and every particle view
+   has a `PerfGuard`; reduced motion shows a still picture; every state also shows by shape; Antonio and the LCARS palette; original artwork.
+8. `sim/` changes only for the per-engine reactor state and the audit fixes; the interface note says who owns each key; tests first; `scripts/check_sim_purity.sh` exits 0.
+9. Screenshots of each new or changed state with `scripts/shoot_anim.sh` (desktop and phone size); Mae opens every image and states the count.
+
+Part X
+10. After the final push of the PR head and after every later push: `scripts/setup_android.sh`, then `scripts/export.sh android debug` (set -o pipefail, log, real exit
+    status), file exists and is non-empty, `unzip -t` passes, `apksigner verify` or `aapt dump badging` if installed; sha, size and sha256 recorded; the APK
+    copied outside the repo as `enterprise-sim2-debug-<short sha>.apk`; delivered with SendUserFile or the full path; the CI artifact `android-debug-apk` named as the
+    fallback; debug-signed, not for the store; install on a device or emulator is "not verified" (no /dev/kvm).
+
+Part E3
+11. `scripts/export.sh android --release` builds a signed AAB and APK with a keystore given by environment variables, fails with a clear message when they are
+    missing, never writes secrets to a log; the package name `io.github.themantas1994.enterprisesim2` is fixed in the preset; CI uses repository secrets only on
+    `main` (the disabled `release-android` stub is the start); Nora reviews the export preset and the workflow. The keystore and passwords stay with Paulo.
+
+All
+12. Every new value is a ledger row (`estimate`, or an ENG-GODOT row from the vendor docs for 4.7.2). Check commands, each with `set -o pipefail`, its own log and its
+    real exit status, exit 0 expected: `scripts/install_godot.sh`, `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`, `python3 -I scripts/check_ship_sources.py`,
+    `scripts/selftest_checks.sh`, `scripts/test_shards.sh --check`, `scripts/run_tests.sh` (whole suite once on the final tree, 0 errors, 0 failures, 0 orphans),
+    `scripts/setup_android.sh`, `scripts/export.sh linux|windows|android debug`, `scripts/power_report.sh`, `scripts/shoot_anim.sh`.
+13. Greta (G1 on `git diff origin/main...HEAD`), Nell (S1 on ship data and the audit against the ledger) and Nora (N1 on the preset and workflow) in one batch; confirmed
+    findings fixed. PR against `main` opened (not merged), subscribed, CI green.
+
+Not verifiable here and reported as "not verified": Android emulator and APK install (no /dev/kvm), phone performance, Windows and Android runtime, real touch input.
+
+### Spawn log (Phase 9)
+
+All run as `general-purpose` (no `implementer` or `reviewer` type here), models and efforts set explicitly.
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Iris (R1a) | manual check of generators and EPS (5.2, 6.1, 6.3, 7.1, 15.3 to 15.9) plus the communications lead | sonnet | medium | pending |
+| Iris (R1b) | manual check of consumers and recomputed demands (2.4, 2.5, 11.1 to 11.4, 11.8, 7.4, 5.4 to 5.7, 4.1, 12.x, 7.3, 7.5) | sonnet | medium | pending |
+
+### Notes (Phase 9)
+
+- The Master Systems Display (`ui/panels/panel_msd.gd`) is a tile list and a situation monitor; PLAN.md calls it a "ship cutaway", but no cutaway exists.
+  Paulo's answer (shields with ripples on the MSD) is built as a compact shield view above the tiles, the same view as on the Shields panel.
