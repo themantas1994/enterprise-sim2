@@ -53,7 +53,8 @@ jobs:
   test:
     name: GdUnit4 tests (headless)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The suite takes 24 minutes on a normal runner and the Phase 8 tests grew it; 30 left no margin for a slow one (run 46325790277).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
