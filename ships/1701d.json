@@ -2314,7 +2314,7 @@
       "red_lost": {"value": 5, "source": "D-SIF-018"},
       "inertial_cap": {"value": 0.003, "source": "D-SIF-014, D-SIF-015", "reason": "acceleration ratio, 3 g survivable against over 1,000 g at full impulse: with a weak field the speed can change at only this share of the normal slew rate (D-SIF-026: after a total failure the speed is practically fixed)"},
       "min_field": {"value": 0.1, "source": "estimate", "reason": "field strength below which impulse is capped (D-SIF-014)"},
-      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup generators at hot standby draw 20 percent of the rating; the manual gives no standby draw (D-SIF-027)"}
+      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup units and, at Yellow and Red Alert, the main generators beyond the active ones draw 20 percent of the rating at hot standby; the manual gives no standby draw (D-SIF-027, D-SIF-028)"}
     },
     "idf": {
       "gen_mw": {"value": 6.0, "source": "D-IDF-003, D-IDF-004", "reason": "12 sources x 0.5 MW"},
@@ -2324,7 +2324,7 @@
       "reduced_total": {"value": 1, "source": "D-IDF-019", "reason": "Reduced Power: one IDF generator feeds the whole spaceframe"},
       "service_ticks": {"value": 432000, "source": "D-IDF-008", "reason": "12 hours at 10 ticks per second"},
       "lag_ticks": {"value": 3, "source": "D-IDF-013", "reason": "295 ms rounded to 3 ticks of 100 ms"},
-      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup generators at hot standby draw 20 percent of the rating; the manual gives no standby draw (D-IDF-022)"}
+      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup units and, at Yellow and Red Alert, the main generators beyond the active ones draw 20 percent of the rating at hot standby; the manual gives no standby draw (D-IDF-022, D-IDF-023)"}
     },
     "propulsion": {
       "warp_max": {"value": 9.6, "source": "D-DESIGN-003"},
@@ -2532,7 +2532,7 @@
       "environment_times": "Manual: reserve 24 h, shelters 36 h, gravity 240 min (D-ENVS-004, D-ENVS-006, D-ENVS-008). Sim: these figures count in sim time (36,000 ticks per hour); atmosphere quality rates and the fire model are estimates (D-ENVS-012, D-FIRE-005).",
       "phaser_standby_levels": "Manual: phasers are at partial or full standby by mode (D-MODE-017, D-MODE-019, D-MODE-020). Sim: cold, partial and full are allocations of 0.1, 0.5 and 1.0 of the phaser power; arrays are counted from the allocation (D-PHAS-013).",
       "torpedo_arming": "Manual: 1.02 s minimum arming time after launch and 1.5 kg charge (D-TORP-005, D-TORP-008). Sim: a launcher is primed with a delay of that length; load and reload times are estimates (D-TORP-013).",
-      "sif_idf_hot_standby": "Manual: SIF and IDF generators sit at hot standby in Alert modes (D-SIF-021, D-IDF-018). Sim: the backup units draw 20 percent of their rating there (estimate rows D-SIF-027, D-IDF-022); all main generators run at alert.",
+      "sif_idf_hot_standby": "Manual: in Alert modes all operational SIF and IDF generators go to hot standby for immediate activation (D-SIF-021, D-IDF-018). Sim: Yellow and Red Alert keep the Cruise number of generators active per hull (1 SIF, 2 IDF) and every other live generator and unused backup unit draws 20 percent of its rating (estimate rows D-SIF-027, D-SIF-028, D-IDF-022, D-IDF-023: the manual gives no standby draw); a standby generator takes over at once when an active one is lost. Not modelled: a start-up delay of the standby generators.",
       "impulse_hot_standby_at_warp": "Manual: one major power system on plus one at standby (D-MODE-016); impulse keeps ship power when the core is down (D-SAFE-002). Sim: the main impulse engine drops to hot standby only while the core carries the load at warp (core online in warp mode and its setpoint times the capacity factors covers every consumer demand) and takes over again on core loss or ejection; the saucer reactors stay as they were.",
       "automatic_core_ejection": "Manual: the core is ejected when the safety forcefield is breached or damage threatens the SIF (D-SAFE-003, D-SAFE-004, D-SAFE-009). Sim: automatic ejection when the containment field has fallen to 20 percent (D-SAFE-013), the annular forcefield is not holding and the ejection system is powered; the SIF-threat trigger (D-SAFE-004) is not modelled.",
       "nacelle_loss": "Manual: loss of a nacelle at warp tears the ship apart; the controller retunes the field after separation for the changed shape (D-NAC-014). Sim: the ship is destroyed (nacelle_loss_at_warp) when a nacelle is lost while any hull holds warp, also after separation; nacelles below half power drop the ship out of warp instead (field collapse, not dissociation); the retune only blocks changes of the warp factor for 10 s after separation.",
