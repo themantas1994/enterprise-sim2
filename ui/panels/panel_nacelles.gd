@@ -6,6 +6,8 @@ extends PanelBase
 
 const SIDES := ["port", "stbd"]
 
+var _strip: AnimStrip
+
 
 func _group_defs() -> Array:
 	return [
@@ -49,6 +51,9 @@ func _nac(side: String) -> Dictionary:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "nacelle_view", "NACELLE VIEW", NacelleView.new(), self, host)   # Phase 9 A6: reads ship.nacelles and ship.propulsion only, sends nothing
+	c.add_child(_strip)
 	for side: String in SIDES:
 		add_heading(c, "Nacelle " + side)
 		add_seg(c, "coils_" + side, "Coils")
@@ -115,3 +120,12 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	var loss := float(ship("propulsion").get("coupling_loss_pct", 0.0))
 	set_ro("coupling", "%.1f %%" % loss, UiStatus.OK if loss <= 0.0 else UiStatus.CAUTION)
 	set_ro("sep", str(ship("separation").get("state", "docked")), UiStatus.INFO)
+
+
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)

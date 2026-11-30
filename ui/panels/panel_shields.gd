@@ -17,6 +17,7 @@ func _group_defs() -> Array:
 	]
 
 var _grid: BarGauge
+var _strip: AnimStrip
 
 
 func _freq_mod_cmd(_v: float) -> Dictionary:
@@ -53,6 +54,9 @@ func _build_controls() -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "shield_view", "SHIELD VIEW", ShieldView.new(), self, host)   # Phase 9 A1: reads ship.shields only, sends nothing
+	c.add_child(_strip)
 	_grid = kit.gauge("Shield strength")
 	c.add_child(_grid)
 
@@ -78,3 +82,12 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	if borg.get("active", false):
 		text += " MATCH %d%%" % int(round(float(borg.get("match", 0.0)) * 100.0))
 	_grid.set_reading(strength, 1.0, UiStatus.INFO, text)   # the strength ramps up after a change; no sim warning level exists, so it stays neutral
+
+
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)
