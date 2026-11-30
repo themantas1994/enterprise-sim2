@@ -795,6 +795,9 @@ build, so it is not reported). The working branch was already at `origin/main` (
 | P-yel | Yellow shortage | an online core is raised to at least 2,250 MW (45%) at Yellow | new estimate `core_frac_yellow_online`; the 20% of an off-line core (D-WARP-033) is untouched |
 | P-red | Red supply | the two saucer impulse groups run at their rating at Red | D-MODE-020 read as full operating status; Yellow keeps one group at hot standby |
 | P-sif | SIF in Cruise, manual 2.4 against 2.6 | follow 2.6: 2 generators per hull | `cruise_per_hull` 1 to 2: +480 MW in Cruise only (at Yellow and Red every generator already runs; my "Yellow 5 points lower" was wrong); `sif_idf_cascade` and its tests are re-tuned |
+| P-sif2 | SIF in Cruise (asked again): my question was wrong, 2.6 says two active for the ship and 2.4 one per hull (two in total): no conflict | keep 1 per hull | no change; the earlier "follow 2.6" answer is withdrawn by Paulo |
+| P-hs | (found by Nell's review) SIF and IDF generators at Alert should be at hot standby (D-SIF-021, D-IDF-018), the sim ran them at full draw | fixed as a contradiction (D3 = B) | Yellow demand falls 586 MW; Yellow no longer sheds; new estimate rows D-SIF-028, D-IDF-023 (standby draw 20%) |
+| P-yel2, P-red2 | Yellow online-core floor and Red saucer groups at full rating, asked again with the corrected numbers | Yellow floor: drop; Red saucers: keep at standby | neither retune is applied; P-yel and P-red above are superseded |
 
 Open for later (asked when the audit has results): whether to add a communications consumer (the manual lead, Iris R1a), and any retune of
 a game-sized estimate (one question per retuned group, default keep).
