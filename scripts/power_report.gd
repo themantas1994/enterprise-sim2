@@ -113,8 +113,14 @@ func _mode_case(mode: String, warp: float, core_max: bool) -> void:
 	var worst_tick := 0
 	var first_warp := -1
 	var max_warp := 0.0
+	var seen := {}
 	for t in SETTLE_TICKS / 10:
-		_step(rt, 10)
+		for k in 10:
+			rt.step()
+			for e: Dictionary in rt.snapshot()["ship"].get("events", []):
+				var key := "%s %s" % [e.get("type", ""), e.get("reason", e.get("text", ""))]
+				if not seen.has(key) and seen.size() < 8 and not ["tick"].has(key):
+					seen[key] = int(e.get("tick", 0))
 		var w: float = float(rt.snapshot()["ship"]["propulsion"]["warp"])
 		max_warp = maxf(max_warp, w)
 		if absf(w - warp) < 0.05:
@@ -129,6 +135,12 @@ func _mode_case(mode: String, warp: float, core_max: bool) -> void:
 	var m := _measure(rt)
 	_out("%s | final: %s | %s" % [label, _fmt(m), _prod_text(m)])
 	_out("    warp: final %.1f, highest %.1f, at target from t=%d; mode %s" % [reached, max_warp, first_warp, snap["ship"]["modes"]["mode"]])
+	var evs: Array = []
+	for k: String in seen:
+		if not k.begins_with("shed") and not k.begins_with("restored") and not k.begins_with("partial") and not k.begins_with("unpowered"):
+			evs.append("t%d %s" % [seen[k], k.strip_edges()])
+	if not evs.is_empty():
+		_out("    events: " + "; ".join(evs))
 	if not worst_at_warp.is_empty():
 		_out("    least headroom while at warp (t=%d): %s" % [worst_tick, _fmt(worst_at_warp)])
 	if mode == "separated_flight":
