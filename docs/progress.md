@@ -841,8 +841,8 @@ All run as `general-purpose` (no `implementer` or `reviewer` type here), models 
 
 | agent | task | model | effort | result |
 |---|---|---|---|---|
-| Iris (R1a) | manual check of generators and EPS (5.2, 6.1, 6.3, 7.1, 15.3 to 15.9) plus the communications lead | sonnet | medium | pending |
-| Iris (R1b) | manual check of consumers and recomputed demands (2.4, 2.5, 11.1 to 11.4, 11.8, 7.4, 5.4 to 5.7, 4.1, 12.x, 7.3, 7.5) | sonnet | medium | pending |
+| Iris (R1a) | manual check of generators and EPS (5.2, 6.1, 6.3, 7.1, 15.3 to 15.9) plus the communications lead | sonnet | medium | 36 rows, 16 page images plus one 300 dpi crop: MATCH 14, CONTRADICTS 1 (D-IMP-015, 115% impulse cap), SCALED 2, MANUAL SILENT 17; communications: 143 MW is a total for 20 nodes |
+| Iris (R1b) | manual check of consumers and recomputed demands (2.4, 2.5, 11.1 to 11.4, 11.8, 7.4, 5.4 to 5.7, 4.1, 12.x, 7.3, 7.5) | sonnet | medium | 40 rows, 30 page images: MATCH 20, CONTRADICTS 3 (two shield-draw claims I re-checked in the code, see Notes; one manual-internal SIF conflict), SCALED 4, MANUAL SILENT 13 |
 
 ### Notes (Phase 9)
 
