@@ -85,6 +85,7 @@ var deflector: DeflectorSystem
 var separation: SeparationSystem
 var computer: ComputerSystem
 var weapons: WeaponsSystem
+var comms: CommsSystem
 var environment: EnvironmentSystem
 var free_play: FreePlaySystem
 var systems: Array = []
@@ -156,10 +157,11 @@ func _build_state() -> void:
 	separation = SeparationSystem.new()
 	computer = ComputerSystem.new()
 	weapons = WeaponsSystem.new()
+	comms = CommsSystem.new()
 	environment = EnvironmentSystem.new()
 	free_play = FreePlaySystem.new()
 	log_entries = []
-	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, reactor_bank, deflector, separation, propulsion, weapons, environment, dc, free_play]
+	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, reactor_bank, deflector, separation, propulsion, weapons, comms, environment, dc, free_play]
 	for s: ShipSystem in systems:
 		s.setup(self)
 
