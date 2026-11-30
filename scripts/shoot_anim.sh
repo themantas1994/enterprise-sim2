@@ -17,6 +17,11 @@ for size in desktop phone; do
   esac
   xvfb-run -a -s "-screen 0 ${res}x24" "$GODOT_BIN" --path . --rendering-driver opengl3 --resolution "$res" \
     -s res://scripts/shoot_anim.gd -- "--size=$size" "--out=$out"
+  # Phase 9: every state of every file in scripts/shots/ (skipped when the directory has none)
+  if ls scripts/shots/*.gd >/dev/null 2>&1; then
+    xvfb-run -a -s "-screen 0 ${res}x24" "$GODOT_BIN" --path . --rendering-driver opengl3 --resolution "$res" \
+      -s res://scripts/shoot_phase9.gd -- "--size=$size" "--out=$out"
+  fi
 done
 count=$(find "$out" -maxdepth 1 -name '*.png' | wc -l)
 echo "shoot_anim: $count PNG files in $out"
