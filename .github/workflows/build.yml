@@ -49,12 +49,21 @@ jobs:
         run: python3 -I scripts/check_ship_sources.py
       - name: Check scripts reject bad input
         run: scripts/selftest_checks.sh
+      - name: Test shards cover every test file exactly once
+        run: scripts/test_shards.sh --check
 
-  test:
-    name: GdUnit4 tests (headless)
+  # The suite is split in three parallel shards balanced by measured duration (scripts/test_shards.sh; the static checks job proves that
+  # together they run every test file exactly once). One serial run took about 24 minutes, most of it in a few simulated-hour suites.
+  test-shard:
+    name: Tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    # The suite takes 24 minutes on a normal runner and the Phase 8 tests grew it; 30 left no margin for a slow one (run 46325790277).
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [a, b, c]
+    env:
+      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,16 +78,33 @@ jobs:
           key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
       - run: scripts/install_godot.sh
       - run: scripts/install_gdunit4.sh
-      - name: Run tests
-        run: scripts/run_tests.sh
+      - name: Run this shard's tests
+        run: |
+          mapfile -t paths < <(scripts/test_shards.sh "$SHARD")
+          scripts/run_tests.sh "${paths[@]}"
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-reports
+          name: test-reports-${{ matrix.shard }}
           path: build/reports
           if-no-files-found: warn
           retention-days: 14
+
+  # One check with the old name, so anything that waits for "GdUnit4 tests (headless)" (the exports below, branch rules) still works.
+  test:
+    name: GdUnit4 tests (headless)
+    needs: [test-shard]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SHARDS_RESULT: ${{ needs.test-shard.result }}
+    steps:
+      - name: All shards passed
+        run: |
+          echo "shards: $SHARDS_RESULT"
+          test "$SHARDS_RESULT" = success
 
   export-linux:
     name: Export Linux (debug)

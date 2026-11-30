@@ -749,3 +749,14 @@ Not verified: the Android emulator (no /dev/kvm here); phone performance (softwa
 the automatic downgrade at 33 ms over 3 s is untested on a device); Windows and Android runtime behaviour (exports only, CI builds them); GPU particles on
 a phone (CPU particles chosen); the look of the two new panels on real touch hardware (pinch zoom and drag are implemented and unit tested through
 signals, not through a touchscreen).
+
+### CI test time (after the Phase 8 review)
+
+The headless test job took about 24 minutes of its 30-minute limit and was cancelled on a slow runner (run 46325790277). Measured locally, the time is
+concentrated: `tests/systems/test_free_play_long.gd` 860 s, `test_free_play.gd` 348 s, `test_free_play_fixes.gd` 198 s, all of `tests/scenarios` 351 s, the rest of
+`tests/systems` about 330 s, `tests/ui` 213 s (2303 s in total). The suite now runs as three parallel shards balanced by those numbers
+(`scripts/test_shards.sh`: a = the long free-play suite, b = `test_free_play.gd` plus `tests/scenarios`, c = every other test file, so a new test file lands in
+c by itself). `scripts/run_tests.sh` takes several paths for it. The static-checks job runs `scripts/test_shards.sh --check`, which fails unless the shards
+together contain every test file exactly once, so nothing can drop out of CI. An aggregator job keeps the old check name `GdUnit4 tests (headless)` for the
+exports and for any branch rule. No test was skipped, shortened or changed; the expected wall-clock for tests is the longest shard (about 14 minutes locally,
+about 9 on a CI runner) instead of the sum. The timeout is 30 minutes per shard.
