@@ -10,7 +10,9 @@ extends SceneTree
 const SHIP := "res://ships/1701d.json"
 const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "separated_flight"]
 const WARPS := [1.0, 6.0, 9.0]
-const SETTLE_TICKS := 1500
+const SETTLE_TICKS := 1200
+const ALERT_SETTLE_TICKS := 600   # the alert profile and the cold-start automation finish before the warp order
+const CORE_SETPOINTS := [-1.0, 4000.0, 5000.0]   # preset, rated (sustainable), maximum (overload)
 const SCENARIO_MAX_TICKS := 3200
 
 # Scripted winning plays: [tick or {until: key}, command]. "idle" runs send nothing.
@@ -95,19 +97,19 @@ func _prod_text(m: Dictionary) -> String:
 ## One case: set the mode, the core mode and the warp factor (with the core setpoint at its preset or at its maximum, as a player raises it for high
 ## warp), settle, and sample every 10 ticks. Prints the final state and, when the ship was at the target warp at some sample, the sample of that
 ## time with the least headroom.
-func _mode_case(mode: String, warp: float, core_max: bool) -> void:
+func _mode_case(mode: String, warp: float, core_mw: float) -> void:
 	var rt := _make(1)
-	var label := "%-17s warp %.0f core %-6s" % [mode, warp, "max" if core_max else "preset"]
+	var label := "%-17s warp %.0f core %-6s" % [mode, warp, "preset" if core_mw < 0.0 else str(int(core_mw))]
 	if mode == "separated_flight":
 		rt.send({"type": "sep_crew_battle_bridge", "value": true})
 		rt.send({"type": "sep_start"})
 		_step(rt, 1700)  # the sequence at sublight and the saucer's warp decay
 	else:
 		rt.send({"type": "set_mode", "value": mode})
-		_step(rt, 5)
+		_step(rt, ALERT_SETTLE_TICKS)
 	rt.send({"type": "core_set_mode", "value": "warp"})
-	if core_max:
-		rt.send({"type": "set_output", "target": "warp_core", "value": 5000.0})
+	if core_mw > 0.0:
+		rt.send({"type": "set_output", "target": "warp_core", "value": core_mw})
 	rt.send({"type": "set_warp", "value": warp})
 	var worst_at_warp: Dictionary = {}
 	var worst_tick := 0
@@ -117,6 +119,8 @@ func _mode_case(mode: String, warp: float, core_max: bool) -> void:
 	for t in SETTLE_TICKS / 10:
 		for k in 10:
 			rt.step()
+			if t >= 40:
+				continue
 			for e: Dictionary in rt.snapshot()["ship"].get("events", []):
 				var key := "%s %s" % [e.get("type", ""), e.get("reason", e.get("text", ""))]
 				if not seen.has(key) and seen.size() < 8 and not ["tick"].has(key):
@@ -147,7 +151,7 @@ func _mode_case(mode: String, warp: float, core_max: bool) -> void:
 		var sides: Dictionary = snap["ship"]["separation"]["sides"]
 		for k: String in ["saucer", "battle"]:
 			_out("    side %-6s supply %8.1f load %8.1f ratio %.2f" % [k, float(sides[k]["supply_mw"]), float(sides[k]["load_mw"]), float(sides[k]["ratio"])])
-	if mode == "cruise" and warp == 6.0 and not core_max:
+	if mode == "cruise" and warp == 6.0 and core_mw < 0.0:
 		var top: Array = []
 		for k: String in m["by_cons"]:
 			if float(m["by_cons"][k]) > 0.5:
@@ -220,8 +224,8 @@ func _run() -> void:
 	_out("## modes and warp factors (steady state after the settle time)")
 	for mode: String in MODES:
 		for w: float in WARPS:
-			_mode_case(mode, w, false)
-			_mode_case(mode, w, true)
+			for c: float in CORE_SETPOINTS:
+				_mode_case(mode, w, c)
 	_out("## scenarios, worst point (least headroom) per run; 'idle' sends no command, 'win' follows the scripted winning play")
 	for id: String in ScenarioRegistry.ids():
 		_scenario(id, "idle")
