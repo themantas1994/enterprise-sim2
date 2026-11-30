@@ -2,6 +2,17 @@ extends PanelBase
 ## Fuel panel: antimatter generator switch, pods and tanks. Reads the ids of its map entry and `ship.fuel`.
 
 var _pods: BarGauge
+var _strip: AnimStrip
+
+
+## Phase 9 A9: the pod containment strip (PodView) stays collapsed or open across a rebuild.
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)
 
 
 func _group_defs() -> Array:
@@ -18,6 +29,9 @@ func _build_controls() -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "pod_view", "POD CONTAINMENT VIEW", PodView.new(), self, host)
+	c.add_child(_strip)
 	_pods = kit.gauge("Pods nominal")
 	c.add_child(_pods)
 	add_ro(c, "bussard", "Bussard")
