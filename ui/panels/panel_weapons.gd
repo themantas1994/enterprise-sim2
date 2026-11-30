@@ -11,6 +11,7 @@ const SECONDS_MIN := 10.0   # ADR 0003 section 3: autodestruct_start seconds 10.
 const SECONDS_MAX := 3600.0
 
 var _by := "captain"
+var _strip: AnimStrip
 
 
 func _group_defs() -> Array:
@@ -99,11 +100,16 @@ func allowed_authorities() -> Array[String]:
 
 
 func _local_state() -> Dictionary:
-	return {"by": _by}
+	var d := {"by": _by}
+	if _strip != null:
+		d.merge(_strip.state())     # Phase 9 A8: the weapons strip stays collapsed or open across a rebuild
+	return d
 
 
 func _set_local_state(d: Dictionary) -> void:
 	_by = str(d.get("by", _by))
+	if _strip != null:
+		_strip.restore(d)
 
 
 func by() -> String:
@@ -143,6 +149,9 @@ func _build_controls() -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "weapons_view", "WEAPONS VIEW", WeaponsView.new(), self, host)
+	c.add_child(_strip)
 	add_heading(c, "Phasers")
 	add_ro(c, "standby", "Standby")
 	add_seg(c, "arrays", "Arrays")
