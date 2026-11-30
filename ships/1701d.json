@@ -416,21 +416,21 @@
     {
       "id": "shield_grid",
       "name": "Deflector shield grid",
-      "demand": {"value": 384.0, "source": "D-SHLD-011", "reason": "nominal cruise graviton load, 3 generators x 384 MW; recomputed every tick"},
+      "demand": {"value": 384.0, "source": "D-SHLD-011", "reason": "Cruise load of the saucer grid: 1 of the 3 Cruise generators x 384 MW; the Battle Section grid carries the other 2 (768 MW), together the nominal 1,152 MW; recomputed every tick"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_grid",
       "name": "Inertial damping grid",
-      "demand": {"value": 12.0, "source": "estimate", "reason": "initial: 4 generators x 6 MW, recomputed every tick; see D-IDF-003, D-IDF-004"},
+      "demand": {"value": 12.0, "source": "estimate", "reason": "initial: 2 generators x 6 MW per hull at Cruise (D-IDF-014), recomputed every tick; see D-IDF-003, D-IDF-004"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_grid",
       "name": "Structural integrity grid",
-      "demand": {"value": 240.0, "source": "estimate", "reason": "initial: 2 generators x 240 MW, recomputed every tick; see D-SIF-003, D-SIF-004"},
+      "demand": {"value": 240.0, "source": "estimate", "reason": "initial: 1 generator x 240 MW per hull at Cruise (D-SIF-013; section 2.6 says 2, see ADR 0006), recomputed every tick; see D-SIF-003, D-SIF-004"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
