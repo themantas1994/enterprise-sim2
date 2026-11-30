@@ -5,7 +5,9 @@ extends SceneTree
 ## solver's own capacity function); changes nothing. All values are in the ship's power unit (MW).
 ## Definitions: capacity = sum over producers of PowerSolver.producer_capacity (setpoint x scale x efficiency, only while the producer is
 ## present); demand = sum of demand x allocation over consumers; delivered = sum of consumer power; utilisation = delivered / capacity;
-## wanted = demand / capacity; headroom = capacity - delivered; shed = consumers not at state "ok" that want power.
+## wanted = demand / capacity; headroom = capacity - delivered; shed = consumers that want power and receive less than they want.
+## Capacity counts producers only: stores are not counted (a discharging store makes a scenario's headroom negative), and a main impulse group at
+## hot standby supplies 0 (the core carries the load), so headroom can look smaller than with the group counted.
 
 const SHIP := "res://ships/1701d.json"
 const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "separated_flight"]
@@ -120,8 +122,6 @@ func _mode_case(mode: String, warp: float, core_mw: float) -> void:
 	for t in SETTLE_TICKS / 10:
 		for k in 10:
 			rt.step()
-			if t >= 40:
-				continue
 			for e: Dictionary in rt.snapshot()["ship"].get("events", []):
 				var key := "%s %s" % [e.get("type", ""), e.get("reason", e.get("text", ""))]
 				if not seen.has(key) and seen.size() < 8 and not ["tick"].has(key):
@@ -159,6 +159,22 @@ func _mode_case(mode: String, warp: float, core_mw: float) -> void:
 				top.append([k, snappedf(float(m["by_cons"][k]), 0.1)])
 		top.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 		_out("    consumers over 0.5: " + str(top))
+	rt.dispose()
+
+
+## An alert declared while the ship already flies at Warp 6 (the core keeps its warp preset instead of the Cruise one).
+func _alert_at_warp_case(mode: String) -> void:
+	var rt := _make(1)
+	rt.send({"type": "core_set_mode", "value": "warp"})
+	_step(rt, 300)
+	rt.send({"type": "set_warp", "value": 6.0})
+	_step(rt, 600)
+	rt.send({"type": "set_mode", "value": mode})
+	_step(rt, SETTLE_TICKS)
+	var snap: Dictionary = rt.snapshot()
+	var m := _measure(rt)
+	_out("%-17s declared at Warp 6 | final: %s | %s" % [mode, _fmt(m), _prod_text(m)])
+	_out("    warp: final %.1f; mode %s" % [float(snap["ship"]["propulsion"]["warp"]), snap["ship"]["modes"]["mode"]])
 	rt.dispose()
 
 
@@ -227,6 +243,9 @@ func _run() -> void:
 		for w: float in WARPS:
 			for c: float in CORE_SETPOINTS:
 				_mode_case(mode, w, c)
+	_out("## an alert declared at Warp 6")
+	for mode: String in ["yellow_alert", "red_alert"]:
+		_alert_at_warp_case(mode)
 	_out("## scenarios, worst point (least headroom) per run; 'idle' sends no command, 'win' follows the scripted winning play")
 	for id: String in ScenarioRegistry.ids():
 		_scenario(id, "idle")
