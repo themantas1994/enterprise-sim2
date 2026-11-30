@@ -606,3 +606,157 @@ PR); manual page checks by Nell (the manual was out of her reach: she compared w
 manual value).
 
 Values the manual could not confirm: none were looked up; all new values are game tuning (`estimate` rows).
+
+## Phase 8: animated engineering displays (2026-11-29)
+
+Goal (PLAN.md section 8, milestone 8): an animated warp core cutaway and a ship-wide flow map (EPS, coolant, plasma), scene
+nodes with shaders and particles driven by snapshots only. `sim/` does not change. Design:
+`docs/superpowers/specs/2026-11-29-animated-engineering-displays-design.md`; plan:
+`docs/superpowers/plans/2026-11-29-animated-engineering-displays.md`.
+
+Orson's session check at start: `get_session` reported model claude-sonnet-5-5, effort high. The working branch was reset to
+`origin/main` (76fdd8a, 0 ahead, 0 behind).
+
+### Decisions (Paulo, 2026-11-29; eight questions asked in one message)
+
+| id | decision | effect |
+|---|---|---|
+| Q1 | A: inline. Orson does Tasks 1 to 8 and 10; Mae (sonnet, medium) does the Task 9 screenshots; Greta (sonnet, high, G1) reviews at the end | no Lyra; Nell and Nora not used |
+| Q2 | A: register both panels in the `panels` map of `ships/1701d.json` | every save made before this phase is refused once ("ship data changed"); Task 8 documents it |
+| Q3 | B: `core_cutaway` right after `warp_core`, `flow_map` right after `eps` | `PANEL_ORDER` in `ui/sim_host.gd` gets both ids; Task 8 test pins the order |
+| Q4 | A: every consumer by name, design space about 1120 wide and up to 960 tall; vertical scroll on desktop, fit to width with pan and zoom on phones | plan as written |
+| Q5 | not answered, so DEFAULT A: tap or click selects a line or node and shows a read-only details card (id, load against rated, state, heat, one-line hint) | no jump button, no commands from the map |
+| Q6 | B: compact core view in the Warp core panel with a collapse toggle; expanded on desktop and landscape, collapsed by default on a phone in portrait | Task 8 toggle and a test of the default per layout |
+| Q7a | coolant lines use GREEN (`TngTokens.GREEN`), not pale blue, so they differ from the matter streams | Tasks 5, 7, 9; the coolant row of the state legend and the leak drip keep their shape cues |
+| Q7b | show only readouts the sim provides; if one has no source, ask Paulo how to proceed | asked for the hub and node percentages; answered C, see below |
+| Q7c | DEFAULT: flow map as in the mockup with every conduit covered | plan as written |
+| Q8 | B: automatic downgrade of the core view: average frame time above 33 ms for 3 seconds drops that view to flow only (no particles) | amends design decision C5; new `PerfGuard` (Task 6) and ledger rows |
+
+Q8 details I chose (not in the answer): the guard applies to `CoreView` (full and compact), not to the flow map (it has no particles);
+it counts only frames in which the clock is moving (not held, not reduced motion, view visible); once tripped it stays tripped until the
+view is rebuilt (no flapping); it never touches the shared `AnimClock` of other views.
+
+### Acceptance criteria
+
+1. `sim/` is unchanged: `git diff main...HEAD -- sim/` is empty and `scripts/check_sim_purity.sh` exits 0. Both views read `SimHost.snapshot`
+   and `prev` only; commands still go through `SimHost.send`.
+2. `FlowModel` (pure functions) has state-table tests for the seven core views, a leaking and an isolated coolant loop, an overloaded and
+   a dead conduit, the plasma presentation values and an empty snapshot. `AnimClock` wraps at 2.4 s and freezes under reduced motion,
+   hold and when the view is hidden.
+3. `FlowLine`, `CoreView` and `FlowMap` instantiate without script errors; shaders take their phase from script, never `TIME`; emitters are
+   seeded. The layout-coverage test names any conduit, node or route that is in the ship data and not the layout, or the reverse.
+4. Reduced motion shows a still picture (chevrons, hatching, outlines), live: switching it on and off while a view is open freezes and
+   resumes at once. Coolant lines are green, EPS peach, plasma amber, matter streams pale blue, antimatter salmon.
+5. A core ejected or destroyed freezes the picture: no reaction effects and no flow on dead lines. A missing snapshot section draws an
+   empty valid picture.
+6. `PerfGuard` trips after 3 s of average frame time above 33 ms, only while the clock is moving, drops the core view to flow only and
+   stays tripped until the view is rebuilt.
+7. Panels `core_cutaway` and `flow_map` are in the `panels` map, in the station order `warp_core, core_cutaway, fuel, eps, flow_map, ...`;
+   the Warp core panel embeds a compact core view with a collapse toggle (collapsed by default on a phone in portrait); the map shows a
+   read-only details card on tap. No clipped or truncated label at 1280x720, 864x432 dp, 432x864 dp and text scale 1.6; 0 orphans after 20
+   panel switches. Saves made before this phase are refused with the existing reason message.
+8. Every new tuning value is a ledger row `D-ANIM-###` (`estimate`); `grep -o "^| D-ANIM-[0-9]*" docs/sources.md | sort | uniq -d` prints nothing.
+9. Screenshots of both views at 1280x720 and 2160x1080 (density 2.5) in the states cold, running, Warp 9.6, coolant leak, injector fault,
+   breach contained, reduced motion and degraded, in `docs/screens/anim/`; every PNG viewed.
+10. Check commands, each with `set -o pipefail`, its own log and its real exit status, exit 0 expected: `scripts/install_godot.sh`,
+    `scripts/install_gdunit4.sh`, `scripts/check_sim_purity.sh`, `python3 -I scripts/check_ship_sources.py`, `scripts/selftest_checks.sh`,
+    `scripts/run_tests.sh` (full suite, 35 minutes or more, 0 errors, 0 failures, 0 orphans), `scripts/setup_android.sh`,
+    `scripts/export.sh linux`, `windows`, `android` (android: source `~/.cache/enterprise-sim2/godot/android-env.sh` first),
+    `scripts/shoot_anim.sh`. Task-level checks run one test file or directory at a time with `scripts/run_tests.sh res://tests/ui/<file>`.
+11. Greta (G1) reviews `git diff main...HEAD`; confirmed findings fixed. PR against `main` opened (not merged), subscribed, CI green.
+
+Not verifiable here and reported as "not verified": the Android emulator (needs /dev/kvm), phone performance, Windows and Android runtime,
+Xvfb software-GL timings are a proxy only.
+
+### Q7b answered: option C (Paulo, 2026-11-29)
+
+The mockups show a load percentage on EPS hubs and nodes (EPS HUB A 71%). In the ship data those are `junctions`, which have no
+rating, so the sim gives them `load` 0 and no percentage. Trunks and sub-trunks (`eps_trunk_a`, `eps_sub_*`) are conduits and do have
+`load`. Every other core readout in the mockup has a sim source: stage, output (`cap`, setpoint), ratio, pressure_kpa, field_pct,
+alignment, matter_usable (6 injectors, not 3), antimatter_usable (3), core temp (component `temp`), containment (`breach`, reactor
+state). Paulo chose C: hubs and nodes show the power passing through them, summed from their outgoing conduits, in the ship's power
+unit (MW), computed in the UI from the snapshot (`FlowModel.node_flow`); it has no rating, so there is no percentage and no overload
+colour on hubs and nodes. The trunk and sub-trunk conduits keep their own load percentage on the line. The mockup percentages on hubs
+and nodes are dropped and listed in the final report.
+
+### Spawn log (Phase 8)
+
+One line per spawn: agent, task, model, effort, result. All ran as `general-purpose` (no `implementer` or `reviewer` type here). Q1 A: everything
+else was done inline by Orson (sonnet/high, confirmed at the start); Kit, Lyra, Nell, Nora, Iris, Pip and Ivy were not used.
+
+| agent | task | model | effort | result |
+|---|---|---|---|---|
+| Mae (Task 9, pass 1) | view the 30 first screenshots, text report | sonnet | medium | stopped by a usage limit (HTTP 429) before reporting; resumed after the reset; the resumed run reported 0 tool uses, so its 17 findings were treated as unverified and the ones that mattered were checked by Orson on the images |
+| Mae (Task 9, pass 2) | view all 52 screenshots, text report | sonnet | medium | opened 52 of 52 (56 tool uses); 11 findings, none blocking: MW figures not adding up in the driver data, plasma exit lit in a contained breach, still-mode chevrons read as zigzag, readout values touching the scrollbar, no warp factor readout; all fixed and re-shot |
+| Greta (G1, Task 10) | review of `git diff origin/main...HEAD` | sonnet | high | 11 findings: 1 high (flow direction), 4 medium (idle plasma drawn as dead, "injector fault" is a containment fault in the sim, no leak cue in the core view, vacuous tests), rest low (ledger gaps, rotation default, stale node check, tap tolerance, dash jump, bus cleanup); all fixed or answered below; `sim/` diff empty |
+
+Compared with the AGENTS.md table: models and efforts match (Orson sonnet/high, Mae sonnet/medium, Greta sonnet/high). Mismatches: (1) all three ran as
+`general-purpose`; (2) Mae's first run died on the usage limit and was resumed, as in Phase 6 and 7; (3) the review used `git diff origin/main...HEAD`
+because the local `main` ref is not updated by `git fetch origin main` (I refreshed it afterwards).
+
+### Notes (Phase 8)
+
+- Review answers. Greta 1 (high): the sim reports only the size of the power entering a conduit, never which way (`power_solver.gd`, conduits are
+  "undirected" in `ship_loader.gd`), so `FlowModel.directions` now infers the direction from the topology, producers and consumers and the power
+  balance at each junction; `conduit` and `node_flow` take it. Greta 2: a nacelle that is not at warp has plasma flow 0 but is not broken: the plasma
+  lines are idle (`ok`), `dead` only without a nacelles section. Greta 3: `warp.fault_active` is a containment fault (the core takes damage over time),
+  not an injector fault, so it now flickers the chamber and pulses faster; a lost injector shows from `matter_usable` and `antimatter_usable` (hollow
+  tab, thinner stream, 3 matter tabs for 6 injectors). This differs from the approved states mockup, which shows an "injector fault" on one tab. Greta 4:
+  the core view shows a drop (leak) or a valve (isolated) on the coolant jackets (shared `FlowIcons`); the compact strip has no coolant jackets, so no
+  leak cue there (the Warp core panel has its own coolant rows). Greta 5: vacuous tests replaced (a source scan proves neither view can send a command; the
+  reduced-motion check on the core view applies a running snapshot first; an orphan-node count after panel switching; the speed test pins the ledger value).
+  Greta 6: ledger rows D-ANIM-017 to 021 added and stale references fixed. Greta 7 to 11: the compact core view default follows the layout unless the
+  player toggled it; `layout_gaps` also names layout nodes the ship does not have; tap tolerance is at least 14 screen px; dash position is an offset
+  advanced by speed times the phase moved, so a change of load never makes dashes jump; the settings bus is connected on entering the tree and
+  disconnected on leaving it; PerfGuard compares with a small epsilon.
+- Antimatter appears at cold-start step 3 and the matter stream at step 1, as in the approved start-up mockup; the sim already injects antimatter at step 2.
+- Mockup items that do not exist in the sim and were dropped, as agreed in Q7b: percentages on hubs and nodes (they show the power through them in MW,
+  Q7b C). The matter injector counts read 6 (the ship has six), the mockup's "3/3" was illustrative. Core temperature is the game temperature scale, shown
+  as a bare number. The mockup's "LOOP A 96%" label is the "Coolant loop" readout of the core panel.
+- Panel registration (Q2 A) changes the ship-data hash: every older save is refused once with "the ship data changed since the save"
+  (`test_old_save_refused_with_reason`). Two systems tests that pinned the exact panel key list were updated; three Phase 6 and 7 UI loops that cast every
+  panel to `PanelBase` now skip the two animated panels (swept in `test_ui_phase8.gd`).
+- Text sizes: the map draws labels at a fixed design size inside their pills so they never clip; on a phone held upright the map is fitted to the width
+  (text about 6 px) and zoom up to 5x brings it to the 12 dp floor (`test_map_text_reaches_the_floor_at_max_zoom`). `test_ui_scenarios.gd` exempts
+  labels inside the map from the raw font-size check for this reason. Reduced-motion chevrons on the thinnest core streams (6 design units) are small.
+- Xvfb software-GL frame time is about 5 ms at 1280x720 with or without particles (ADR 0005); the downgrade guard (Q8 B) is therefore not expected to
+  trip there. The screenshot driver sets the clock phase to 0.22 and forces the degraded state itself.
+
+### Verification (Phase 8)
+
+All run by me on the final code (commit a8dd2c3; later commits only changed docs), each with `set -o pipefail`, its own log in /tmp/claude-0/logs/ and its real exit status:
+
+| step | exit | detail |
+|---|---|---|
+| `scripts/install_godot.sh` / `install_gdunit4.sh` | 0 / 0 | Godot 4.7.2, GdUnit4 v6.2.3 |
+| `scripts/check_sim_purity.sh` | 0 | sim purity: OK; `git diff origin/main...HEAD -- sim/` is empty |
+| `python3 -I scripts/check_ship_sources.py` | 0 | ship sources: OK; no duplicate `D-ANIM` or `ENG-GODOT` ids (21 D-ANIM rows) |
+| `scripts/selftest_checks.sh` | 0 | selftest: OK |
+| `scripts/run_tests.sh` (whole suite) | 0 | 589 cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; 38 min 23 s |
+| `scripts/setup_android.sh` | 0 | |
+| `scripts/export.sh linux` / `windows` / `android` | 0 / 0 / 0 | Linux 74.4 MB, Windows 103.8 MB, Android debug APK 57.5 MB |
+| `scripts/shoot_anim.sh` | 0 | 55 PNGs in docs/screens/anim/ (see below) |
+| CI on the PR head (1f4f2fd) | green | Static checks, GdUnit4 headless, Export Linux, Windows, Android all succeeded; the AAB stub is skipped by design |
+
+Tests added: `test_anim_clock` 3, `test_flow_model` 15, `test_flow_line` 15, `test_perf_guard` 9, `test_core_view` 20, `test_flow_map` 25, `test_ui_phase8` 15 cases. Task 3 and 4 had no separate red run (the red step was the parse error of the missing class).
+
+Screenshots: docs/screens/anim/, 55 PNGs: both views at 1280x720 and at the phone size 2160x1080 (density 2.5) in the states cold, running, warp96,
+coolant_leak, injector_fault (lost injectors), breach_contained, reduced_motion; the core view also in degraded and containment_fault; the flow map also
+scrolled to its bottom, and the core readouts scrolled on the phone. Mae viewed all 52 of the second set; Orson viewed the changed ones after each fix
+(reduced motion, warp96 bottom, injector fault, coolant leak, chevrons). Windowed Godot under Xvfb with the Compatibility renderer.
+
+Not verified: the Android emulator (no /dev/kvm here); phone performance (software-GL baseline of about 5 ms per frame at 1280x720 is a proxy only, ADR 0005;
+the automatic downgrade at 33 ms over 3 s is untested on a device); Windows and Android runtime behaviour (exports only, CI builds them); GPU particles on
+a phone (CPU particles chosen); the look of the two new panels on real touch hardware (pinch zoom and drag are implemented and unit tested through
+signals, not through a touchscreen).
+
+### CI test time (after the Phase 8 review)
+
+The headless test job took about 24 minutes of its 30-minute limit and was cancelled on a slow runner (run 46325790277). Measured locally, the time is
+concentrated: `tests/systems/test_free_play_long.gd` 860 s, `test_free_play.gd` 348 s, `test_free_play_fixes.gd` 198 s, all of `tests/scenarios` 351 s, the rest of
+`tests/systems` about 330 s, `tests/ui` 213 s (2303 s in total). The suite now runs as three parallel shards balanced by those numbers
+(`scripts/test_shards.sh`: a = the long free-play suite, b = `test_free_play.gd` plus `tests/scenarios`, c = every other test file, so a new test file lands in
+c by itself). `scripts/run_tests.sh` takes several paths for it. The static-checks job runs `scripts/test_shards.sh --check`, which fails unless the shards
+together contain every test file exactly once, so nothing can drop out of CI. An aggregator job keeps the old check name `GdUnit4 tests (headless)` for the
+exports and for any branch rule. No test was skipped, shortened or changed; the expected wall-clock for tests is the longest shard (about 14 minutes locally,
+about 9 on a CI runner) instead of the sum. The timeout is 30 minutes per shard.

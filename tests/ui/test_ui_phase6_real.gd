@@ -289,7 +289,12 @@ func test_no_text_is_cut_on_any_panel_at_1280x720_and_864x432_dp() -> void:
 			var vp := SubViewport.new()
 			vp.size = cfg[0]
 			add_child(vp)
-			var panel: PanelBase = (load("res://ui/panels/panel_%s.tscn" % pid) as PackedScene).instantiate()
+			var inst: Control = (load("res://ui/panels/panel_%s.tscn" % pid) as PackedScene).instantiate()
+			if not (inst is PanelBase):
+				inst.free()      # the animated Phase 8 panels are swept in tests/ui/test_ui_phase8.gd
+				vp.queue_free()
+				continue
+			var panel: PanelBase = inst
 			panel.host = _host
 			vp.add_child(panel)
 			for i in 3:
