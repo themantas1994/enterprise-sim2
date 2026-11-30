@@ -6,11 +6,11 @@ extends RefCounted
 static func _f(containment: float, antimatter: float = 3000.0, over: Dictionary = {}) -> Dictionary:
 	var f := {"containment": containment, "antimatter_m3": antimatter, "pods_ejected": false, "generator_on": true}
 	f.merge(over, true)
-	return {"ship": {"fuel": f}}
+	return {"ship": {"fuel": f}, "components": {"antimatter_containment": {"state": "ok", "power": 2.0}}}
 
 
 static func _with(p: Dictionary, comps: Dictionary) -> Dictionary:
-	p["components"] = comps
+	(p["components"] as Dictionary).merge(comps, true)
 	return p
 
 
