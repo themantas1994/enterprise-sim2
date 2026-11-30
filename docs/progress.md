@@ -785,6 +785,11 @@ build, so it is not reported). The working branch was already at `origin/main` (
 | Q-drama | particle budget | same scale as Phase 8 | at most 24 particles per full view, 10 per compact view; PerfGuard on every particle view |
 | Q-MSD | shields on the Master Systems Display | yes, with ripples | the MSD is a tile list with no ship drawing, so it gets a compact shield view at the top (see Notes) |
 | Q-pkg | Android package name for the store | `io.github.themantas1994.enterprisesim2` fixed in the preset | the debug APK id changes too, so an older debug APK is a different app |
+| P-comms | communications consumer (audit, asked after Iris R1a) | add a 143 MW consumer | new consumer `comms_medium`; demand is a share of 143 MW by mode (estimate rows: Cruise 60%, Yellow 80%, Red and Separated Flight 100%, Reduced Power 20%), low shed priority; D-COMM-001 stays the manual value |
+| P-imp | D-IMP-015 (125% over the 115% cap) | lower `max_output` of impulse_main 1,500 to 1,380 | contradiction fixed. Correction of what I told Paulo: the supply does not fall by 120 MW at the default setpoints (the setpoint is 1,200); only a manual overdrive above 1,380 is cut |
+| P-yel | Yellow shortage | an online core is raised to at least 2,250 MW (45%) at Yellow | new estimate `core_frac_yellow_online`; the 20% of an off-line core (D-WARP-033) is untouched |
+| P-red | Red supply | the two saucer impulse groups run at their rating at Red | D-MODE-020 read as full operating status; Yellow keeps one group at hot standby |
+| P-sif | SIF in Cruise, manual 2.4 against 2.6 | follow 2.6: 2 generators per hull | `cruise_per_hull` 1 to 2: +480 MW in Cruise only (at Yellow and Red every generator already runs; my "Yellow 5 points lower" was wrong); `sif_idf_cascade` and its tests are re-tuned |
 
 Open for later (asked when the audit has results): whether to add a communications consumer (the manual lead, Iris R1a), and any retune of
 a game-sized estimate (one question per retuned group, default keep).
