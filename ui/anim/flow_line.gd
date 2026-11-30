@@ -31,6 +31,7 @@ var kind := KIND_EPS
 var _mat: ShaderMaterial
 var _state := 2
 var _still := false
+var _heat := 0.0                   # Phase 9 heat tint, 0..1 (set_heat)
 var _speed := 0.0                  # signed dash periods per loop (speed_k)
 var _last_phase := -1.0
 var _offset := 0.0                 # dash pattern shift in periods, 0..1: advanced by speed times the phase moved, so a change of
@@ -113,7 +114,23 @@ func configure(pts: PackedVector2Array, line_kind: String, line_width: float) ->
 		length += pts[i].distance_to(pts[i - 1])
 	_mat.set_shader_parameter("len_px", maxf(length, 1.0))
 	_mat.set_shader_parameter("width_px", line_width)
-	_mat.set_shader_parameter("color", kind_color(line_kind))
+	_mat.set_shader_parameter("color", _tinted(line_kind, _heat))
+
+
+## Heat tint (Phase 9, A2 and A4): the base colour moves toward amber at heat 0.5 and red at 1.0. A tint is never the only cue: the owner also
+## draws heat ticks or sparks, and overload keeps its hatching.
+static func _tinted(k: String, heat: float) -> Color:
+	var h := clampf(heat, 0.0, 1.0)
+	return kind_color(k).lerp(TngTokens.AMBER, clampf(h * 2.0, 0.0, 1.0)).lerp(TngTokens.RED, clampf(h * 2.0 - 1.0, 0.0, 1.0))
+
+
+func set_heat(heat: float) -> void:
+	_heat = clampf(heat, 0.0, 1.0)
+	_mat.set_shader_parameter("color", _tinted(kind, _heat))
+
+
+func heat() -> float:
+	return _heat
 
 
 func _apply_dead() -> void:

@@ -273,3 +273,77 @@ func test_the_view_does_not_listen_to_settings_while_out_of_the_tree() -> void:
 	assert_bool(UiSettings.bus.changed.is_connected(v._on_setting)).is_true()
 	remove_child(v)
 	assert_bool(UiSettings.bus.changed.is_connected(v._on_setting)).is_false()
+
+
+# ---------------------------------------------------------------- Phase 9 A2: core heating
+
+func _heat_snap(temp: float, load_value: float, state: String, warp_over: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
+	var core := F.comp("producer", state, {"temp": temp, "load": load_value})
+	core.merge(extra, true)
+	return F.snap({"components": {"warp_core": core}, "ship": {"warp": warp_over}})
+
+
+func test_heat_arc_lights_segments_with_the_temperature() -> void:
+	var v := _view()
+	v.apply(_heat_snap(20.0, 0.4, "online"))
+	assert_int(v.heat_overlay().lit_segments()).is_equal(0)
+	v.apply(_heat_snap(120.0, 0.4, "online"))
+	assert_int(v.heat_overlay().lit_segments()).is_equal(10)
+	v.apply(_heat_snap(220.0, 0.4, "online"))
+	assert_int(v.heat_overlay().lit_segments()).is_equal(CoreHeatOverlay.SEGMENTS)
+
+
+func test_overload_ring_only_past_the_rating() -> void:
+	var v := _view()
+	v.apply(_heat_snap(60.0, 1.0, "online"))
+	assert_bool(v.heat_overlay().overload_ring_visible()).is_false()
+	v.apply(_heat_snap(60.0, 1.2, "overload"))
+	assert_bool(v.heat_overlay().overload_ring_visible()).is_true()
+	assert_str(v.heat_overlay().caption()).is_equal("OVERLOAD")
+
+
+func test_breach_countdown_ring_and_caption() -> void:
+	var v := _view()
+	v.apply(_heat_snap(210.0, 0.9, "containment_failing", {"stage": "containment_failing"}, {"countdown": 300.0}))
+	assert_bool(v.heat_overlay().countdown_visible()).is_true()
+	assert_float(v.heat_overlay().countdown_fraction()).is_equal_approx(0.75, 1e-6)
+	assert_str(v.heat_overlay().caption()).is_equal("BREACH 30 S")
+	v.apply(_heat_snap(20.0, 0.4, "online"))
+	assert_bool(v.heat_overlay().countdown_visible()).is_false()
+
+
+func test_coolant_level_bar_and_leak_cue_follow_the_loop() -> void:
+	var v := _view()
+	var snap := F.snap({"ship": {"coolant": {"coolant_core": {"level": 40.0, "flow": 0.7, "leak_rate": 0.3}}}})
+	v.apply(snap)
+	assert_float(v.heat_overlay().level_fill("coolant_core")).is_equal_approx(0.4, 1e-6)
+	assert_bool(v.heat_model()["loops"]["coolant_core"]["leak"]).is_true()
+	assert_str(v.leak_icon_kind()).is_equal("drip")
+
+
+func test_hot_coolant_tints_the_jackets_and_adds_heat_ticks() -> void:
+	var v := _view()
+	v.apply(F.snap({"components": {"coolant_core": F.comp("store", "ok", {"temp": 200.0})}}))
+	assert_int(v.heat_overlay().heat_ticks("coolant_core")).is_equal(3)
+	assert_float((v._jackets[0] as FlowLine).heat()).is_greater(0.8)
+	v.apply(F.snap({"components": {"coolant_core": F.comp("store", "ok", {"temp": 25.0})}}))
+	assert_int(v.heat_overlay().heat_ticks("coolant_core")).is_equal(0)
+	assert_float((v._jackets[0] as FlowLine).heat()).is_less(0.1)
+
+
+func test_heat_overlay_is_a_still_picture_under_reduced_motion() -> void:
+	var v := _view()
+	v.apply(_heat_snap(60.0, 1.3, "overload"))
+	UiSettings.set_reduced_motion(true)
+	v.clock.hold = true
+	v.clock.set_phase(0.5)
+	v._push_phase()
+	assert_bool(v.heat_overlay().moving).is_false()
+	assert_bool(v.heat_overlay().overload_ring_visible()).is_true()   # the ring is still drawn, just not turning
+
+
+func test_compact_strip_keeps_the_heat_overlay_without_text() -> void:
+	var v := _view(true)
+	v.apply(_heat_snap(170.0, 1.1, "overload"))
+	assert_bool(v.heat_overlay().compact).is_true()
+	assert_int(v.heat_overlay().lit_segments()).is_greater(0)
