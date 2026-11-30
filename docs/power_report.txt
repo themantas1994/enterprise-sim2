@@ -1,166 +1,172 @@
 # power report: ship res://ships/1701d.json, unit MW, seed 1 (modes) and 11 (scenarios); settle 1200 ticks
 ## modes and warp factors (steady state after the settle time)
-cruise            warp 1 core preset | final: cap   3185.0 | demand   1947.4 | delivered   1947.4 | wanted   61.1% | util   61.1% | headroom   1237.6 ( 38.9%) | shed 0 [] | core 3185 main 0 saucer 0 aux 0
+cruise            warp 1 core preset | final: cap   3185.0 | demand   2033.2 | delivered   2033.2 | wanted   63.8% | util   63.8% | headroom   1151.8 ( 36.2%) | shed 0 [] | core 3185 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode cruise
-    least headroom while at warp (t=20): cap   3185.0 | demand   1947.4 | delivered   1947.4 | wanted   61.1% | util   61.1% | headroom   1237.6 ( 38.9%) | shed 0 []
-cruise            warp 1 core 4000   | final: cap   3920.0 | demand   1947.4 | delivered   1947.4 | wanted   49.7% | util   49.7% | headroom   1972.6 ( 50.3%) | shed 0 [] | core 3920 main 0 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   3185.0 | demand   2033.2 | delivered   2033.2 | wanted   63.8% | util   63.8% | headroom   1151.8 ( 36.2%) | shed 0 []
+cruise            warp 1 core 4000   | final: cap   3920.0 | demand   2033.2 | delivered   2033.2 | wanted   51.9% | util   51.9% | headroom   1886.8 ( 48.1%) | shed 0 [] | core 3920 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode cruise
-    least headroom while at warp (t=20): cap   3920.0 | demand   1947.4 | delivered   1947.4 | wanted   49.7% | util   49.7% | headroom   1972.6 ( 50.3%) | shed 0 []
-cruise            warp 1 core 5000   | final: cap   4900.0 | demand   1947.4 | delivered   1947.4 | wanted   39.7% | util   39.7% | headroom   2952.6 ( 60.3%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   3920.0 | demand   2033.2 | delivered   2033.2 | wanted   51.9% | util   51.9% | headroom   1886.8 ( 48.1%) | shed 0 []
+cruise            warp 1 core 5000   | final: cap   4900.0 | demand   2033.2 | delivered   2033.2 | wanted   41.5% | util   41.5% | headroom   2866.8 ( 58.5%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode cruise
-    least headroom while at warp (t=20): cap   4900.0 | demand   1947.4 | delivered   1947.4 | wanted   39.7% | util   39.7% | headroom   2952.6 ( 60.3%) | shed 0 []
-cruise            warp 6 core preset | final: cap   4060.0 | demand   2891.6 | delivered   2891.6 | wanted   71.2% | util   71.2% | headroom   1168.4 ( 28.8%) | shed 0 [] | core 2860 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   4900.0 | demand   2033.2 | delivered   2033.2 | wanted   41.5% | util   41.5% | headroom   2866.8 ( 58.5%) | shed 0 []
+cruise            warp 6 core preset | final: cap   4060.0 | demand   2977.4 | delivered   2977.4 | wanted   73.3% | util   73.3% | headroom   1082.6 ( 26.7%) | shed 0 [] | core 2860 main 1200 saucer 0 aux 0
     warp: final 6.0, highest 6.0, at target from t=110; mode cruise
-    least headroom while at warp (t=120): cap   4060.0 | demand   2891.6 | delivered   2891.6 | wanted   71.2% | util   71.2% | headroom   1168.4 ( 28.8%) | shed 0 []
-    consumers over 0.5: [["shield_grid_battle", 768.0], ["nav_deflector", 514.6], ["shield_grid", 384.0], ["warp_nacelle_stbd", 298.0], ["warp_nacelle_port", 298.0], ["sif_grid_battle", 240.0], ["sif_grid", 240.0], ["life_support", 40.0], ["antimatter_containment", 15.0], ["computer_core_e1", 15.0], ["computer_core_p2", 15.0], ["computer_core_p1", 15.0], ["idf_grid", 12.0], ["idf_grid_battle", 12.0], ["impulse_drive", 10.0], ["warp_core_aux", 10.0], ["phaser_array", 5.1]]
-cruise            warp 6 core 4000   | final: cap   3520.0 | demand   2891.6 | delivered   2891.6 | wanted   82.1% | util   82.1% | headroom    628.4 ( 17.9%) | shed 0 [] | core 3520 main 0 saucer 0 aux 0
+    least headroom while at warp (t=120): cap   4060.0 | demand   2977.4 | delivered   2977.4 | wanted   73.3% | util   73.3% | headroom   1082.6 ( 26.7%) | shed 0 []
+    consumers over 0.5: [["shield_grid_battle", 768.0], ["nav_deflector", 514.6], ["shield_grid", 384.0], ["warp_nacelle_stbd", 298.0], ["warp_nacelle_port", 298.0], ["sif_grid_battle", 240.0], ["sif_grid", 240.0], ["comms_medium", 85.8], ["life_support", 40.0], ["antimatter_containment", 15.0], ["computer_core_e1", 15.0], ["computer_core_p2", 15.0], ["computer_core_p1", 15.0], ["idf_grid", 12.0], ["idf_grid_battle", 12.0], ["impulse_drive", 10.0], ["warp_core_aux", 10.0], ["phaser_array", 5.1]]
+cruise            warp 6 core 4000   | final: cap   3520.0 | demand   2977.4 | delivered   2977.4 | wanted   84.6% | util   84.6% | headroom    542.6 ( 15.4%) | shed 0 [] | core 3520 main 0 saucer 0 aux 0
     warp: final 6.0, highest 6.0, at target from t=110; mode cruise
-    least headroom while at warp (t=120): cap   3520.0 | demand   2891.6 | delivered   2891.6 | wanted   82.1% | util   82.1% | headroom    628.4 ( 17.9%) | shed 0 []
-cruise            warp 6 core 5000   | final: cap   4400.0 | demand   2891.6 | delivered   2891.6 | wanted   65.7% | util   65.7% | headroom   1508.4 ( 34.3%) | shed 0 [] | core 4400 main 0 saucer 0 aux 0
+    least headroom while at warp (t=120): cap   3520.0 | demand   2977.4 | delivered   2977.4 | wanted   84.6% | util   84.6% | headroom    542.6 ( 15.4%) | shed 0 []
+cruise            warp 6 core 5000   | final: cap   4400.0 | demand   2977.4 | delivered   2977.4 | wanted   67.7% | util   67.7% | headroom   1422.6 ( 32.3%) | shed 0 [] | core 4400 main 0 saucer 0 aux 0
     warp: final 6.0, highest 6.0, at target from t=110; mode cruise
-    least headroom while at warp (t=120): cap   4400.0 | demand   2891.6 | delivered   2891.6 | wanted   65.7% | util   65.7% | headroom   1508.4 ( 34.3%) | shed 0 []
-cruise            warp 9 core preset | final: cap   2430.0 | demand   1818.1 | delivered   1818.1 | wanted   74.8% | util   74.8% | headroom    611.9 ( 25.2%) | shed 0 [] | core 1230 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=120): cap   4400.0 | demand   2977.4 | delivered   2977.4 | wanted   67.7% | util   67.7% | headroom   1422.6 ( 32.3%) | shed 0 []
+cruise            warp 9 core preset | final: cap   2430.0 | demand   1903.9 | delivered   1903.9 | wanted   78.3% | util   78.3% | headroom    526.1 ( 21.7%) | shed 0 [] | core 1230 main 1200 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode cruise
     events: t902 downwarp nacelles below half power
-cruise            warp 9 core 4000   | final: cap   4480.0 | demand   5074.2 | delivered   4463.6 | wanted  113.3% | util   99.6% | headroom     16.4 (  0.4%) | shed 2 ["phaser_array", "warp_nacelle_stbd"] | core 3280 main 1200 saucer 0 aux 0
+cruise            warp 9 core 4000   | final: cap   4480.0 | demand   5160.0 | delivered   4463.6 | wanted  115.2% | util   99.6% | headroom     16.4 (  0.4%) | shed 3 ["comms_medium", "phaser_array", "warp_nacelle_stbd"] | core 3280 main 1200 saucer 0 aux 0
     warp: final 9.0, highest 9.0, at target from t=170; mode cruise
-    least headroom while at warp (t=180): cap   4480.0 | demand   5074.2 | delivered   4463.6 | wanted  113.3% | util   99.6% | headroom     16.4 (  0.4%) | shed 2 ["phaser_array", "warp_nacelle_stbd"]
-cruise            warp 9 core 5000   | final: cap   5300.0 | demand   5074.2 | delivered   5074.2 | wanted   95.7% | util   95.7% | headroom    225.8 (  4.3%) | shed 0 [] | core 4100 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=180): cap   4480.0 | demand   5160.0 | delivered   4463.6 | wanted  115.2% | util   99.6% | headroom     16.4 (  0.4%) | shed 3 ["comms_medium", "phaser_array", "warp_nacelle_stbd"]
+cruise            warp 9 core 5000   | final: cap   5300.0 | demand   5160.0 | delivered   5160.0 | wanted   97.4% | util   97.4% | headroom    140.0 (  2.6%) | shed 0 [] | core 4100 main 1200 saucer 0 aux 0
     warp: final 9.0, highest 9.0, at target from t=170; mode cruise
-    least headroom while at warp (t=180): cap   5300.0 | demand   5074.2 | delivered   5074.2 | wanted   95.7% | util   95.7% | headroom    225.8 (  4.3%) | shed 0 []
-yellow_alert      warp 1 core preset | final: cap   2670.0 | demand   2769.7 | delivered   2661.0 | wanted  103.7% | util   99.7% | headroom      9.0 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | core 1470 main 1200 saucer 0 aux 0
-    warp: final 0.0, highest 0.0, at target from t=-1; mode yellow_alert
-    events: t900 downwarp nacelles below half power
-yellow_alert      warp 1 core 4000   | final: cap   3920.0 | demand   2899.0 | delivered   2899.0 | wanted   74.0% | util   74.0% | headroom   1021.0 ( 26.0%) | shed 0 [] | core 3920 main 0 saucer 0 aux 0
+    least headroom while at warp (t=180): cap   5300.0 | demand   5160.0 | delivered   5160.0 | wanted   97.4% | util   97.4% | headroom    140.0 (  2.6%) | shed 0 []
+yellow_alert      warp 1 core preset | final: cap   2670.0 | demand   2427.8 | delivered   2427.8 | wanted   90.9% | util   90.9% | headroom    242.2 (  9.1%) | shed 0 [] | core 1470 main 1200 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode yellow_alert
-    least headroom while at warp (t=20): cap   3920.0 | demand   2899.0 | delivered   2899.0 | wanted   74.0% | util   74.0% | headroom   1021.0 ( 26.0%) | shed 0 []
-yellow_alert      warp 1 core 5000   | final: cap   4900.0 | demand   2899.0 | delivered   2899.0 | wanted   59.2% | util   59.2% | headroom   2001.0 ( 40.8%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   2670.0 | demand   2427.8 | delivered   2427.8 | wanted   90.9% | util   90.9% | headroom    242.2 (  9.1%) | shed 0 []
+yellow_alert      warp 1 core 4000   | final: cap   3920.0 | demand   2427.8 | delivered   2427.8 | wanted   61.9% | util   61.9% | headroom   1492.2 ( 38.1%) | shed 0 [] | core 3920 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode yellow_alert
-    least headroom while at warp (t=20): cap   4900.0 | demand   2899.0 | delivered   2899.0 | wanted   59.2% | util   59.2% | headroom   2001.0 ( 40.8%) | shed 0 []
-yellow_alert      warp 6 core preset | final: cap   2520.0 | demand   2769.7 | delivered   2511.8 | wanted  109.9% | util   99.7% | headroom      8.2 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | core 1320 main 1200 saucer 0 aux 0
-    warp: final 0.0, highest 0.0, at target from t=-1; mode yellow_alert
-    events: t900 downwarp nacelles below half power
-yellow_alert      warp 6 core 4000   | final: cap   4720.0 | demand   3843.2 | delivered   3843.2 | wanted   81.4% | util   81.4% | headroom    876.8 ( 18.6%) | shed 0 [] | core 3520 main 1200 saucer 0 aux 0
-    warp: final 6.0, highest 6.0, at target from t=110; mode yellow_alert
-    least headroom while at warp (t=120): cap   4720.0 | demand   3843.2 | delivered   3843.2 | wanted   81.4% | util   81.4% | headroom    876.8 ( 18.6%) | shed 0 []
-yellow_alert      warp 6 core 5000   | final: cap   4400.0 | demand   3843.2 | delivered   3843.2 | wanted   87.3% | util   87.3% | headroom    556.8 ( 12.7%) | shed 0 [] | core 4400 main 0 saucer 0 aux 0
-    warp: final 6.0, highest 6.0, at target from t=110; mode yellow_alert
-    least headroom while at warp (t=120): cap   4400.0 | demand   3843.2 | delivered   3843.2 | wanted   87.3% | util   87.3% | headroom    556.8 ( 12.7%) | shed 0 []
-yellow_alert      warp 9 core preset | final: cap   2430.0 | demand   2769.7 | delivered   2422.2 | wanted  114.0% | util   99.7% | headroom      7.8 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | core 1230 main 1200 saucer 0 aux 0
-    warp: final 0.0, highest 0.0, at target from t=-1; mode yellow_alert
-    events: t900 downwarp nacelles below half power
-yellow_alert      warp 9 core 4000   | final: cap   4480.0 | demand   2769.7 | delivered   2769.7 | wanted   61.8% | util   61.8% | headroom   1710.3 ( 38.2%) | shed 0 [] | core 3280 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   3920.0 | demand   2427.8 | delivered   2427.8 | wanted   61.9% | util   61.9% | headroom   1492.2 ( 38.1%) | shed 0 []
+yellow_alert      warp 1 core 5000   | final: cap   4900.0 | demand   2427.8 | delivered   2427.8 | wanted   49.5% | util   49.5% | headroom   2472.2 ( 50.5%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
+    warp: final 1.0, highest 1.0, at target from t=10; mode yellow_alert
+    least headroom while at warp (t=20): cap   4900.0 | demand   2427.8 | delivered   2427.8 | wanted   49.5% | util   49.5% | headroom   2472.2 ( 50.5%) | shed 0 []
+yellow_alert      warp 6 core preset | final: cap   2520.0 | demand   2298.5 | delivered   2298.5 | wanted   91.2% | util   91.2% | headroom    221.5 (  8.8%) | shed 0 [] | core 1320 main 1200 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode yellow_alert
     events: t902 downwarp nacelles below half power
-yellow_alert      warp 9 core 5000   | final: cap   5300.0 | demand   6025.8 | delivered   5279.5 | wanted  113.7% | util   99.6% | headroom     20.5 (  0.4%) | shed 1 ["warp_nacelle_stbd"] | core 4100 main 1200 saucer 0 aux 0
+yellow_alert      warp 6 core 4000   | final: cap   4720.0 | demand   3372.0 | delivered   3372.0 | wanted   71.4% | util   71.4% | headroom   1348.0 ( 28.6%) | shed 0 [] | core 3520 main 1200 saucer 0 aux 0
+    warp: final 6.0, highest 6.0, at target from t=110; mode yellow_alert
+    least headroom while at warp (t=120): cap   4720.0 | demand   3372.0 | delivered   3372.0 | wanted   71.4% | util   71.4% | headroom   1348.0 ( 28.6%) | shed 0 []
+yellow_alert      warp 6 core 5000   | final: cap   4400.0 | demand   3372.0 | delivered   3372.0 | wanted   76.6% | util   76.6% | headroom   1028.0 ( 23.4%) | shed 0 [] | core 4400 main 0 saucer 0 aux 0
+    warp: final 6.0, highest 6.0, at target from t=110; mode yellow_alert
+    least headroom while at warp (t=120): cap   4400.0 | demand   3372.0 | delivered   3372.0 | wanted   76.6% | util   76.6% | headroom   1028.0 ( 23.4%) | shed 0 []
+yellow_alert      warp 9 core preset | final: cap   2430.0 | demand   2298.5 | delivered   2298.5 | wanted   94.6% | util   94.6% | headroom    131.5 (  5.4%) | shed 0 [] | core 1230 main 1200 saucer 0 aux 0
+    warp: final 0.0, highest 0.0, at target from t=-1; mode yellow_alert
+    events: t902 downwarp nacelles below half power
+yellow_alert      warp 9 core 4000   | final: cap   4480.0 | demand   5554.6 | delivered   4463.6 | wanted  124.0% | util   99.6% | headroom     16.4 (  0.4%) | shed 2 ["comms_medium", "warp_nacelle_stbd"] | core 3280 main 1200 saucer 0 aux 0
     warp: final 9.0, highest 9.0, at target from t=170; mode yellow_alert
-    least headroom while at warp (t=180): cap   5300.0 | demand   6025.8 | delivered   5279.5 | wanted  113.7% | util   99.6% | headroom     20.5 (  0.4%) | shed 1 ["warp_nacelle_stbd"]
-red_alert         warp 1 core preset | final: cap   4875.0 | demand   4057.3 | delivered   4057.3 | wanted   83.2% | util   83.2% | headroom    817.7 ( 16.8%) | shed 0 [] | core 3675 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=180): cap   4480.0 | demand   5554.6 | delivered   4463.6 | wanted  124.0% | util   99.6% | headroom     16.4 (  0.4%) | shed 2 ["comms_medium", "warp_nacelle_stbd"]
+yellow_alert      warp 9 core 5000   | final: cap   5300.0 | demand   5554.6 | delivered   5279.5 | wanted  104.8% | util   99.6% | headroom     20.5 (  0.4%) | shed 2 ["comms_medium", "warp_nacelle_stbd"] | core 4100 main 1200 saucer 0 aux 0
+    warp: final 9.0, highest 9.0, at target from t=170; mode yellow_alert
+    least headroom while at warp (t=180): cap   5300.0 | demand   5554.6 | delivered   5279.5 | wanted  104.8% | util   99.6% | headroom     20.5 (  0.4%) | shed 2 ["comms_medium", "warp_nacelle_stbd"]
+red_alert         warp 1 core preset | final: cap   4875.0 | demand   3614.7 | delivered   3614.7 | wanted   74.1% | util   74.1% | headroom   1260.3 ( 25.9%) | shed 0 [] | core 3675 main 1200 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode red_alert
-    least headroom while at warp (t=20): cap   4875.0 | demand   4057.3 | delivered   4057.3 | wanted   83.2% | util   83.2% | headroom    817.7 ( 16.8%) | shed 0 []
-red_alert         warp 1 core 4000   | final: cap   5120.0 | demand   4057.3 | delivered   4057.3 | wanted   79.2% | util   79.2% | headroom   1062.7 ( 20.8%) | shed 0 [] | core 3920 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   4875.0 | demand   3614.7 | delivered   3614.7 | wanted   74.1% | util   74.1% | headroom   1260.3 ( 25.9%) | shed 0 []
+red_alert         warp 1 core 4000   | final: cap   3920.0 | demand   3614.7 | delivered   3614.7 | wanted   92.2% | util   92.2% | headroom    305.3 (  7.8%) | shed 0 [] | core 3920 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode red_alert
-    least headroom while at warp (t=20): cap   5120.0 | demand   4057.3 | delivered   4057.3 | wanted   79.2% | util   79.2% | headroom   1062.7 ( 20.8%) | shed 0 []
-red_alert         warp 1 core 5000   | final: cap   4900.0 | demand   4057.3 | delivered   4057.3 | wanted   82.8% | util   82.8% | headroom    842.7 ( 17.2%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   3920.0 | demand   3614.7 | delivered   3614.7 | wanted   92.2% | util   92.2% | headroom    305.3 (  7.8%) | shed 0 []
+red_alert         warp 1 core 5000   | final: cap   4900.0 | demand   3614.7 | delivered   3614.7 | wanted   73.8% | util   73.8% | headroom   1285.3 ( 26.2%) | shed 0 [] | core 4900 main 0 saucer 0 aux 0
     warp: final 1.0, highest 1.0, at target from t=10; mode red_alert
-    least headroom while at warp (t=20): cap   4900.0 | demand   4057.3 | delivered   4057.3 | wanted   82.8% | util   82.8% | headroom    842.7 ( 17.2%) | shed 0 []
-red_alert         warp 6 core preset | final: cap   4500.0 | demand   5001.5 | delivered   4483.5 | wanted  111.1% | util   99.6% | headroom     16.5 (  0.4%) | shed 2 ["nav_deflector", "warp_nacelle_stbd"] | core 3300 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=20): cap   4900.0 | demand   3614.7 | delivered   3614.7 | wanted   73.8% | util   73.8% | headroom   1285.3 ( 26.2%) | shed 0 []
+red_alert         warp 6 core preset | final: cap   4500.0 | demand   4558.9 | delivered   4483.2 | wanted  101.3% | util   99.6% | headroom     16.8 (  0.4%) | shed 1 ["comms_medium"] | core 3300 main 1200 saucer 0 aux 0
     warp: final 6.0, highest 6.0, at target from t=110; mode red_alert
-    least headroom while at warp (t=120): cap   4500.0 | demand   5001.5 | delivered   4483.5 | wanted  111.1% | util   99.6% | headroom     16.5 (  0.4%) | shed 2 ["nav_deflector", "warp_nacelle_stbd"]
-red_alert         warp 6 core 4000   | final: cap   4720.0 | demand   5001.5 | delivered   4702.4 | wanted  106.0% | util   99.6% | headroom     17.6 (  0.4%) | shed 1 ["nav_deflector"] | core 3520 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=120): cap   4500.0 | demand   4558.9 | delivered   4483.2 | wanted  101.3% | util   99.6% | headroom     16.8 (  0.4%) | shed 1 ["comms_medium"]
+red_alert         warp 6 core 4000   | final: cap   4720.0 | demand   4558.9 | delivered   4558.9 | wanted   96.6% | util   96.6% | headroom    161.1 (  3.4%) | shed 0 [] | core 3520 main 1200 saucer 0 aux 0
     warp: final 6.0, highest 6.0, at target from t=110; mode red_alert
-    least headroom while at warp (t=120): cap   4720.0 | demand   5001.5 | delivered   4702.4 | wanted  106.0% | util   99.6% | headroom     17.6 (  0.4%) | shed 1 ["nav_deflector"]
-red_alert         warp 6 core 5000   | final: cap   1200.0 | demand   3928.0 | delivered   1195.4 | wanted  327.3% | util   99.6% | headroom      4.6 (  0.4%) | shed 9 ["shield_grid", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | core 0 main 1200 saucer 0 aux 0
+    least headroom while at warp (t=120): cap   4720.0 | demand   4558.9 | delivered   4558.9 | wanted   96.6% | util   96.6% | headroom    161.1 (  3.4%) | shed 0 []
+red_alert         warp 6 core 5000   | final: cap   1200.0 | demand   3485.4 | delivered   1196.2 | wanted  290.4% | util   99.7% | headroom      3.8 (  0.3%) | shed 8 ["comms_medium", "shield_grid", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port"]... | core 0 main 1200 saucer 0 aux 0
     warp: final 0.0, highest 6.0, at target from t=110; mode red_alert
-    least headroom while at warp (t=190): cap   5521.1 | demand   5001.5 | delivered   5001.5 | wanted   90.6% | util   90.6% | headroom    519.6 (  9.4%) | shed 0 []
-red_alert         warp 9 core preset | final: cap   4275.0 | demand   3928.0 | delivered   3928.0 | wanted   91.9% | util   91.9% | headroom    347.0 (  8.1%) | shed 0 [] | core 3075 main 1200 saucer 0 aux 0
+    events: t1348 downwarp warp core not online in warp mode
+    least headroom while at warp (t=190): cap   5521.1 | demand   4558.9 | delivered   4558.9 | wanted   82.6% | util   82.6% | headroom    962.2 ( 17.4%) | shed 0 []
+red_alert         warp 9 core preset | final: cap   4275.0 | demand   3485.4 | delivered   3485.4 | wanted   81.5% | util   81.5% | headroom    789.6 ( 18.5%) | shed 0 [] | core 3075 main 1200 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode red_alert
     events: t902 downwarp nacelles below half power
-red_alert         warp 9 core 4000   | final: cap   4480.0 | demand   3928.0 | delivered   3928.0 | wanted   87.7% | util   87.7% | headroom    552.0 ( 12.3%) | shed 0 [] | core 3280 main 1200 saucer 0 aux 0
-    warp: final 0.0, highest 0.0, at target from t=-1; mode red_alert
-    events: t902 downwarp nacelles below half power
-red_alert         warp 9 core 5000   | final: cap   5300.0 | demand   7184.1 | delivered   5279.5 | wanted  135.5% | util   99.6% | headroom     20.5 (  0.4%) | shed 2 ["nav_deflector", "warp_nacelle_stbd"] | core 4100 main 1200 saucer 0 aux 0
+red_alert         warp 9 core 4000   | final: cap   4480.0 | demand   6741.5 | delivered   4463.6 | wanted  150.5% | util   99.6% | headroom     16.4 (  0.4%) | shed 3 ["comms_medium", "nav_deflector", "warp_nacelle_stbd"] | core 3280 main 1200 saucer 0 aux 0
     warp: final 9.0, highest 9.0, at target from t=170; mode red_alert
-    least headroom while at warp (t=180): cap   5300.0 | demand   7184.1 | delivered   5279.5 | wanted  135.5% | util   99.6% | headroom     20.5 (  0.4%) | shed 2 ["nav_deflector", "warp_nacelle_stbd"]
-reduced_power     warp 1 core preset | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+    least headroom while at warp (t=180): cap   4480.0 | demand   6741.5 | delivered   4463.6 | wanted  150.5% | util   99.6% | headroom     16.4 (  0.4%) | shed 3 ["comms_medium", "nav_deflector", "warp_nacelle_stbd"]
+red_alert         warp 9 core 5000   | final: cap   5300.0 | demand   6741.5 | delivered   5279.5 | wanted  127.2% | util   99.6% | headroom     20.5 (  0.4%) | shed 3 ["comms_medium", "nav_deflector", "warp_nacelle_stbd"] | core 4100 main 1200 saucer 0 aux 0
+    warp: final 9.0, highest 9.0, at target from t=170; mode red_alert
+    least headroom while at warp (t=180): cap   5300.0 | demand   6741.5 | delivered   5279.5 | wanted  127.2% | util   99.6% | headroom     20.5 (  0.4%) | shed 3 ["comms_medium", "nav_deflector", "warp_nacelle_stbd"]
+reduced_power     warp 1 core preset | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 1 core 4000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 1 core 4000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 1 core 5000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 1 core 5000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 6 core preset | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 6 core preset | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 6 core 4000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 6 core 4000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 6 core 5000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 6 core 5000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 9 core preset | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 9 core preset | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 9 core 4000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 9 core 4000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-reduced_power     warp 9 core 5000   | final: cap   1100.0 | demand    767.0 | delivered    767.0 | wanted   69.7% | util   69.7% | headroom    333.0 ( 30.3%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
+reduced_power     warp 9 core 5000   | final: cap   1100.0 | demand    795.6 | delivered    795.6 | wanted   72.3% | util   72.3% | headroom    304.4 ( 27.7%) | shed 0 [] | core 0 main 1100 saucer 0 aux 0
     warp: final 0.0, highest 0.0, at target from t=-1; mode reduced_power
-separated_flight  warp 1 core preset | final: cap   6410.0 | demand   4057.3 | delivered   4057.3 | wanted   63.3% | util   63.3% | headroom   2352.7 ( 36.7%) | shed 0 [] | core 4410 main 0 saucer 1600 aux 400
+separated_flight  warp 1 core preset | final: cap   6410.0 | demand   3614.7 | delivered   3614.7 | wanted   56.4% | util   56.4% | headroom   2795.3 ( 43.6%) | shed 0 [] | core 4410 main 0 saucer 1600 aux 400
     warp: final 1.0, highest 1.0, at target from t=10; mode separated_flight
-    least headroom while at warp (t=20): cap   6410.0 | demand   4057.3 | delivered   4057.3 | wanted   63.3% | util   63.3% | headroom   2352.7 ( 36.7%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   2175.4 load   1937.2 ratio 1.00
-separated_flight  warp 1 core 4000   | final: cap   7120.0 | demand   4057.3 | delivered   4057.3 | wanted   57.0% | util   57.0% | headroom   3062.7 ( 43.0%) | shed 0 [] | core 3920 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=20): cap   6410.0 | demand   3614.7 | delivered   3614.7 | wanted   56.4% | util   56.4% | headroom   2795.3 ( 43.6%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   1982.4 load   1745.2 ratio 1.00
+separated_flight  warp 1 core 4000   | final: cap   5920.0 | demand   3614.7 | delivered   3614.7 | wanted   61.1% | util   61.1% | headroom   2305.3 ( 38.9%) | shed 0 [] | core 3920 main 0 saucer 1600 aux 400
     warp: final 1.0, highest 1.0, at target from t=10; mode separated_flight
-    least headroom while at warp (t=20): cap   7120.0 | demand   4057.3 | delivered   4057.3 | wanted   57.0% | util   57.0% | headroom   3062.7 ( 43.0%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   2175.4 load   1937.2 ratio 1.00
-separated_flight  warp 1 core 5000   | final: cap   6900.0 | demand   4057.3 | delivered   4057.3 | wanted   58.8% | util   58.8% | headroom   2842.7 ( 41.2%) | shed 0 [] | core 4900 main 0 saucer 1600 aux 400
+    least headroom while at warp (t=20): cap   5920.0 | demand   3614.7 | delivered   3614.7 | wanted   61.1% | util   61.1% | headroom   2305.3 ( 38.9%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   1982.4 load   1745.2 ratio 1.00
+separated_flight  warp 1 core 5000   | final: cap   6900.0 | demand   3614.7 | delivered   3614.7 | wanted   52.4% | util   52.4% | headroom   3285.3 ( 47.6%) | shed 0 [] | core 4900 main 0 saucer 1600 aux 400
     warp: final 1.0, highest 1.0, at target from t=10; mode separated_flight
-    least headroom while at warp (t=20): cap   6900.0 | demand   4057.3 | delivered   4057.3 | wanted   58.8% | util   58.8% | headroom   2842.7 ( 41.2%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   2175.4 load   1937.2 ratio 1.00
-separated_flight  warp 6 core preset | final: cap   7160.0 | demand   5001.5 | delivered   5001.5 | wanted   69.9% | util   69.9% | headroom   2158.5 ( 30.1%) | shed 0 [] | core 3960 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=20): cap   6900.0 | demand   3614.7 | delivered   3614.7 | wanted   52.4% | util   52.4% | headroom   3285.3 ( 47.6%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   1982.4 load   1745.2 ratio 1.00
+separated_flight  warp 6 core preset | final: cap   7160.0 | demand   4558.9 | delivered   4558.9 | wanted   63.7% | util   63.7% | headroom   2601.1 ( 36.3%) | shed 0 [] | core 3960 main 1200 saucer 1600 aux 400
     warp: final 6.0, highest 6.0, at target from t=110; mode separated_flight
-    least headroom while at warp (t=120): cap   7160.0 | demand   5001.5 | delivered   5001.5 | wanted   69.9% | util   69.9% | headroom   2158.5 ( 30.1%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   3124.3 load   1937.2 ratio 1.00
-separated_flight  warp 6 core 4000   | final: cap   6720.0 | demand   5001.5 | delivered   5001.5 | wanted   74.4% | util   74.4% | headroom   1718.5 ( 25.6%) | shed 0 [] | core 3520 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=120): cap   7160.0 | demand   4558.9 | delivered   4558.9 | wanted   63.7% | util   63.7% | headroom   2601.1 ( 36.3%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   2931.4 load   1745.2 ratio 1.00
+separated_flight  warp 6 core 4000   | final: cap   6720.0 | demand   4558.9 | delivered   4558.9 | wanted   67.8% | util   67.8% | headroom   2161.1 ( 32.2%) | shed 0 [] | core 3520 main 1200 saucer 1600 aux 400
     warp: final 6.0, highest 6.0, at target from t=110; mode separated_flight
-    least headroom while at warp (t=120): cap   6720.0 | demand   5001.5 | delivered   5001.5 | wanted   74.4% | util   74.4% | headroom   1718.5 ( 25.6%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   3124.3 load   1937.2 ratio 1.00
-separated_flight  warp 6 core 5000   | final: cap   7600.0 | demand   5001.5 | delivered   5001.5 | wanted   65.8% | util   65.8% | headroom   2598.5 ( 34.2%) | shed 0 [] | core 4400 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=120): cap   6720.0 | demand   4558.9 | delivered   4558.9 | wanted   67.8% | util   67.8% | headroom   2161.1 ( 32.2%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   2931.4 load   1745.2 ratio 1.00
+separated_flight  warp 6 core 5000   | final: cap   7600.0 | demand   4558.9 | delivered   4558.9 | wanted   60.0% | util   60.0% | headroom   3041.1 ( 40.0%) | shed 0 [] | core 4400 main 1200 saucer 1600 aux 400
     warp: final 6.0, highest 6.0, at target from t=110; mode separated_flight
-    least headroom while at warp (t=120): cap   7600.0 | demand   5001.5 | delivered   5001.5 | wanted   65.8% | util   65.8% | headroom   2598.5 ( 34.2%) | shed 0 []
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   3124.3 load   1937.2 ratio 1.00
-separated_flight  warp 9 core preset | final: cap   6890.0 | demand   7184.1 | delivered   6764.4 | wanted  104.3% | util   98.2% | headroom    125.6 (  1.8%) | shed 1 ["nav_deflector"] | core 3690 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=120): cap   7600.0 | demand   4558.9 | delivered   4558.9 | wanted   60.0% | util   60.0% | headroom   3041.1 ( 40.0%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   2931.4 load   1745.2 ratio 1.00
+separated_flight  warp 9 core preset | final: cap   6890.0 | demand   6741.5 | delivered   6513.8 | wanted   97.8% | util   94.5% | headroom    376.2 (  5.5%) | shed 1 ["nav_deflector"] | core 3690 main 1200 saucer 1600 aux 400
     warp: final 9.0, highest 9.0, at target from t=170; mode separated_flight
-    least headroom while at warp (t=180): cap   6890.0 | demand   7184.1 | delivered   6764.4 | wanted  104.3% | util   98.2% | headroom    125.6 (  1.8%) | shed 1 ["nav_deflector"]
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   4890.0 load   1937.2 ratio 1.00
-separated_flight  warp 9 core 4000   | final: cap   6480.0 | demand   7184.1 | delivered   6356.4 | wanted  110.9% | util   98.1% | headroom    123.6 (  1.9%) | shed 1 ["nav_deflector"] | core 3280 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=180): cap   6890.0 | demand   6741.5 | delivered   6513.8 | wanted   97.8% | util   94.5% | headroom    376.2 (  5.5%) | shed 1 ["nav_deflector"]
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   4890.0 load   1745.2 ratio 1.00
+separated_flight  warp 9 core 4000   | final: cap   6480.0 | demand   6741.5 | delivered   6105.8 | wanted  104.0% | util   94.2% | headroom    374.2 (  5.8%) | shed 1 ["nav_deflector"] | core 3280 main 1200 saucer 1600 aux 400
     warp: final 9.0, highest 9.0, at target from t=170; mode separated_flight
-    least headroom while at warp (t=180): cap   6480.0 | demand   7184.1 | delivered   6356.4 | wanted  110.9% | util   98.1% | headroom    123.6 (  1.9%) | shed 1 ["nav_deflector"]
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   4480.0 load   1937.2 ratio 1.00
-separated_flight  warp 9 core 5000   | final: cap   7300.0 | demand   7184.1 | delivered   7172.3 | wanted   98.4% | util   98.3% | headroom    127.7 (  1.7%) | shed 1 ["nav_deflector"] | core 4100 main 1200 saucer 1600 aux 400
+    least headroom while at warp (t=180): cap   6480.0 | demand   6741.5 | delivered   6105.8 | wanted  104.0% | util   94.2% | headroom    374.2 (  5.8%) | shed 1 ["nav_deflector"]
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   4480.0 load   1745.2 ratio 1.00
+separated_flight  warp 9 core 5000   | final: cap   7300.0 | demand   6741.5 | delivered   6741.5 | wanted   92.3% | util   92.3% | headroom    558.5 (  7.7%) | shed 0 [] | core 4100 main 1200 saucer 1600 aux 400
     warp: final 9.0, highest 9.0, at target from t=170; mode separated_flight
-    least headroom while at warp (t=180): cap   7300.0 | demand   7184.1 | delivered   7172.3 | wanted   98.4% | util   98.3% | headroom    127.7 (  1.7%) | shed 1 ["nav_deflector"]
-    side saucer supply   1892.8 load   1892.8 ratio 1.00
-    side battle supply   5300.0 load   1937.2 ratio 1.00
+    least headroom while at warp (t=180): cap   7300.0 | demand   6741.5 | delivered   6741.5 | wanted   92.3% | util   92.3% | headroom    558.5 (  7.7%) | shed 0 []
+    side saucer supply   1642.2 load   1499.2 ratio 1.00
+    side battle supply   5119.8 load   1745.2 ratio 1.00
+## an alert declared at Warp 6
+yellow_alert      declared at Warp 6 | final: cap   4060.0 | demand   3372.0 | delivered   3372.0 | wanted   83.1% | util   83.1% | headroom    688.0 ( 16.9%) | shed 0 [] | core 2860 main 1200 saucer 0 aux 0
+    warp: final 6.0; mode yellow_alert
+red_alert         declared at Warp 6 | final: cap   4500.0 | demand   4558.9 | delivered   4483.2 | wanted  101.3% | util   99.6% | headroom     16.8 (  0.4%) | shed 1 ["comms_medium"] | core 3300 main 1200 saucer 0 aux 0
+    warp: final 6.0; mode red_alert
 ## scenarios, worst point (least headroom) per run; 'idle' sends no command, 'win' follows the scripted winning play
-core_breach              idle  ends won      t=1182 | least headroom at t= 221: cap   1200.0 | demand   1818.1 | delivered   1818.1 | wanted  151.5% | util  151.5% | headroom   -618.1 (-51.5%) | shed 0 [] | most shed 6 at t=222
-core_breach              win   ends won      t=  51 | least headroom at t=  51: cap   1200.0 | demand   1818.1 | delivered   1196.5 | wanted  151.5% | util   99.7% | headroom      3.5 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 6 at t=51
-borg_drain               idle  ends lost     t= 460 | least headroom at t= 420: cap    495.0 | demand   3928.0 | delivered    492.5 | wanted  793.5% | util   99.5% | headroom      2.5 (  0.5%) | shed 10 ["shield_grid", "sif_grid", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port"]... | most shed 10 at t=389
-coolant_leak             idle  ends lost     t=1314 | least headroom at t= 353: cap    100.0 | demand   3928.0 | delivered   3191.2 | wanted 3928.0% | util 3191.2% | headroom  -3091.2 (-3091.2%) | shed 5 ["nav_deflector", "impulse_drive", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 12 at t=354
-coolant_leak             win   ends won      t= 455 | least headroom at t=   1: cap   3850.0 | demand   3928.0 | delivered   3831.2 | wanted  102.0% | util   99.5% | headroom     18.8 (  0.5%) | shed 5 ["nav_deflector", "impulse_drive", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 5 at t=1
-pod_containment_loss     idle  ends won      t= 700 | least headroom at t=   1: cap   2700.0 | demand   1818.1 | delivered   1803.1 | wanted   67.3% | util   66.8% | headroom    896.9 ( 33.2%) | shed 1 ["antimatter_containment"] | most shed 1 at t=1
-pod_containment_loss     win   ends won      t=  21 | least headroom at t=  21: cap   1200.0 | demand   1818.1 | delivered   1196.5 | wanted  151.5% | util   99.7% | headroom      3.5 (  0.3%) | shed 7 ["nav_deflector", "impulse_drive", "antimatter_containment", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=21
-sif_idf_cascade          idle  ends lost     t=1402 | least headroom at t=1402: cap   2700.0 | demand   3035.2 | delivered   2691.7 | wanted  112.4% | util   99.7% | headroom      8.3 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 6 at t=1402
-sif_idf_cascade          win   ends won      t=1700 | least headroom at t= 600: cap   2700.0 | demand   2457.7 | delivered   2457.7 | wanted   91.0% | util   91.0% | headroom    242.3 (  9.0%) | shed 0 [] | most shed 0 at t=0
-saucer_separation_warp   idle  ends lost     t=3000 | least headroom at t=   1: cap   2825.0 | demand   2891.6 | delivered   2816.9 | wanted  102.4% | util   99.7% | headroom      8.1 (  0.3%) | shed 2 ["phaser_array", "warp_nacelle_stbd"] | most shed 2 at t=1
-saucer_separation_warp   win   ends won      t=1215 | least headroom at t=   1: cap   2825.0 | demand   2891.6 | delivered   2816.9 | wanted  102.4% | util   99.7% | headroom      8.1 (  0.3%) | shed 2 ["phaser_array", "warp_nacelle_stbd"] | most shed 2 at t=1
-cold_start_aux           idle  ends lost     t=1794 | least headroom at t=1794: cap      0.0 | demand   1818.1 | delivered      0.0 | wanted    0.0% | util    0.0% | headroom      0.0 (  0.0%) | shed 17 ["life_support", "computer_core_p1", "computer_core_p2", "computer_core_e1", "shield_grid", "idf_grid"]... | most shed 17 at t=1794
-cold_start_aux           win   ends lost     t=2400 | least headroom at t=   1: cap    400.0 | demand   1818.1 | delivered    399.6 | wanted  454.5% | util   99.9% | headroom      0.4 (  0.1%) | shed 9 ["shield_grid", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 10 at t=6
-bussard_refuel           idle  ends lost     t=1812 | least headroom at t=1812: cap   1500.0 | demand   1818.1 | delivered   1492.5 | wanted  121.2% | util   99.5% | headroom      7.5 (  0.5%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 6 at t=1812
-bussard_refuel           win   ends won      t= 842 | least headroom at t=   6: cap   2990.0 | demand   2444.1 | delivered   2444.1 | wanted   81.7% | util   81.7% | headroom    545.9 ( 18.3%) | shed 0 [] | most shed 0 at t=0
-reduced_power_survival   idle  ends lost     t= 300 | least headroom at t=   1: cap   1200.0 | demand   1818.1 | delivered   1196.5 | wanted  151.5% | util   99.7% | headroom      3.5 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 6 at t=1
-reduced_power_survival   win   ends won      t= 310 | least headroom at t=   1: cap   1200.0 | demand   1818.1 | delivered   1196.5 | wanted  151.5% | util   99.7% | headroom      3.5 (  0.3%) | shed 6 ["nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 6 at t=1
+core_breach              idle  ends won      t=1182 | least headroom at t= 221: cap   1200.0 | demand   1903.9 | delivered   1903.9 | wanted  158.7% | util  158.7% | headroom   -703.9 (-58.7%) | shed 0 [] | most shed 7 at t=222
+core_breach              win   ends won      t=  51 | least headroom at t=  51: cap   1200.0 | demand   1903.9 | delivered   1196.5 | wanted  158.7% | util   99.7% | headroom      3.5 (  0.3%) | shed 7 ["comms_medium", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=51
+borg_drain               idle  ends lost     t= 470 | least headroom at t= 420: cap    495.0 | demand   3485.4 | delivered    492.5 | wanted  704.1% | util   99.5% | headroom      2.5 (  0.5%) | shed 11 ["comms_medium", "shield_grid", "sif_grid", "nav_deflector", "impulse_drive", "phaser_array"]... | most shed 11 at t=416
+coolant_leak             idle  ends lost     t=1317 | least headroom at t= 356: cap    100.0 | demand   3485.4 | delivered   3183.1 | wanted 3485.4% | util 3183.1% | headroom  -3083.1 (-3083.1%) | shed 6 ["comms_medium", "nav_deflector", "impulse_drive", "warp_nacelle_port", "warp_nacelle_stbd", "shield_grid_battle"] | most shed 13 at t=357
+coolant_leak             win   ends won      t= 455 | least headroom at t=   1: cap   3850.0 | demand   3485.4 | delivered   3485.4 | wanted   90.5% | util   90.5% | headroom    364.6 (  9.5%) | shed 0 [] | most shed 0 at t=0
+pod_containment_loss     idle  ends won      t= 700 | least headroom at t=   1: cap   2700.0 | demand   1903.9 | delivered   1888.9 | wanted   70.5% | util   70.0% | headroom    811.1 ( 30.0%) | shed 1 ["antimatter_containment"] | most shed 1 at t=1
+pod_containment_loss     win   ends won      t=  21 | least headroom at t=  21: cap   1200.0 | demand   1903.9 | delivered   1196.5 | wanted  158.7% | util   99.7% | headroom      3.5 (  0.3%) | shed 8 ["comms_medium", "nav_deflector", "impulse_drive", "antimatter_containment", "phaser_array", "warp_nacelle_port"]... | most shed 8 at t=21
+sif_idf_cascade          idle  ends lost     t=1402 | least headroom at t=1402: cap   2700.0 | demand   3002.7 | delivered   2692.5 | wanted  111.2% | util   99.7% | headroom      7.5 (  0.3%) | shed 7 ["comms_medium", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=1402
+sif_idf_cascade          win   ends won      t=1700 | least headroom at t= 600: cap   2700.0 | demand   2202.5 | delivered   2202.5 | wanted   81.6% | util   81.6% | headroom    497.5 ( 18.4%) | shed 0 [] | most shed 0 at t=0
+saucer_separation_warp   idle  ends lost     t=3000 | least headroom at t=   1: cap   2825.0 | demand   2977.4 | delivered   2816.9 | wanted  105.4% | util   99.7% | headroom      8.1 (  0.3%) | shed 3 ["comms_medium", "phaser_array", "warp_nacelle_stbd"] | most shed 3 at t=1
+saucer_separation_warp   win   ends won      t=1215 | least headroom at t=   1: cap   2825.0 | demand   2977.4 | delivered   2816.9 | wanted  105.4% | util   99.7% | headroom      8.1 (  0.3%) | shed 3 ["comms_medium", "phaser_array", "warp_nacelle_stbd"] | most shed 3 at t=1
+cold_start_aux           idle  ends lost     t=1794 | least headroom at t=1794: cap      0.0 | demand   1903.9 | delivered      0.0 | wanted    0.0% | util    0.0% | headroom      0.0 (  0.0%) | shed 18 ["life_support", "comms_medium", "computer_core_p1", "computer_core_p2", "computer_core_e1", "shield_grid"]... | most shed 18 at t=1794
+cold_start_aux           win   ends lost     t=2400 | least headroom at t=   1: cap    400.0 | demand   1903.9 | delivered    399.6 | wanted  476.0% | util   99.9% | headroom      0.4 (  0.1%) | shed 10 ["comms_medium", "shield_grid", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port"]... | most shed 11 at t=6
+bussard_refuel           idle  ends lost     t=1731 | least headroom at t=1731: cap   1500.0 | demand   1903.9 | delivered   1492.5 | wanted  126.9% | util   99.5% | headroom      7.5 (  0.5%) | shed 7 ["comms_medium", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=1731
+bussard_refuel           win   ends won      t= 854 | least headroom at t=   6: cap   2990.0 | demand   2529.9 | delivered   2529.9 | wanted   84.6% | util   84.6% | headroom    460.1 ( 15.4%) | shed 0 [] | most shed 0 at t=0
+reduced_power_survival   idle  ends lost     t= 300 | least headroom at t=   1: cap   1200.0 | demand   1903.9 | delivered   1196.5 | wanted  158.7% | util   99.7% | headroom      3.5 (  0.3%) | shed 7 ["comms_medium", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=1
+reduced_power_survival   win   ends won      t= 310 | least headroom at t=   1: cap   1200.0 | demand   1903.9 | delivered   1196.5 | wanted  158.7% | util   99.7% | headroom      3.5 (  0.3%) | shed 7 ["comms_medium", "nav_deflector", "impulse_drive", "phaser_array", "warp_nacelle_port", "warp_nacelle_stbd"]... | most shed 7 at t=1
 power_report: done
