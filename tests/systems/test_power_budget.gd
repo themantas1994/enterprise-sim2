@@ -59,38 +59,41 @@ func _pin(m: Dictionary, cap: float, demand: float, shed: Array) -> void:
 func test_cruise_warp_6_has_margin_and_sheds_nothing() -> void:
 	var m := _case("cruise", 6.0, -1.0)
 	assert_float(m["warp"]).is_equal_approx(6.0, 0.05)
-	_pin(m, 4060.0, 2891.6, [])
-	assert_float(m["headroom"]).is_equal_approx(1168.4, TOL)   # 28.8 percent of the capacity
+	_pin(m, 4060.0, 2977.4, [])
+	assert_float(m["headroom"]).is_equal_approx(1082.6, TOL)   # 26.7 percent of the capacity
 
 
 func test_cruise_warp_1_margin() -> void:
 	var m := _case("cruise", 1.0, -1.0)
 	assert_float(m["warp"]).is_equal_approx(1.0, 0.05)
-	_pin(m, 3185.0, 1947.4, [])
+	_pin(m, 3185.0, 2033.2, [])
 
 
-func test_yellow_alert_at_the_preset_core_sheds_in_normal_play() -> void:
-	# ADR 0006: the finding behind "underpowered". Changing it needs Paulo's answer to the retune question.
+func test_yellow_alert_at_the_preset_core_no_longer_sheds_and_can_enter_warp() -> void:
+	# ADR 0006: the finding behind "underpowered" (Yellow shed six consumers at the preset core and had no warp) is resolved by
+	# the hot-standby rule for SIF and IDF (D-SIF-021, D-IDF-018): about 586 MW less demand. The margin is still thin (9 percent).
 	var m := _case("yellow_alert", 1.0, -1.0)
-	assert_float(m["warp"]).is_equal_approx(0.0, 0.05)   # the nacelles are shed, so no warp
-	_pin(m, 2670.0, 2769.7, ["impulse_drive", "nav_deflector", "phaser_array", "shield_grid_battle", "warp_nacelle_port", "warp_nacelle_stbd"])
+	assert_float(m["warp"]).is_equal_approx(1.0, 0.05)
+	_pin(m, 2670.0, 2427.8, [])
+	assert_float(m["headroom"]).is_equal_approx(242.2, TOL)
 
 
 func test_yellow_alert_with_the_rated_core_has_margin() -> void:
 	var m := _case("yellow_alert", 1.0, 4000.0)
 	assert_float(m["warp"]).is_equal_approx(1.0, 0.05)
-	_pin(m, 3920.0, 2899.0, [])
+	_pin(m, 3920.0, 2427.8, [])
 
 
-func test_red_alert_warp_6_runs_at_the_limit() -> void:
+func test_red_alert_warp_6_with_the_rated_core_sheds_nothing_but_has_little_margin() -> void:
 	var m := _case("red_alert", 6.0, 4000.0)
 	assert_float(m["warp"]).is_equal_approx(6.0, 0.05)
-	_pin(m, 4720.0, 5001.5, ["nav_deflector"])
+	_pin(m, 4720.0, 4558.9, [])
+	assert_float(m["headroom"]).is_equal_approx(161.1, TOL)   # 3.4 percent; before the hot-standby rule the nav deflector was shed
 
 
 func test_reduced_power_budget() -> void:
 	var m := _case("reduced_power", 1.0, -1.0)
-	_pin(m, 1100.0, 767.0, [])
+	_pin(m, 1100.0, 795.6, [])   # 767 plus the communications 28.6 (0.2 x 143, D-COMM-003)
 
 
 func test_cruise_loads_the_manual_gives_match() -> void:
