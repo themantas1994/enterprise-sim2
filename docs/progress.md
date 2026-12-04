@@ -867,7 +867,7 @@ All run as `general-purpose` (no `implementer` or `reviewer` type here), models 
 - The Master Systems Display (`ui/panels/panel_msd.gd`) is a tile list and a situation monitor; PLAN.md calls it a "ship cutaway", but no cutaway exists.
   Paulo's answer (shields with ripples on the MSD) is built as a compact shield view above the tiles, the same view as on the Shields panel.
 - Compared with the AGENTS.md table: models and efforts match (Orson sonnet/high, Iris, Kit, Lyra, Mae sonnet/medium, Greta, Nora sonnet/high, Nell opus/high). Mismatches: all workers ran as
-  `general-purpose`; Lyra built two of the eleven animation tasks' worth of UI work in parallel in worktrees, and I did A2, A3 and A4 and the base classes inline; Nell ran twice and
+  `general-purpose`; Lyra-1 and Lyra-2 built six of the nine animations in parallel in worktrees, and I did A2, A3, A4 and the base classes inline; Nell ran twice and
   Greta once was resumed after a usage limit (HTTP 429); Mae's phone batches hit the media request limit and were repeated in batches of at most 19; Kit's K1 run was interrupted by a
   container restart but its commits survived (I re-ran the tests and merged).
 - Worktrees (`/home/user/wt-kit`, `wt-lyra1`, `wt-lyra2`) let workers run Godot at the same time without sharing a `.godot` cache; their branches were merged into the PR branch.
