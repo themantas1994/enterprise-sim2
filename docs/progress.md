@@ -350,6 +350,11 @@ One line per spawned worker: agent, task, model, effort, result.
 | Kit (K2) | audit fixes: SIF/IDF hot standby at Alert, impulse max 1,380 (D-IMP-015), comms consumer, re-pinned budget | sonnet | medium | items 1 to 4 committed; final suite pending |
 | Lyra-1 (L1 part 1) | A1 shields (+ MSD), A5 SIF/IDF field, A6 nacelles | sonnet | medium | 3 animations, tests/ui 294 cases green in her worktree, 6 PNGs opened |
 | Lyra-2 (L1 part 2) | A7 deflector beam, A8 phaser and torpedo charge, A9 pod containment | sonnet | medium | 3 animations, tests/ui 294 cases green in her worktree, 4 PNGs opened |
+| Mae (M2, round 1) | review of the first 262 screenshots: desktop half and phone half | sonnet | medium | desktop half 122 of 122 opened; phone half only 36 of 140 (media request limit); findings fixed: shot driver (core views, strips below the fold), clipped hatching, EPS shots, containment fault cue, pods lost shot |
+| Mae (M2, round 2) | four batches of the re-rendered 264 images | sonnet | medium | desktop 61 of 61 and 62 of 62; phone 34 of 70 and 31 of 71 (media limit again, 76 phone images and 15 changed ones left for round 3) |
+| Mae (M2, round 3) | five batches of 15 to 19 images: every phone image not yet seen and every image changed by later fixes | sonnet | medium | 91 of 91 opened; no BLOCKING finding; MEDIUM items fixed (shield digits, Borg readout, fault cue) |
+| Greta (G1) | review of `git diff origin/main...HEAD` | sonnet | high | first run stopped by the usage limit (HTTP 429), resumed; 12 findings, 8 CONFIRMED and fixed (alert-mode SIF/IDF uncovered rule, vacuous eps assertion, tautology, stale ledger references, AnimView reconnect and virtual call in `_init`, FlowLine flicker), duplication of two draw helpers and dead steering input left as notes |
+| Nora (N1) | review of the export preset, release script, template installer and workflow | sonnet | high | no HIGH; fixed: pinned Gradle distribution checksum, mutable snapshot repository removed, masked `--import`, non-empty keystore check, optional certificate pin, non-cancelling release group, 3-day artifact retention; left and listed: no Maven dependency verification, signing secrets visible to Gradle |
 | Iris (R1c) | manual check of chapters 6, 7, 11, 12, 15, 16: D-IMP, D-EPS, D-NAVD, D-TRAC, D-PHAS, D-TORP, D-SHLD, D-MODE (69 rows) | sonnet | medium | 61 match, 3 corrected (D-IMP-009, D-TORP-002, D-MODE-009), 2 new values for estimates (D-IMP-004 = 10^8 MW, D-EPS-001), 3 not in the manual (D-EPS-002, D-EPS-003, D-IMP-010); 93 new rows proposed, 92 added (D-EPS-007 repeated D-EPS-001 and was dropped) |
 | Kit (step 4) | carry the ledger changes into ships/1701d.json and sim tests (same worker resumed) | sonnet | medium | D-IMP-009 engine counts as data; emergency battery removed (not an EPS source, D-EPS-001), tests now raise the core setpoint for warp; 175 cases, 0 failures |
 | Greta (G1) | review of `git diff origin/main...HEAD` | sonnet | high | 10 findings (2 medium, 6 low, 2 nit); fixed: stale ADR 0002, ship-source check scope and strictness, stale ledger prose, stale test, log count; the missing UI path to raise the core setpoint was confirmed and fixed through Nell's finding 3 (cruise preset follows the ship). Her memory read returned "not found" although the file exists (path given in the brief); she reviewed without it |
@@ -861,3 +866,39 @@ All run as `general-purpose` (no `implementer` or `reviewer` type here), models 
 
 - The Master Systems Display (`ui/panels/panel_msd.gd`) is a tile list and a situation monitor; PLAN.md calls it a "ship cutaway", but no cutaway exists.
   Paulo's answer (shields with ripples on the MSD) is built as a compact shield view above the tiles, the same view as on the Shields panel.
+- Compared with the AGENTS.md table: models and efforts match (Orson sonnet/high, Iris, Kit, Lyra, Mae sonnet/medium, Greta, Nora sonnet/high, Nell opus/high). Mismatches: all workers ran as
+  `general-purpose`; Lyra built two of the eleven animation tasks' worth of UI work in parallel in worktrees, and I did A2, A3 and A4 and the base classes inline; Nell ran twice and
+  Greta once was resumed after a usage limit (HTTP 429); Mae's phone batches hit the media request limit and were repeated in batches of at most 19; Kit's K1 run was interrupted by a
+  container restart but its commits survived (I re-ran the tests and merged).
+- Worktrees (`/home/user/wt-kit`, `wt-lyra1`, `wt-lyra2`) let workers run Godot at the same time without sharing a `.godot` cache; their branches were merged into the PR branch.
+- Review corrections I made to my own earlier claims (all told to Paulo): the impulse maximum change does not reduce supply at the default setpoint; SIF at 2 per hull would only add load
+  in Cruise; the SIF section 2.4 against 2.6 "conflict" was my misreading (the SIF question was asked again and withdrawn).
+- Known and left: `ship.deflector.steer_deg` is a constant 0 in the sim, so the beam tilt only moves in shots; the SIF/IDF snapshot gives only lost counts, so lost generators and coils are
+  drawn from the end of the row; the two draw helper classes (`AnimDraw`, `StripDraw`) and the Phase 8 core view's own constants could be unified later; the AAB build is not verified
+  here (Maven Central throttled this IP: 404 with a retry-after header); `cruise_reference_mw` 1,830 (the D-MODE-014 baseline) was not re-measured after the comms consumer;
+  the saucer carries the whole comms load after separation (`comms_single_hull`).
+- ADR 0006 (73 lines) is the power audit; ADR 0007 (29 lines) the animation rules; ADR 0008 not written (D4: no LAN mode); E2 not built (D5: no).
+
+### Verification (Phase 9)
+
+Run by me on the final tree (code head 9cdf22f; later commits are documentation only), each with `set -o pipefail`, its own log and its real exit status:
+
+| step | exit | detail |
+|---|---|---|
+| `scripts/install_godot.sh` / `install_gdunit4.sh` | 0 / 0 | Godot 4.7.2, GdUnit4 v6.2.3 |
+| `scripts/check_sim_purity.sh` | 0 | sim purity: OK |
+| `python3 -I scripts/check_ship_sources.py` | 0 | ship sources: OK; no duplicate ledger ids (`grep -o "^| D-[A-Z]*-[0-9]*" docs/sources.md \| sort \| uniq -d` prints nothing) |
+| `scripts/selftest_checks.sh`, `scripts/test_shards.sh --check` | 0 / 0 | selftest OK; 76 test files in 3 shards |
+| `scripts/run_tests.sh` (whole suite) | 0 | 785 cases, 0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; 33 min 48 s |
+| `scripts/setup_android.sh` | 0 | |
+| `scripts/export.sh linux` / `windows` / `android debug` | 0 / 0 / 0 | Linux 74.4 MB, Windows 103.9 MB, debug APK 57.6 MB |
+| `scripts/export.sh android --release` with a throwaway keystore | APK 0, AAB failed | the signed release APK verifies (one signer, v2 and v3, package io.github.themantas1994.enterprisesim2) and neither alias nor password is in the log; the AAB stage failed on Gradle's Maven downloads (Maven Central rate limit) |
+| `scripts/export.sh android --release` without the variables | 2 | names the missing variables, starts no Godot run |
+| `scripts/power_report.sh` | 0 | 45 mode cases and 17 scenario runs, copy in `docs/power_report.txt` |
+| `scripts/shoot_anim.sh` | 0 | 266 PNGs in `docs/screens/anim/` (102 Phase 9 states at each of two sizes, plus Phase 8 states), 0 failures |
+| CI on the PR head 9cdf22f | green | Static checks, three test shards, Export Linux, Windows, Android debug succeeded; the main-only release job was skipped by design |
+
+Tests added or changed: `test_power_budget` 8, `test_reactor_bank`, `test_comms`, SIF/IDF tests (alert hot standby, the new alert-mode coverage cases), 19 UI suites for the models, views, `AnimView`, `AnimStrip`, heat and EPS models, reactor model and view (tests/ui 401 cases).
+Screenshots: every one of the 266 final images was opened by Mae at least once (desktop 123, phone 143); the last render of the shield and Master Systems Display shots came after Mae's last pass and I opened two of them myself.
+
+Not verified: the Android emulator and APK install (no /dev/kvm here); phone performance (Xvfb software-GL frame time is a proxy only); Windows and Android runtime behaviour (exports only); real touch input; the signed AAB build (see above); GPU particles on a phone.
