@@ -4,7 +4,7 @@ extends RefCounted
 ## gives what FieldView draws; static, never throws, a valid still picture for `{}`. `opts` = {reduced, degraded}: reduced motion keeps
 ## the same outline weights and styles without the pulse, degraded (PerfGuard latched) drops the pulse too.
 ## The generator counts are the sim's (SifIdfSystem: 5 SIF generators, 3 + 2, D-SIF-002 to D-SIF-004; 6 IDF generators, 4 + 2,
-## D-IDF-002 to D-IDF-004). Tuning constants are ledger rows D-ANIM-037 to D-ANIM-041 (docs/ledger_pending_lyra1.md).
+## D-IDF-002 to D-IDF-004). Tuning constants are ledger rows D-ANIM-037 to D-ANIM-041.
 
 const SIF_GENS := 5
 const IDF_GENS := 6

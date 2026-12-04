@@ -102,15 +102,26 @@ func _run() -> void:
 		host.snapshot = snap
 		host.snapshot_ready.emit(snap, host.prev)
 		var panel: Node = main._node
+		if panel is AnimPanel:
+			(panel as AnimPanel).clock.hold = true
+			(panel as AnimPanel).clock.set_phase(PHASE)
 		for v: Node in panel.find_children("*", "AnimView", true, false):
 			var av := v as AnimView
 			av.clock.hold = true
 			av.clock.set_phase(PHASE)
 			av.perf.degraded = bool(e.get("degraded", false))
 			av.refresh_particles()
+		# the Phase 8 core view is not an AnimView: hold its clock, force its guard and redraw it from the published snapshot
+		for cv: Node in panel.find_children("*", "CoreView", true, false):
+			var core := cv as CoreView
+			core.clock.hold = true
+			core.clock.set_phase(PHASE)
+			core.perf.degraded = bool(e.get("degraded", false))
+			core.apply(snap)
 		await _frames(4)
-		# a strip that sits below the fold of a long panel is scrolled into view, so the picture shows it
-		for v: Node in panel.find_children("*", "AnimView", true, false):
+		# a view that sits below the fold of a long panel is scrolled into view, so the picture shows it
+		var scroll_to: Array = panel.find_children("*", "AnimView", true, false) + panel.find_children("*", "CoreView", true, false)
+		for v: Node in scroll_to:
 			var up: Node = v.get_parent()
 			while up != null and not (up is ScrollContainer):
 				up = up.get_parent()

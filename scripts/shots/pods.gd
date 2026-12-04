@@ -25,7 +25,7 @@ static func entries() -> Array:
 		{"panel": "fuel", "name": "pods_normal", "patch": _f(1.0)},
 		{"panel": "fuel", "name": "pods_stressed", "patch": _with(_f(0.6), weak)},
 		{"panel": "fuel", "name": "pods_failed", "patch": _with(_f(0.9), lost_pods)},
-		{"panel": "fuel", "name": "pods_lost", "patch": _f(0.0, 0.0, {"pods_ejected": true})},
+		{"panel": "fuel", "name": "pods_lost", "patch": _f(0.0, 3000.0)},
 		{"panel": "fuel", "name": "pods_reduced_motion", "patch": _with(_f(0.6), weak), "reduced_motion": true},
 		{"panel": "fuel", "name": "pods_degraded", "patch": _with(_f(0.6), weak), "degraded": true},
 		{"panel": "fuel", "name": "pods_ejected", "patch": _f(0.0, 0.0, {"pods_ejected": true}), "prev": _f(0.2, 3000.0)},

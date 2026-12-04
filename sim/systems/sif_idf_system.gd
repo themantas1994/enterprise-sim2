@@ -121,7 +121,10 @@ func _field(prefix: String, grids: Array, hulls: Array, backups: Array, units: i
 		var cov_used := mini(required - run, cov)
 		if cov_used > 0:
 			_svc[key] -= 1  # only backups actually in use age (D-SIF-008, D-IDF-008)
-		if lost > cov and u == 0:
+		# D-SIF-016 "an additional backup cannot be brought on line": at Yellow and Red Alert a live generator at hot standby (D-SIF-021, D-IDF-018)
+		# is brought on line at once, so a lost slot that one fills is covered even with no backup unit left
+		var alert_mode := mode_name == "yellow_alert" or mode_name == "red_alert"
+		if lost > cov and u == 0 and not (alert_mode and alive_n > run):
 			uncovered = true
 		var left_key := "primary" if h == 0 else "secondary"
 		var left := u - cov_used

@@ -20,7 +20,7 @@ const LEVEL_H := 560.0
 const TICK_X := -258.0
 const TEXT_SIZE := 20
 const TEXT_X := 224.0
-const TEXT_W := 104.0
+const TEXT_W := 118.0
 const COMPACT_SCALE := 0.78    # the compact strip is 300 design units tall: the rings (up to radius 197) are drawn smaller there
 
 var m: Dictionary = {}
@@ -88,6 +88,8 @@ func caption() -> String:
 		return "BREACH"
 	if cue == "countdown":
 		return "BREACH %d S" % roundi(float(m.get("countdown_s", 0.0)))
+	if cue == "fault":
+		return "CONTAINMENT FAULT"
 	if bool(m.get("overload", false)):
 		return "OVERLOAD"
 	if cue == "warning":

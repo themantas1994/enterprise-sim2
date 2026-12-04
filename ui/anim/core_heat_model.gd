@@ -5,7 +5,7 @@ extends RefCounted
 ## coolant loops (`ship.coolant.<loop>` and the loop components' temp). Temperatures are the game scale of D-CORE-004 (ambient 20, heat threshold
 ## 150, critical 220: the warp_core entry of the ship file). Breach: the containment field is 40 percent at the critical integrity and 15 percent at the
 ## breach (D-CORE-002), the countdown to the breach is breach_ticks (1200 ticks). Tuning constants: ledger rows D-ANIM-090 to D-ANIM-096.
-## Result: {stage cool|warm|hot|critical, heat 0..1 (ambient to critical), glow 0..1, overload bool, overload_amt 0..1, cue none|warning|countdown|breach,
+## Result: {stage cool|warm|hot|critical, heat 0..1 (ambient to critical), glow 0..1, overload bool, overload_amt 0..1, cue none|warning|fault|countdown|breach,
 ## countdown_s float (-1 when none), countdown_frac 0..1 (0 at the start of the countdown, 1 at the breach), field_low bool, loops {id: {...}}}.
 
 const AMBIENT := 20.0
@@ -69,6 +69,8 @@ static func view(snap: Dictionary) -> Dictionary:
 		m["cue"] = "countdown"
 		m["countdown_s"] = left * TICK_SECONDS
 		m["countdown_frac"] = 1.0 - left / BREACH_TICKS
+	elif not cold and bool(warp.get("fault_active", false)):
+		m["cue"] = "fault"                 # a containment fault (the core takes damage over time): a still picture needs its own cue, not only the flicker
 	elif not cold and (m["stage"] == "hot" or m["stage"] == "critical" or m["field_low"]):
 		m["cue"] = "warning"
 	var loops := {}

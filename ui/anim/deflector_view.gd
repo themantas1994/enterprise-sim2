@@ -4,7 +4,7 @@ extends AnimView
 ## is a dashed mark with a cross), the beam whose length and width follow the output percent and whose tilt follows the steering angle, and
 ## a steering scale with its pointer; Bussard collectors with chevrons (and, while collecting, CPU particles) streaming into them. Right: the
 ## output scale with the blind line (55 percent wide, 70 narrow: D-NAVD-010, D-NAVD-015) and the three sensors (hollow ring when blind,
-## dashed when lost). Reads snapshots only and never sends a command. Layout constants: ledger rows D-ANIM-065 to D-ANIM-068.
+## dashed when lost). Reads snapshots only and never sends a command. Layout constants: ledger rows D-ANIM-065 to D-ANIM-067.
 
 const SPLIT := 0.50                 # D-ANIM-065: share of the width taken by the dish and beam; the rest is the scale and sensors
 const DISH_R := 0.30                # D-ANIM-065: dish radius as a share of the strip height

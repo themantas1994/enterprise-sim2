@@ -5,7 +5,7 @@ extends RefCounted
 ## `ship.propulsion.warp`; static, never throws, a valid still picture for `{}`. `opts` = {reduced, degraded}: reduced motion keeps the same
 ## facts without the sweep, degraded (PerfGuard latched) drops the sweep and the field ripples too.
 ## Values from the manual: 18 coils per nacelle (D-NAC-001), injector rate 30 to 50 Hz and open time 25 to 53 ns (D-NAC-002 to D-NAC-008).
-## Tuning constants are ledger rows D-ANIM-042 to D-ANIM-048 (docs/ledger_pending_lyra1.md).
+## Tuning constants are ledger rows D-ANIM-042 to D-ANIM-046.
 
 const SIDES := ["port", "stbd"]
 const COILS := 18                    # D-NAC-001

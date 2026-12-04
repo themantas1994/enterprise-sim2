@@ -177,14 +177,14 @@ func _dashed_rect(r: Rect2, color: Color, shift: float) -> void:
 
 
 func _hatch(r: Rect2, color: Color) -> void:
-	var y := r.position.y
-	while y < r.end.y:
-		draw_line(Vector2(r.position.x, y), Vector2(minf(r.end.x, r.position.x + (r.end.y - y)), r.end.y), color, 2.0)
-		y += 12.0
-	var x := r.position.x + 12.0
-	while x < r.end.x:
-		draw_line(Vector2(x, r.position.y), Vector2(r.end.x, r.position.y + (r.end.x - x)), color, 2.0)
-		x += 12.0
+	# diagonal lines of slope -1 clipped to the rectangle (a line from the top edge down and to the left)
+	var k := 0.0
+	while k < r.size.x + r.size.y:
+		var t0 := maxf(0.0, k - r.size.x)
+		var t1 := minf(r.size.y, k)
+		if t1 > t0:
+			draw_line(Vector2(r.position.x + k - t0, r.position.y + t0), Vector2(r.position.x + k - t1, r.position.y + t1), color, 2.0)
+		k += 12.0
 
 
 func _paint_bottom(m: Dictionary, phase: float, moving: bool) -> void:

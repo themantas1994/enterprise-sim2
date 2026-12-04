@@ -31,6 +31,7 @@ var kind := KIND_EPS
 var _mat: ShaderMaterial
 var _state := 2
 var _still := false
+var _moving := false               # the clock was moving at the last apply (sparks flicker only then)
 var _heat := 0.0                   # Phase 9 heat tint, 0..1 (set_heat)
 var _sparks: FlowSparks            # Phase 9 A4 spark marks, created on first use
 var _speed := 0.0                  # signed dash periods per loop (speed_k)
@@ -179,7 +180,8 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 	_mat.set_shader_parameter("phase", clock.phase)
 	_advance(clock.phase)
 	if _sparks != null:
-		_sparks.set_phase(clock.phase, not _still and clock.is_moving())
+		_moving = clock.is_moving()
+		_sparks.set_phase(clock.phase, not _still and _moving)
 
 
 ## Only the animation phase (a view that animates every frame calls this instead of apply).
@@ -187,7 +189,7 @@ func set_phase(p: float) -> void:
 	_mat.set_shader_parameter("phase", p)
 	_advance(p)
 	if _sparks != null:
-		_sparks.set_phase(p, not _still)
+		_sparks.set_phase(p, not _still and _moving)
 
 
 func _advance(p: float) -> void:

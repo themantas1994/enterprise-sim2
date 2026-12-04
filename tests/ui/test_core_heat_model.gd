@@ -94,3 +94,10 @@ func test_empty_snapshot_is_a_valid_still_picture() -> void:
 	assert_float(m["glow"]).is_equal(0.0)
 	assert_bool(m["loops"].has("coolant_core")).is_true()
 	assert_str(m["loops"]["coolant_core"]["state"]).is_equal(FlowModel.S_DEAD)
+
+
+func test_containment_fault_has_its_own_cue_for_the_still_picture() -> void:
+	var m := CoreHeatModel.view(_snap(70.0, 0.9, "online", {"fault_active": true}))
+	assert_str(m["cue"]).is_equal("fault")
+	assert_str(CoreHeatModel.view(_snap(70.0, 0.9, "online", {"fault_active": false}))["cue"]).is_equal("none")
+	assert_str(CoreHeatModel.view(_snap(20.0, 0.0, "cold", {"stage": "cold", "fault_active": true}))["cue"]).is_equal("none")

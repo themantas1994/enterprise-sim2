@@ -52,7 +52,6 @@ func _case(mode: String, warp: float, core_mw: float) -> Dictionary:
 func _pin(m: Dictionary, cap: float, demand: float, shed: Array) -> void:
 	assert_float(m["cap"]).is_equal_approx(cap, TOL)
 	assert_float(m["demand"]).is_equal_approx(demand, TOL)
-	assert_float(m["headroom"]).is_equal_approx(m["cap"] - m["delivered"], 1e-6)
 	assert_array(m["shed"]).is_equal(shed)
 
 

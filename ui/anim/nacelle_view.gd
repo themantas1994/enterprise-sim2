@@ -6,7 +6,7 @@ extends AnimView
 ## open time: still marks, one tick brightens in turn while moving), coil heat as outline style (solid, double, dashed heavy) and an
 ## injector alarm as a triangle icon; a released or torn nacelle is a dashed outline with hollow coils. Behind them the warp field bubble
 ## grows with the warp factor (dashed when the ship is torn or a nacelle is gone). No particles (budget 0), never sends a command.
-## Tuning constants: ledger rows D-ANIM-042 to D-ANIM-048.
+## Tuning constants: ledger rows D-ANIM-042 to D-ANIM-046.
 
 const BAR_DP := 20.0                 # nacelle body height, D-ANIM-043
 const TICK_DP := 8.0                 # widest injector tick (the longest safe open time), D-ANIM-044

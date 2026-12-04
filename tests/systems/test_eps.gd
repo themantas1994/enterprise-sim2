@@ -90,5 +90,7 @@ func test_cutting_trunk_and_cross_link_leaves_the_saucer_on_its_own_sources() ->
 	# submaster (with the hot-standby SIF and IDF the saucer has a surplus that can flow out through eps_sub_saucer)
 	assert_float(c["eps_trunk_a"]["power"]).is_equal_approx(0.0, 0.001)
 	assert_float(c["eps_cross_link"]["power"]).is_equal_approx(0.0, 0.001)
-	var sources: float = c["feed_impulse_saucer_1"]["power"] + c["feed_impulse_saucer_2"]["power"] + c["feed_aux_fusion_1"]["power"] + c["feed_aux_fusion_2"]["power"]
-	assert_float(c["eps_sub_saucer"]["power"]).is_less_equal(sources)
+	# the saucer node reaches only the weapons submaster and hub A (trunk and cross link cut), so what leaves through eps_sub_saucer is what the
+	# weapons consumers draw (within the conduit losses); the warp core feeds none of it
+	assert_float(c["eps_sub_saucer"]["power"]).is_equal_approx(c["eps_sub_weapons"]["power"], 5.0)
+	assert_float(c["feed_warp_core"]["power"] if c.has("feed_warp_core") else 0.0).is_equal_approx(0.0, 0.001)

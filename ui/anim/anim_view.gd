@@ -42,7 +42,6 @@ var _was_frozen := false
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
-	_m = compute({}, {})
 
 
 # ---------------------------------------------------------------- hooks for the subclass
@@ -145,7 +144,15 @@ func _refresh_particle_budget() -> void:
 
 # ---------------------------------------------------------------- engine plumbing
 
+func _ready() -> void:
+	if _m.is_empty():
+		_m = compute(_snap, _prev)       # not in _init: a subclass's own members do not exist yet there
+
+
 func _enter_tree() -> void:
+	# a strip taken out of the tree and put back (not freed) listens again
+	if host != null and host.has_signal("snapshot_ready") and not host.snapshot_ready.is_connected(_on_snapshot):
+		host.snapshot_ready.connect(_on_snapshot)
 	if not UiSettings.bus.changed.is_connected(_on_setting):
 		UiSettings.bus.changed.connect(_on_setting)
 

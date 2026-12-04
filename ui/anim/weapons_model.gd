@@ -57,7 +57,7 @@ static func view(snap: Dictionary, prev: Dictionary = {}, opts: Dictionary = {})
 		elif not usable:
 			status = "closed"
 		var shots := 0
-		if not pt.is_empty() and not t.is_empty():
+		if status == "ok" and not pt.is_empty() and not t.is_empty():     # a dead or closed launcher fires nothing
 			shots = maxi(0, clampi(int(StripUtil.num(pt.get("loaded", 0))), 0, MAX_LOADED) - loaded)
 		any_shot = any_shot or shots > 0
 		any_armed = any_armed or (armed and status == "ok")

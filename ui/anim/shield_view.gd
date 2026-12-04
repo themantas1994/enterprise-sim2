@@ -87,7 +87,7 @@ func ripple_facings() -> Array:
 
 func _geom() -> Dictionary:
 	var zone := minf(size.x * 0.5, size.y * 1.3)
-	var r := maxf(8.0, minf(zone * 0.5, size.y * 0.5) - UiScale.dp(9.0))
+	var r := maxf(8.0, minf(zone * 0.5, size.y * 0.5) - UiScale.dp(16.0))     # the margin holds the ripple rings inside the strip
 	return {"c": Vector2(zone * 0.5, size.y * 0.5), "r": r, "zone": zone}
 
 
@@ -207,9 +207,9 @@ func _draw_ripple(f: String, rp: Dictionary, c: Vector2, r: float) -> void:
 	var still := clock.hold or UiSettings.reduced_motion
 	var life := RIPPLE_REDUCED_SECONDS if UiSettings.reduced_motion else RIPPLE_SECONDS
 	var p := RIPPLE_STILL if still else clampf(float(rp["age"]) / life, 0.0, 1.0)
-	var at := _anchor(f, r * 0.92)
+	var at := _anchor(f, r * 0.85)
 	var s: float = rp["strength"]
-	var max_r := r * (0.35 + 0.35 * s)
+	var max_r := r * (0.2 + 0.2 * s)
 	var line_w := maxf(1.5, UiScale.dp(2.0))
 	if UiSettings.reduced_motion:       # a fixed mark: two rings and a drop arrow pointing into the ship
 		draw_arc(at, max_r * 0.5, 0.0, TAU, 28, TngTokens.TEXT, line_w)

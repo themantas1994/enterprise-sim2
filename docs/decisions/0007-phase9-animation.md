@@ -22,7 +22,7 @@ Paulo's answers (progress.md, Phase 9 Decisions): nine animations plus the shiel
 
 ## Ledger id ranges (parallel workers, no collisions)
 D-ANIM-022..029 base (Orson); 030..059 shields, SIF/IDF, nacelles (Lyra-1); 060..089 deflector, weapons, pods (Lyra-2); 090..109 core heating and EPS heat (Orson);
-110..119 reactors. Workers write their rows to `docs/ledger_pending_<name>.md`; Orson appends them to `docs/sources.md` when merging and deletes the file.
+110..119 reactors. Workers wrote their rows to a pending file that Orson appended to `docs/sources.md` when merging (the files are gone).
 
 ## Consequences
 - Seven new strip views and nine models; tests per model for idle, normal, stressed, failed, lost, hidden, reduced motion and degraded.

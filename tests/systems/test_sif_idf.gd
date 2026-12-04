@@ -39,7 +39,7 @@ func test_healthy_fields_have_no_ladder_and_cruise_uses_the_minimum_generators()
 	assert_float(H.demand(_rt, "idf")).is_equal_approx(24.0 + (2.0 + 6.0) * 1.2, 0.01)  # 33.6 (D-IDF-018, D-IDF-022, D-IDF-023)
 
 
-func test_one_lost_generator_is_covered_by_a_backup_at_55_percent() -> void:
+func test_one_lost_generator_at_alert_is_replaced_by_a_standby_generator() -> void:
 	_rt = H.make()
 	H.run(_rt, 10)
 	_rt.send({"type": "set_alert", "value": "yellow"})
@@ -149,3 +149,31 @@ func test_idf_follows_its_target_with_the_295_ms_lag() -> void:
 	var late: float = _rt.snapshot()["ship"]["sif_idf"]["idf_strength"]
 	assert_float(early).is_between(0.05, 0.99)  # still falling after two ticks
 	assert_float(late).is_less(0.01)
+
+
+func test_at_alert_a_standby_generator_covers_a_lost_one_even_with_no_backup_unit() -> void:
+	# D-SIF-016 "an additional backup cannot be brought on line": a generator at hot standby is brought on line at once, so nothing is uncovered
+	_rt = H.make()
+	H.run(_rt, 10)
+	_rt.send({"type": "set_alert", "value": "yellow"})
+	H.run(_rt, 5)
+	_kill("sif_backup_primary")
+	_kill("sif_gen_p1")
+	H.run(_rt, 10)
+	var s: Dictionary = _rt.snapshot()["ship"]["sif_idf"]
+	assert_int(s["sif_lost"]).is_equal(1)
+	assert_int(s["ladder"]).is_equal(0)                 # not forced up by "no backup": a standby generator took the slot
+	assert_float(s["sif_strength"]).is_equal_approx(1.0, 1e-6)
+
+
+func test_at_alert_a_lost_idf_generator_is_replaced_and_the_field_stays_whole() -> void:
+	_rt = H.make()
+	H.run(_rt, 10)
+	_rt.send({"type": "set_alert", "value": "red"})
+	H.run(_rt, 5)
+	_kill("idf_gen_p1")
+	H.run(_rt, 40)
+	var s: Dictionary = _rt.snapshot()["ship"]["sif_idf"]
+	assert_int(s["idf_lost"]).is_equal(1)
+	assert_float(s["idf_strength"]).is_equal_approx(1.0, 0.01)
+	assert_array(s["degraded_hulls"]["idf"]).is_empty()

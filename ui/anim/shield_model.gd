@@ -3,7 +3,7 @@ extends RefCounted
 ## Phase 9 A1: the pure model of the shield display. `view(snap, prev, opts)` turns a snapshot (SimHost.snapshot shape) and the previous
 ## one into what ShieldView draws; static, no nodes, never throws, a valid still picture for `{}`. `opts` carries {reduced: bool,
 ## degraded: bool}: reduced motion gives the same facts without motion (a ripple becomes a fixed mark), degraded (PerfGuard latched)
-## drops the flicker. Tuning constants are ledger rows D-ANIM-030 to D-ANIM-036 (docs/ledger_pending_lyra1.md).
+## drops the flicker. Tuning constants are ledger rows D-ANIM-030 to D-ANIM-036.
 ## Values from the manual or the sim: backups run at 65 percent (D-SHLD-010), the warp coupling loses 32 percent without compensation
 ## (D-SHLD-020); the shields section is `ship.shields` (ADR 0003 section 2).
 
