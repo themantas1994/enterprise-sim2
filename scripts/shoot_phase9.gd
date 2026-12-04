@@ -17,6 +17,7 @@ const PHASE := 0.22
 var _out := "docs/screens/anim"
 var _size := "desktop"
 var _load_failures := 0
+var _only: Array = []     # --only=panel,panel: render just these panels (a quick re-shoot of a changed view)
 
 
 func _initialize() -> void:
@@ -25,6 +26,8 @@ func _initialize() -> void:
 			_size = a.trim_prefix("--size=")
 		elif a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
+		elif a.begins_with("--only="):
+			_only = a.trim_prefix("--only=").split(",")
 	_run.call_deferred()
 
 
@@ -88,6 +91,8 @@ func _run() -> void:
 	failures += _load_failures
 	for e: Dictionary in entries:
 		var panel_id: String = e["panel"]
+		if not _only.is_empty() and not _only.has(panel_id):
+			continue
 		main.show_panel(panel_id)
 		await _frames(4)
 		UiSettings.set_reduced_motion(bool(e.get("reduced_motion", false)))

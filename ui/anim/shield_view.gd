@@ -240,7 +240,9 @@ func _draw_text(m: Dictionary, g: Dictionary) -> void:
 	for f: String in ShieldModel.FACINGS:
 		var s := str(roundi(float(facings[f]["level"]) * 100.0))
 		var w := AnimDraw.text_w(s)
-		AnimDraw.text(self, (spots[f] as Vector2) - Vector2(w * 0.5, th * 0.5), s, TngTokens.TEXT)
+		var at := (spots[f] as Vector2) - Vector2(w * 0.5, th * 0.5)
+		draw_rect(Rect2(at - Vector2(UiScale.dp(2.0), 0.0), Vector2(w + UiScale.dp(4.0), th)), Color(TngTokens.BLACK, 0.9))   # a ripple ring or the hull never covers the digits
+		AnimDraw.text(self, at, s, TngTokens.TEXT)
 	# title and cue rows in the column right of the ship
 	var x: float = float(g["zone"]) + UiScale.dp(14.0)
 	var y := UiScale.dp(6.0)
