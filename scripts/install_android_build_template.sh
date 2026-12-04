@@ -31,4 +31,10 @@ unzip -q "$zip" -d android/build
 printf '%s' "$ver" > android/.build_version
 touch android/build/.gdignore
 test -f android/build/gradlew
+# Supply chain: the wrapper verifies the Gradle distribution against a pinned checksum, and the mutable snapshot repository (not needed for a stable
+# Godot release) is removed from the Gradle build files. Dependencies from Maven Central and Google are not covered by a verification file.
+props="android/build/gradle/wrapper/gradle-wrapper.properties"
+grep -q "gradle-8.11.1-bin.zip" "$props" || { echo "unexpected Gradle version in $props: update GRADLE_DISTRIBUTION_SHA256 in scripts/pins.env" >&2; exit 1; }
+grep -q '^distributionSha256Sum=' "$props" || printf 'distributionSha256Sum=%s\n' "$GRADLE_DISTRIBUTION_SHA256" >> "$props"
+sed -i '/central.sonatype.com\/repository\/maven-snapshots/d' android/build/build.gradle android/build/settings.gradle
 echo "android build template $ver installed in android/build"

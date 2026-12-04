@@ -34,7 +34,7 @@ if [ "$platform" = android ] && [ "$mode" = release ]; then
     echo "Set GODOT_ANDROID_KEYSTORE_RELEASE_PATH to your keystore file, ..._USER to the key alias and ..._PASSWORD to its password." >&2
     exit 2
   fi
-  [ -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ] || { echo "android release export: the keystore file does not exist (GODOT_ANDROID_KEYSTORE_RELEASE_PATH)" >&2; exit 2; }
+  [ -s "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ] || { echo "android release export: the keystore file is missing or empty (GODOT_ANDROID_KEYSTORE_RELEASE_PATH)" >&2; exit 2; }
 fi
 
 # Runs godot with its output filtered so that neither the key alias nor the password can appear in a log; keeps godot's exit status.
@@ -55,7 +55,7 @@ run_export() {  # preset, out
 }
 
 mkdir -p "$(dirname "$out")"
-"$GODOT_BIN" --headless --path . --import || true
+{ "$GODOT_BIN" --headless --path . --import 2>&1 | mask; } || true   # masked too: project scripts run in this process with the signing variables set
 run_export "$preset" "$out"
 test -s "$out" || { echo "export produced no file: $out" >&2; exit 1; }
 
