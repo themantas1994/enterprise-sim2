@@ -347,3 +347,13 @@ func test_compact_strip_keeps_the_heat_overlay_without_text() -> void:
 	v.apply(_heat_snap(170.0, 1.1, "overload"))
 	assert_bool(v.heat_overlay().compact).is_true()
 	assert_int(v.heat_overlay().lit_segments()).is_greater(0)
+
+
+func test_containment_fault_draws_a_ring_in_the_full_and_the_compact_view() -> void:
+	for compact in [false, true]:
+		var v := _view(compact)
+		v.apply(_heat_snap(70.0, 0.9, "online", {"fault_active": true}))
+		assert_bool(v.heat_overlay().fault_ring_visible()).is_true()
+		assert_str(v.heat_overlay().caption()).is_equal("CORE FAULT")
+		v.apply(_heat_snap(70.0, 0.9, "online"))
+		assert_bool(v.heat_overlay().fault_ring_visible()).is_false()

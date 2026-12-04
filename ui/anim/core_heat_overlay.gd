@@ -13,6 +13,7 @@ const ARC_SPAN := deg_to_rad(270.0)
 const OVERLOAD_RADIUS := 172.0
 const OVERLOAD_DASHES := 24
 const COUNT_RADIUS := 188.0
+const FAULT_RADIUS := 100.0
 const LEVEL_X := -244.0
 const LEVEL_W := 12.0
 const LEVEL_Y0 := -280.0
@@ -64,6 +65,10 @@ func overload_ring_visible() -> bool:
 	return bool(m.get("overload", false))
 
 
+func fault_ring_visible() -> bool:
+	return str(m.get("cue", "none")) == "fault"
+
+
 func countdown_visible() -> bool:
 	var cue := str(m.get("cue", "none"))
 	return cue == "countdown" or cue == "breach"
@@ -89,7 +94,7 @@ func caption() -> String:
 	if cue == "countdown":
 		return "BREACH %d S" % roundi(float(m.get("countdown_s", 0.0)))
 	if cue == "fault":
-		return "CONTAINMENT FAULT"
+		return "CORE FAULT"
 	if bool(m.get("overload", false)):
 		return "OVERLOAD"
 	if cue == "warning":
@@ -127,6 +132,11 @@ func _draw() -> void:
 		if left > 0.0:
 			draw_arc(Vector2.ZERO, COUNT_RADIUS, -PI * 0.5, -PI * 0.5 + TAU * left, 48, TngTokens.RED, 7.0)
 		draw_arc(Vector2.ZERO, COUNT_RADIUS + 9.0, 0.0, TAU, 48, TngTokens.TEXT, 1.5)
+	if str(m.get("cue", "none")) == "fault":
+		# a dashed inner ring (amber): the containment fault, readable without text in the compact strip too
+		for i in 14:
+			var a0 := TAU * float(i) / 14.0
+			draw_arc(Vector2.ZERO, FAULT_RADIUS, a0, a0 + TAU / 14.0 * 0.55, 4, TngTokens.AMBER, 5.0)
 	if not compact:
 		_draw_text(col, heat)
 		_draw_loops()

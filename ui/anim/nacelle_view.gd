@@ -147,4 +147,6 @@ func _draw_center(m: Dictionary, th: float) -> void:
 		t += " RETUNE"
 	var state := str(m["state"])
 	var tone := {"normal": TngTokens.PALE_BLUE, "stressed": TngTokens.AMBER, "failed": TngTokens.RED, "lost": TngTokens.RED}.get(state, TngTokens.DIM) as Color
-	AnimDraw.text(self, Vector2(UiScale.dp(4.0), size.y * 0.5 - th * 0.5), t, tone, HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, x0 - UiScale.dp(8.0)))
+	# the words may run past the label column (the shape and retune words are the cue): never clipped to "WARP 6.0 TO"
+	var w := minf(maxf(x0 - UiScale.dp(8.0), AnimDraw.text_w(t) + UiScale.dp(6.0)), size.x * 0.6)
+	AnimDraw.text(self, Vector2(UiScale.dp(4.0), size.y * 0.5 - th * 0.5), t, tone, HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, w))

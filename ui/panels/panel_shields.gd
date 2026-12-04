@@ -80,7 +80,7 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	var borg: Dictionary = s.get("borg", {})
 	var text := "%d%%" % int(round(strength * 100.0))
 	if borg.get("active", false):
-		text += " MATCH %d%%" % int(round(float(borg.get("match", 0.0)) * 100.0))
+		text += " BORG %d%%" % int(round(float(borg.get("match", 0.0)) * 100.0))
 	_grid.set_reading(strength, 1.0, UiStatus.INFO, text)   # the strength ramps up after a change; no sim warning level exists, so it stays neutral
 
 
