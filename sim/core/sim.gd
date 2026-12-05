@@ -61,6 +61,7 @@ var _ship: Dictionary = {}
 var _comps: Dictionary = {}
 var _order: Array[String] = []
 var _reported_errors: bool = false
+var _solver_cache: Dictionary = {}  # the grid's fixed shape for PowerSolver; not part of the saved state
 
 
 func _init(ship_data: Dictionary = {}, seed_value: int = 0) -> void:
@@ -95,7 +96,7 @@ func step() -> void:
 		if reason != "":
 			_events.append({"type": "rejected", "cmd": cmd, "reason": reason, "tick": tick})
 	_random_faults()
-	PowerSolver.solve(_comps, _order, DT)
+	PowerSolver.solve(_comps, _order, DT, _solver_cache)
 	for id in _order:
 		Thermal.step(_comps[id])
 	for id in _order:
@@ -115,11 +116,21 @@ func snapshot() -> Dictionary:
 	var comps := {}
 	for id in _order:
 		var c: Dictionary = _comps[id]
-		var out := {}
-		for f: String in COMPONENT_FIELDS:
-			out[f] = c[f]
-		for f: String in EXTRA_FIELDS.get(c["kind"], []):
-			out[f] = c[f]
+		# one literal per kind with the COMPONENT_FIELDS and the kind's EXTRA_FIELDS: the same keys and values as a field loop, built faster
+		var out: Dictionary
+		match c["kind"]:
+			"junction":
+				out = {"kind": c["kind"], "state": c["state"], "power": c["power"], "temp": c["temp"], "integrity": c["integrity"], "efficiency": c["efficiency"], "load": c["load"]}
+			"conduit":
+				out = {"kind": c["kind"], "state": c["state"], "power": c["power"], "temp": c["temp"], "integrity": c["integrity"], "efficiency": c["efficiency"], "load": c["load"], "cut": c["cut"]}
+			"consumer":
+				out = {"kind": c["kind"], "state": c["state"], "power": c["power"], "temp": c["temp"], "integrity": c["integrity"], "efficiency": c["efficiency"], "load": c["load"], "demand": c["demand"], "allocation": c["allocation"], "priority": c["priority"]}
+			_:
+				out = {}
+				for f: String in COMPONENT_FIELDS:
+					out[f] = c[f]
+				for f: String in EXTRA_FIELDS.get(c["kind"], []):
+					out[f] = c[f]
 		if c["kind"] == "producer" and c["reactor"]:
 			out["countdown"] = c["countdown"]
 		comps[id] = out
