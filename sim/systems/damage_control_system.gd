@@ -4,6 +4,8 @@ extends ShipSystem
 ## choices). The queue lists every component with integrity below 100 or a cut conduit, worst first; a reactor in
 ## breach or ejected is listed as not repairable. A team assigned to a queue entry works for
 ## travel + base + per_damage x missing integrity ticks, then a repair command restores the component.
+## The section gives each team's `left` and `total` ticks (0 when idle) and each queue row `eta`, `left`, `total`, so a panel
+## can draw a progress bar and a countdown (10 ticks per second).
 ## Commands: assign_team {team, target} (a busy team is reassigned), recall_team {team}.
 
 const TEAMS := ["dc_team_1", "dc_team_2", "dc_team_3", "dc_team_4"]
@@ -89,9 +91,13 @@ func queue() -> Array:
 		var c: Dictionary = rt.components()[id]
 		if TEAMS.has(id) or not is_damaged(c):
 			continue
+		var who := assigned_team(id)
+		var eta := repair_ticks(c)
+		# a team on the job: the ticks it has left and its total; no team: the time a team would need
+		var task: Dictionary = tasks.get(who, {})
 		out.append({
 			"id": id, "integrity": c["integrity"], "state": c["state"], "repairable": repairable(c),
-			"team": assigned_team(id), "eta": repair_ticks(c),
+			"team": who, "eta": eta, "left": int(task.get("left", eta)), "total": int(task.get("total", eta)),
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["integrity"] < b["integrity"] or (a["integrity"] == b["integrity"] and a["id"] < b["id"]))
@@ -104,7 +110,7 @@ func section() -> Dictionary:
 		var task: Dictionary = tasks.get(t, {})
 		teams[t] = {
 			"state": "working" if not task.is_empty() else "idle", "target": task.get("target", ""),
-			"left": task.get("left", 0), "done": done[t],
+			"left": task.get("left", 0), "total": task.get("total", 0), "done": done[t],
 		}
 	return {"teams": teams, "queue": queue()}
 

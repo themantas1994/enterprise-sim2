@@ -13,6 +13,7 @@ const RIPPLE_GAIN := 6.0             # ripple strength = drop * gain, clamped to
 const RIPPLE_FLOOR := 0.3
 const IDLE_LEVEL := 0.02             # all facings below this: shields down
 const COLLAPSE_LEVEL := 0.10         # a facing below this while the shields are up is collapsing
+const COLLAPSE_FRAC := 0.5           # ... and below this share of the level the grid is commanded to hold (ship.shields.targets)
 const CAPACITY_LOW := 0.5            # generator capacity (0..1) below this counts as low
 const DENSITY_MIN := 3               # shimmer dashes on a facing at low level
 const DENSITY_MAX := 12
@@ -50,7 +51,9 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 	var top := 0.0
 	for f: String in FACINGS:
 		top = maxf(top, clampf(float(lv.get(f, 0.0)), 0.0, 1.0))
-	var up := top >= IDLE_LEVEL
+	var raised := bool(sh.get("raised", true))
+	var targets := _dict(sh.get("targets", {}))
+	var up := raised and top >= IDLE_LEVEL
 	var facings := {}
 	var any_ripple := false
 	var any_collapse := false
@@ -63,7 +66,7 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 		if drop >= RIPPLE_MIN:
 			ripple = clampf(drop * RIPPLE_GAIN, RIPPLE_FLOOR, 1.0)
 			any_ripple = true
-		var collapse := up and level < COLLAPSE_LEVEL
+		var collapse := up and level < COLLAPSE_LEVEL and (not targets.has(f) or level < float(targets[f]) * COLLAPSE_FRAC)
 		any_collapse = any_collapse or collapse
 		facings[f] = {
 			"level": level, "weight": float(weights.get(f, 0.25)), "drop": maxf(drop, 0.0), "ripple": ripple,
@@ -71,7 +74,7 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 			"collapse": collapse,
 			"style": "hollow" if level < IDLE_LEVEL else ("dashed" if collapse else "solid"),
 		}
-	var capacity_low := capacity < CAPACITY_LOW
+	var capacity_low := raised and capacity < CAPACITY_LOW
 	var backup_units := int(sh.get("backup_units_used", 0))
 	var failover_s := float(_ship(snap, "computer").get("failover_s", 0.0))
 	var comp_on := bool(sh.get("compensation", true))
@@ -81,6 +84,8 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 	var borg := _dict(sh.get("borg", {}))
 	var borg_on := bool(borg.get("active", false))
 	var cues: Array = []                                   # most important first: a strip that is too short cuts the last ones
+	if not raised:
+		cues.append({"id": "down", "text": "SHIELDS DOWN"})
 	if any_collapse or capacity_low:
 		cues.append({"id": "collapse", "text": "COLLAPSE" if any_collapse else "CAPACITY %d%%" % roundi(capacity * 100.0)})
 	if borg_on:
@@ -96,7 +101,7 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 		cues.append({"id": "backup", "text": "BACKUP GEN x%d  %d%%" % [backup_units, BACKUP_PCT]})
 	var state := ST_NORMAL
 	if not up:
-		state = ST_LOST if capacity < CAPACITY_LOW else ST_IDLE   # shields wanted but gone, against shields simply down
+		state = ST_LOST if (raised and capacity < CAPACITY_LOW) else ST_IDLE   # shields wanted but gone, against shields simply down
 	elif any_collapse:
 		state = ST_FAILED
 	elif capacity_low or backup_units > 0 or failover_s > 0.0 or coupling or any_ripple or borg_on or capacity < 1.0:

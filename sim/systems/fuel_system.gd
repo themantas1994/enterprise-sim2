@@ -10,6 +10,8 @@ extends ShipSystem
 ## destroys the ship (antimatter_breach, estimate, D-SAFE-005).
 ## Bussard ramscoop (D-BUSS-001..007): two collectors (consumers bussard_collector_port and _stbd) fill the store
 ## `bussard_tank`, which feeds the main deuterium tank; it needs a running navigational deflector (D-BUSS-004).
+## `generator_state` and `bussard_state` say why the generator or the collectors are or are not producing (the panel shows them);
+## `bussard_transfer_m3h` is the flow from the holding tank into the main tank.
 ## Commands: antimatter_generator_set {value bool}, pods_eject {} (sequential ejection, D-SAFE-010, needs the ejection
 ## system), bussard_set {value bool}. Hooks for scenarios and tests: set_level(id, m3), burn_scale.
 
@@ -37,6 +39,9 @@ var bussard_rate_m3h: float = 0.0
 var generator_rate_m3h: float = 0.0
 var burn_m3h: float = 0.0
 var burn_scale: float = 1.0  # scenario hook: multiplies the deuterium burn
+var generator_state: String = "off"  # off | ejected | no_power | no_deuterium | pods_full | producing
+var bussard_state: String = "off"  # off | no_speed | no_power | collecting | full
+var bussard_transfer_m3h: float = 0.0
 const COLLECTORS := ["bussard_collector_port", "bussard_collector_stbd"]
 
 
@@ -174,17 +179,27 @@ func _burn() -> void:
 func _generator() -> void:
 	rt.set_demand(GEN, float(rt.tune("fuel", "generator_mw")) if generator_on else 0.0)
 	generator_rate_m3h = 0.0
-	if not generator_on or pods_ejected or rt.pf(GEN) < float(rt.tune("fuel", "containment_ok_pf")):
+	generator_state = "off"
+	if not generator_on:
+		return
+	if pods_ejected:
+		generator_state = "ejected"
+		return
+	if rt.pf(GEN) < float(rt.tune("fuel", "containment_ok_pf")):
+		generator_state = "no_power"
 		return
 	var per_tick := float(rt.tune("fuel", "generator_m3_per_h")) / float(rt.tune("fuel", "ticks_per_hour"))
 	var cost := per_tick * float(rt.tune("fuel", "generator_ratio"))
 	if levels[MAIN] < cost:
+		generator_state = "no_deuterium"
 		return
+	generator_state = "pods_full"
 	for id: String in PODS:
 		if levels[id] + per_tick <= float(rt.tune("fuel", "pod_m3")):
 			levels[id] += per_tick
 			levels[MAIN] -= cost
 			generator_rate_m3h = float(rt.tune("fuel", "generator_m3_per_h"))
+			generator_state = "producing"
 			return
 
 
@@ -195,6 +210,7 @@ func _bussard() -> void:
 	for id: String in COLLECTORS:
 		rt.set_demand(id, mw)
 	bussard_rate_m3h = 0.0
+	bussard_state = "off"
 	if bussard_on:
 		if rt.deflector.gens_eff() < 1:
 			bussard_on = false
@@ -208,16 +224,19 @@ func _bussard() -> void:
 			var per_tick := float(rt.tune("bussard", "rate_per_warp")) * sf * pf_c
 			var cap := float(rt.tune("bussard", "tank_m3"))
 			var add := minf(per_tick, cap - bussard_tank)
+			bussard_state = "collecting" if add > 0.0 else ("no_speed" if sf <= 0.0 else "no_power")
 			bussard_tank += add
 			bussard_rate_m3h = add * float(rt.tune("fuel", "ticks_per_hour"))
 			if bussard_tank >= cap - 1e-9:
 				bussard_on = false
+				bussard_state = "full"
 				rt.event("bussard_off", {"reason": "holding tank full"})
 	var xfer := minf(bussard_tank, float(rt.tune("bussard", "transfer_per_tick")))
 	var room: float = float(rt.tune("fuel", "deuterium_main_m3")) - levels[MAIN]
 	xfer = minf(xfer, maxf(0.0, room))
 	bussard_tank -= xfer
 	levels[MAIN] += xfer
+	bussard_transfer_m3h = xfer * float(rt.tune("fuel", "ticks_per_hour"))
 
 
 func section() -> Dictionary:
@@ -226,6 +245,9 @@ func section() -> Dictionary:
 		"containment": containment, "pods_ejected": pods_ejected, "generator_on": generator_on,
 		"bussard_on": bussard_on, "bussard_rate_m3h": bussard_rate_m3h, "bussard_tank_m3": bussard_tank,
 		"generator_rate_m3h": generator_rate_m3h, "burn_m3h": burn_m3h,
+		"generator_state": generator_state, "bussard_state": bussard_state, "bussard_transfer_m3h": bussard_transfer_m3h,
+		"antimatter_max_m3": float(rt.tune("fuel", "pod_m3")) * PODS.size(), "deuterium_main_max_m3": float(rt.tune("fuel", "deuterium_main_m3")),
+		"deuterium_aux_max_m3": _aux_total_m3(), "bussard_tank_max_m3": float(rt.tune("bussard", "tank_m3")),
 	}
 
 

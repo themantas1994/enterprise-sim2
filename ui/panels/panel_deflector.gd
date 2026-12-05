@@ -58,6 +58,7 @@ func _build_extra(c: VBoxContainer) -> void:
 	add_heading(c, "Navigational deflector")
 	add_seg(c, "gens", "Generators")
 	add_bar(c, "output", "Output")
+	add_bar(c, "protection", "Protection")
 	add_ro(c, "mw", "Draw")
 	add_ro(c, "steer", "Steering")
 	add_seg(c, "saucer", "Saucer units")
@@ -101,6 +102,9 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	set_seg("gens", gens, 3, UiStatus.OK if gens > 0 else UiStatus.OFF)
 	var out := float(d.get("output_pct", 0.0))
 	set_bar("output", out, 100.0, UiStatus.OK if out < 70.0 else (UiStatus.CAUTION if out < 90.0 else UiStatus.ALARM), "%d%%" % int(round(out)))
+	var prot := clampf(float(d.get("protection", 1.0)), 0.0, 1.0)
+	var at_warp := float(ship("propulsion").get("warp", 0.0)) > 0.0
+	set_bar("protection", prot, 1.0, UiStatus.OK if prot >= 0.999 else (UiStatus.CAUTION if not at_warp or prot >= 0.8 else UiStatus.ALARM), "%d%%" % int(round(prot * 100.0)))
 	set_ro("mw", "%s %s" % [fmt(float(d.get("mw", 0.0))), unit()], UiStatus.INFO)
 	set_ro("steer", "%.1f DEG" % float(d.get("steer_deg", 0.0)), UiStatus.INFO)
 	var su := int(d.get("saucer_units_on", 0))

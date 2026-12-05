@@ -56,6 +56,18 @@ func required_gens(wd: float) -> int:
 	return g
 
 
+## Share of its demand the navigational deflector gets (1 when it wants nothing). A low allocation or a starved grid lowers it;
+## at warp that builds warp stress (PropulsionSystem, D-OVRD-003). Unlike `pf`, the allocation counts as a shortfall here.
+func protection() -> float:
+	var c: Dictionary = rt.comp(NAV)
+	if c.is_empty():
+		return 0.0
+	var d: float = c["demand"]
+	if d <= 1e-9:
+		return 1.0
+	return clampf(float(c["power"]) / d, 0.0, 1.0)
+
+
 func gens_alive() -> int:
 	var n := 0
 	for id: String in GENS:
@@ -260,7 +272,7 @@ func sections() -> Dictionary:
 		"deflector": {
 			"gens_on": gens_eff(), "output_pct": output_pct, "mw": float(rt.comp(NAV).get("power", 0.0)),
 			"steer_deg": 0.0, "saucer_units_on": SABER.size() if rt.separation.state == "separated" else 0,
-			"sensor_mode": sensor_mode, "blind": blind, "sensors": sensors.duplicate(true),
+			"sensor_mode": sensor_mode, "blind": blind, "protection": protection(), "sensors": sensors.duplicate(true),
 		},
 		"tractor": {
 			"emitters": em, "held": held, "range_km": rng_km, "mass_t": mass,

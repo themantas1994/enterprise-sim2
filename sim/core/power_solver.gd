@@ -43,171 +43,244 @@ static func _node_ok(comps: Dictionary, id: String) -> bool:
 	return not (n["kind"] == "producer" and n["reactor"] and not ReactorFsm.present(n))
 
 
-static func solve(comps: Dictionary, order: Array, dt: float) -> void:
-	var producers: Dictionary = {}  # id -> remaining capacity
-	var stores: Dictionary = {}  # id -> remaining discharge power
-	var rem_cap: Dictionary = {}
-	var flow_in: Dictionary = {}
-	var drawn: Dictionary = {}
-	var adj: Dictionary = {}  # node id -> conduit ids (array order)
-	var store_ids: Array = []
+## `cache` is the caller's own dictionary for the fixed shape of the grid (node indices, conduit ends); a Sim keeps one for its life
+## because ids, kinds and conduit ends never change after loading. Without one the shape is rebuilt on every call (same result).
+static func solve(comps: Dictionary, order: Array, dt: float, cache: Dictionary = {}) -> void:
+	var topo := _topology(comps, order, cache)
+	var names: Array = topo["names"]
+	var cfrom: PackedInt32Array = topo["from"]  # node index -> from end index (conduits), -1 otherwise
+	var cto: PackedInt32Array = topo["to"]
+	var n := names.size()
+	# everything below is indexed by node index (the position in `order`); 0.0 means "not a member"
+	# NOTE: the five mutable pools are plain Arrays on purpose: GDScript passes Packed*Arrays to functions by value, so
+	# _pull would update copies. Plain Arrays are shared by reference.
+	var producers: Array = []  # remaining capacity
+	var stores: Array = []  # remaining discharge power
+	var rem_cap: Array = []
+	var flow_in: Array = []
+	var drawn: Array = []
+	var present := PackedByteArray()  # source nodes that physically exist (read only after filling)
+	for pool: Array in [producers, stores, rem_cap, flow_in, drawn]:
+		pool.resize(n)
+		pool.fill(0.0)
+	present.resize(n)
+	var producer_list := PackedInt32Array()  # members of `producers`, for the "any supply left" test
+	var store_list := PackedInt32Array()  # members of `stores`
+	var adj: Array = []  # node index -> Array of conduit node indices (array order), null when none
+	adj.resize(n)
+	var store_ids: Array[int] = []
 	var consumer_keys: Array = []
-	var conduit_ids: Array = []
-	var present: Dictionary = {}  # source node ids that physically exist
-	for id: String in order:
-		var c: Dictionary = comps[id]
+	var conduit_ids: Array[int] = []
+	for i in n:
+		var c: Dictionary = comps[names[i]]
 		c["power"] = 0.0
 		c["load"] = 0.0
 		match c["kind"]:
 			"producer":
-				drawn[id] = 0.0
 				var cap := producer_capacity(c)
 				if cap > TOL:
-					producers[id] = cap
+					producers[i] = cap
+					producer_list.append(i)
 				if c["integrity"] > 0.0 and (not c["reactor"] or ReactorFsm.present(c)):
-					present[id] = true
+					present[i] = 1
 			"store":
-				drawn[id] = 0.0
-				store_ids.append(id)
+				store_ids.append(i)
 				if c["integrity"] > 0.0:
-					present[id] = true
+					present[i] = 1
 					var d := minf(c["max_discharge"] * c["efficiency"], c["charge"] / dt)
 					if d > TOL:
-						stores[id] = d
+						stores[i] = d
+						store_list.append(i)
 			"conduit":
-				flow_in[id] = 0.0
-				conduit_ids.append(id)
+				conduit_ids.append(i)
 			"consumer":
-				consumer_keys.append([c["priority"], consumer_keys.size(), id])
+				consumer_keys.append([c["priority"], consumer_keys.size(), i])
 	# A node whose integrity is 0, or a reactor in breach or ejected, is not part of any path: it cannot be a
 	# source, a relay or a sink, so conduits touching it carry nothing.
-	for id: String in conduit_ids:
-		var c: Dictionary = comps[id]
+	for i: int in conduit_ids:
+		var c: Dictionary = comps[names[i]]
 		if not _conduit_usable(c) or not _node_ok(comps, c["from"]) or not _node_ok(comps, c["to"]):
 			continue
-		rem_cap[id] = c["capacity"] * c["efficiency"]
-		for end: String in ["from", "to"]:
-			if not adj.has(c[end]):
-				adj[c[end]] = []
-			adj[c[end]].append(id)
+		rem_cap[i] = c["capacity"] * c["efficiency"]
+		for end: int in [cfrom[i], cto[i]]:
+			if adj[end] == null:
+				adj[end] = []  # a plain Array: appending to a Packed*Array fetched from an Array would change a copy
+			(adj[end] as Array).append(i)
 	consumer_keys.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	for key: Array in consumer_keys:
-		var c: Dictionary = comps[key[2]]
+		var i: int = key[2]
+		var c: Dictionary = comps[names[i]]
 		var want := 0.0
 		if c["integrity"] > 0.0:
 			want = c["demand"] * c["allocation"]
 		var got := 0.0
 		if want > TOL:
-			got = _pull(c["id"], want, producers, adj, comps, rem_cap, flow_in, drawn)
+			got = _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
 			if want - got > TOL:
-				got += _pull(c["id"], want - got, stores, adj, comps, rem_cap, flow_in, drawn)
+				got += _pull(i, want - got, stores, store_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
 		c["power"] = got
 		c["reachable"] = true
 		if want - got > TOL:
-			c["reachable"] = _reaches_source(c["id"], present, adj, comps)
-	for id: String in store_ids:
-		var c: Dictionary = comps[id]
+			c["reachable"] = _reaches_source(i, present, adj, cfrom, cto)
+	for i: int in store_ids:
+		var c: Dictionary = comps[names[i]]
 		if c["integrity"] <= 0.0:
 			continue
-		if drawn[id] > 0.0:
-			c["power"] = drawn[id]
-			c["charge"] = maxf(0.0, c["charge"] - drawn[id] * dt)
+		if drawn[i] > 0.0:
+			c["power"] = drawn[i]
+			c["charge"] = maxf(0.0, c["charge"] - drawn[i] * dt)
 			continue
 		var room: float = (c["capacity"] - c["charge"]) / dt
 		var want := minf(room, c["max_charge"] * c["efficiency"])
 		if want > TOL:
-			var got := _pull(id, want, producers, adj, comps, rem_cap, flow_in, drawn)
+			var got := _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
 			c["charge"] = minf(c["capacity"], c["charge"] + got * dt)
 			c["power"] = -got
-	for id: String in order:
-		var c: Dictionary = comps[id]
+	for i in n:
+		var c: Dictionary = comps[names[i]]
 		match c["kind"]:
 			"producer":
-				c["power"] = drawn[id]
+				c["power"] = drawn[i]
 			"conduit":
-				c["power"] = flow_in[id]
+				c["power"] = flow_in[i]
 		if c["kind"] != "consumer" and c["kind"] != "junction" and c["rated"] > TOL:
 			c["load"] = absf(c["power"]) / c["rated"]
 
 
-## Moves up to `need` delivered power to node `start` from the sources in `pool`. Returns the amount delivered.
-static func _pull(start: String, need: float, pool: Dictionary, adj: Dictionary, comps: Dictionary, rem_cap: Dictionary, flow_in: Dictionary, drawn: Dictionary) -> float:
+## Node indices (position in `order`) and the conduit ends as indices; built once per grid and kept in `cache`.
+static func _topology(comps: Dictionary, order: Array, cache: Dictionary) -> Dictionary:
+	var n := order.size()
+	if cache.get("n", -1) == n and n > 0 and cache["names"][0] == order[0] and cache["names"][n - 1] == order[n - 1]:
+		return cache
+	var nid := {}
+	for i in n:
+		nid[order[i]] = i
+	var from := PackedInt32Array()
+	var to := PackedInt32Array()
+	from.resize(n)
+	to.resize(n)
+	from.fill(-1)
+	to.fill(-1)
+	for i in n:
+		var c: Dictionary = comps[order[i]]
+		if c["kind"] == "conduit":
+			from[i] = nid[c["from"]]
+			to[i] = nid[c["to"]]
+	cache["n"] = n
+	cache["names"] = order.duplicate()
+	cache["from"] = from
+	cache["to"] = to
+	return cache
+
+
+## Moves up to `need` delivered power to node `start` from the sources in `pool` (`members`: the nodes with supply when it was
+## filled). Returns the amount delivered.
+static func _pull(start: int, need: float, pool: Array, members: PackedInt32Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, comps: Dictionary, names: Array, rem_cap: Array, flow_in: Array, drawn: Array) -> float:
 	var got := 0.0
 	var guard := 0
 	while need - got > TOL and guard < 256:
 		guard += 1
-		var found := _find_path(start, pool, adj, comps, rem_cap)
+		if not _has_other_supply(start, pool, members):
+			break  # nothing left to find: the search below would walk the whole graph and return []
+		var found := _find_path(start, pool, adj, cfrom, cto, rem_cap)
 		if found.is_empty():
 			break
-		var src: String = found[0]
+		var src: int = found[0]
 		var path: Array = found[1]
 		var k := path.size()
 		var surv: Array[float] = []
 		surv.resize(k + 1)
 		surv[k] = 1.0
 		for i in range(k - 1, -1, -1):
-			surv[i] = surv[i + 1] * (1.0 - comps[path[i]]["loss"])
+			surv[i] = surv[i + 1] * (1.0 - comps[names[path[i]]]["loss"])
 		var d := minf(need - got, pool[src] * surv[0])
 		for i in k:
 			d = minf(d, rem_cap[path[i]] * surv[i])
 		if d <= TOL:
 			break
 		for i in k:
-			var cid: String = path[i]
+			var cid: int = path[i]
 			var entering := d / surv[i]
 			rem_cap[cid] -= entering
 			flow_in[cid] += entering
 		var draw := d / surv[0]
 		pool[src] -= draw
-		drawn[src] = drawn.get(src, 0.0) + draw
+		drawn[src] += draw
 		got += d
 	return got
 
 
+## True when some source other than `start` still has supply (the condition under which _find_path can succeed).
+static func _has_other_supply(start: int, pool: Array, members: PackedInt32Array) -> bool:
+	for i: int in members:
+		if i != start and pool[i] > TOL:
+			return true
+	return false
+
+
 ## Breadth-first search from `start` over conduits with spare capacity to the nearest node in `pool` with supply left.
-## Returns [source id, conduit ids in flow order (source to start)] or [].
-static func _find_path(start: String, pool: Dictionary, adj: Dictionary, comps: Dictionary, rem_cap: Dictionary) -> Array:
-	var via: Dictionary = {start: ""}
-	var prev: Dictionary = {}
-	var queue: Array[String] = [start]
+## Returns [source index, conduit indices in flow order (source to start)] or [].
+static func _find_path(start: int, pool: Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, rem_cap: Array) -> Array:
+	var count := pool.size()
+	var via := PackedInt32Array()  # conduit used to reach a node; -2 not reached yet, -1 the start
+	var prev := PackedInt32Array()
+	var queue := PackedInt32Array()
+	via.resize(count)
+	via.fill(-2)
+	prev.resize(count)
+	queue.resize(count)
+	via[start] = -1
+	queue[0] = start
 	var head := 0
-	while head < queue.size():
-		var n: String = queue[head]
+	var tail := 1
+	while head < tail:
+		var node := queue[head]
 		head += 1
-		if n != start and pool.get(n, 0.0) > TOL:
+		if node != start and pool[node] > TOL:
 			var path: Array = []
-			var cur := n
+			var cur := node
 			while cur != start:
 				path.append(via[cur])
 				cur = prev[cur]
-			return [n, path]
-		for cid: String in adj.get(n, []):
+			return [node, path]
+		var edges: Variant = adj[node]
+		if edges == null:
+			continue
+		for cid: int in (edges as Array):
 			if rem_cap[cid] <= TOL:
 				continue
-			var cc: Dictionary = comps[cid]
-			var other: String = cc["to"] if cc["from"] == n else cc["from"]
-			if via.has(other):
+			var other: int = cto[cid] if cfrom[cid] == node else cfrom[cid]
+			if via[other] != -2:
 				continue
 			via[other] = cid
-			prev[other] = n
-			queue.append(other)
+			prev[other] = node
+			queue[tail] = other
+			tail += 1
 	return []
 
 
-static func _reaches_source(start: String, present: Dictionary, adj: Dictionary, comps: Dictionary) -> bool:
-	var seen: Dictionary = {start: true}
-	var queue: Array[String] = [start]
+static func _reaches_source(start: int, present: PackedByteArray, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array) -> bool:
+	var seen := PackedByteArray()
+	var queue := PackedInt32Array()
+	seen.resize(present.size())
+	queue.resize(present.size())
+	seen[start] = 1
+	queue[0] = start
 	var head := 0
-	while head < queue.size():
-		var n: String = queue[head]
+	var tail := 1
+	while head < tail:
+		var node := queue[head]
 		head += 1
-		if n != start and present.has(n):
+		if node != start and present[node] == 1:
 			return true
-		for cid: String in adj.get(n, []):
-			var cc: Dictionary = comps[cid]
-			var other: String = cc["to"] if cc["from"] == n else cc["from"]
-			if seen.has(other):
+		var edges: Variant = adj[node]
+		if edges == null:
+			continue
+		for cid: int in (edges as Array):
+			var other: int = cto[cid] if cfrom[cid] == node else cfrom[cid]
+			if seen[other] == 1:
 				continue
-			seen[other] = true
-			queue.append(other)
+			seen[other] = 1
+			queue[tail] = other
+			tail += 1
 	return false
