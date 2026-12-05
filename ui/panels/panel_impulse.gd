@@ -2,6 +2,7 @@ extends PanelBase
 ## Impulse panel: impulse setting, reactors and fuel. Reads the ids of its map entry and `ship.propulsion`.
 
 var _thrust: BarGauge
+var _strip: AnimStrip      # Phase 9 A3: the fusion reactor strip (engines, spare chamber modules, auxiliary generators)
 
 
 func _group_defs() -> Array:
@@ -18,8 +19,20 @@ func _build_controls() -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "reactor_view", "REACTOR VIEW", ReactorView.new(), self, host)
+	c.add_child(_strip)
 	_thrust = kit.gauge("Impulse")
 	c.add_child(_thrust)
+
+
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)
 
 
 func _update_controls(_snap_data: Dictionary) -> void:

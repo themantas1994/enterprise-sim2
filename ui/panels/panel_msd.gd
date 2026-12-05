@@ -4,6 +4,7 @@ extends PanelBase
 
 var _sit: VBoxContainer
 var _ok: Label
+var _strip: AnimStrip
 
 
 const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "external_support", "separated_flight"]
@@ -30,6 +31,9 @@ func _update_controls(snap: Dictionary) -> void:
 
 
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "msd_shield_view", "SHIELDS", ShieldView.new(), self, host)   # Phase 9 A1: compact shield silhouette (the MSD has no ship drawing)
+	c.add_child(_strip)
 	c.add_child(kit.caption("Situation monitor"))
 	_ok = kit.caption("All systems nominal")
 	c.add_child(_ok)
@@ -43,3 +47,12 @@ func _update_extra(snap: Dictionary) -> void:
 		rows.append({"id": id, "caption": UiStatus.pretty(id), "sub": str(comp(id).get("state", "")), "level": level_of(id)})
 	_ok.visible = rows.is_empty()
 	sync_rows(_sit, rows, select)
+
+
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)

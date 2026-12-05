@@ -75,6 +75,8 @@ var _rings: Array[FlowLine] = []
 var _jackets: Array[FlowLine] = []
 var _hubs := {}                        # junction id -> {panel, label}
 var _captions := {}                    # name -> Label
+var _heat_overlay: CoreHeatOverlay        # Phase 9 A2: temperature arc, overload ring, breach countdown, coolant level and heat ticks
+var _heat := {}
 var _hold_by_lost := false
 var _was_frozen := false
 
@@ -172,6 +174,15 @@ func degraded() -> bool:
 	return perf.degraded
 
 
+## Phase 9 A2 (tests and panels): the heat overlay and its model.
+func heat_overlay() -> CoreHeatOverlay:
+	return _heat_overlay
+
+
+func heat_model() -> Dictionary:
+	return _heat
+
+
 func shader_phase() -> float:
 	return float(_mat.get_shader_parameter("phase"))
 
@@ -242,6 +253,9 @@ func _build() -> void:
 		_rings.append(_line(FlowLine.KIND_FIELD, pts, 3.0, _core_art))
 	_particles = _make_particles()
 	_core_art.add_child(_particles)
+	_heat_overlay = CoreHeatOverlay.new()
+	_heat_overlay.name = "heat_overlay"
+	_root.add_child(_heat_overlay)
 	# plasma exit and the two EPS trunks, coolant jackets (full view only)
 	_beam = _line(FlowLine.KIND_PLASMA, [Vector2(60, 0), Vector2(200, 0)], 8.0, _side_art)
 	for pair in [["eps_trunk_a", -1.0], ["eps_trunk_b", 1.0]]:
@@ -350,6 +364,8 @@ func _apply_mode() -> void:
 	if compact:
 		custom_minimum_size.x = UiScale.dp(FULL_MIN_DP.x)
 	_particles.amount = PARTICLES_COMPACT if compact else PARTICLES_FULL
+	if _heat_overlay != null:
+		_heat_overlay.set_model(_heat, compact)
 	_layout()
 	_refresh_particles()
 
@@ -384,8 +400,12 @@ func apply(snap: Dictionary) -> void:
 			tm = {"dir": 0, "rate": 0.0, "state": FlowModel.S_DEAD}
 		(_trunks[id] as FlowLine).apply(tm, clock)
 	var cm := FlowModel.coolant(snap, "coolant_core")
+	_heat = CoreHeatModel.view(snap)
+	var loop_heat: float = float((_heat["loops"] as Dictionary).get("coolant_core", {}).get("heat", 0.0))
 	for j in _jackets:
+		j.set_heat(0.0 if dead_all else loop_heat)
 		j.apply(cm, clock)
+	_heat_overlay.set_model(_heat, compact)
 	FlowIcons.show_kind(_leak_icon, "drip" if cm["state"] == FlowModel.S_LEAK else ("valve" if cm["state"] == FlowModel.S_ISOLATED else ""))
 	var field := float(_m["field"])
 	for r in _rings:
@@ -490,6 +510,7 @@ func _refresh_particles() -> void:
 ## Phase only: called every frame while animating.
 func _push_phase() -> void:
 	var p := clock.phase
+	_heat_overlay.set_phase(p, clock.is_moving())
 	_mat.set_shader_parameter("phase", p)
 	for l: FlowLine in [_matter_line, _anti_line, _beam] + _rings + _jackets + _trunks.values():
 		l.set_phase(p)

@@ -38,7 +38,23 @@ func _build_controls() -> void:
 		add_button("release_" + em, "RELEASE " + em.to_upper(), func() -> void: send_ctl("release_" + em, {"type": "tractor_release", "emitter": em}), UiStatus.CAUTION)
 
 
+var _strip: AnimStrip
+
+
+## Phase 9 A7: the beam strip (DeflectorView) is kept collapsed or open across a rebuild.
+func _local_state() -> Dictionary:
+	return _strip.state() if _strip != null else {}
+
+
+func _set_local_state(d: Dictionary) -> void:
+	if _strip != null:
+		_strip.restore(d)
+
+
 func _build_extra(c: VBoxContainer) -> void:
+	_strip = AnimStrip.new()
+	_strip.setup(kit, "deflector_view", "DEFLECTOR VIEW", DeflectorView.new(), self, host)
+	c.add_child(_strip)
 	add_heading(c, "Navigational deflector")
 	add_seg(c, "gens", "Generators")
 	add_bar(c, "output", "Output")

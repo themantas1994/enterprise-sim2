@@ -383,7 +383,12 @@ func apply(snap: Dictionary) -> void:
 		# a nacelle that is not at warp has no plasma flow, but nothing is broken: idle, not dead (dead only without a nacelles section)
 		_models[PLASMA_IDS[side]] = {"dir": 1, "rate": rate, "state": FlowModel.S_OK if bool(pl["present"]) else FlowModel.S_DEAD}
 	for id: String in _lines:
-		(_lines[id] as FlowLine).apply(_models[id], clock)
+		var line: FlowLine = _lines[id]
+		line.apply(_models[id], clock)
+		if _layer_of[id] == "eps":
+			var hm := EpsHeatModel.view(snap, id)       # Phase 9 A4: heat tint and overload sparks of an EPS conduit
+			line.set_heat(float(hm["heat"]))
+			line.set_sparks(int(hm["sparks"]))
 	_update_visibility()
 	_update_icons()
 	_update_nodes()

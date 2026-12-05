@@ -32,7 +32,7 @@
       "chambers_per_engine": {"value": 3, "source": "D-IMP-009"},
       "state": "online",
       "deck": {"value": 23, "source": "D-IMP-001"},
-      "max_output": {"value": 1500.0, "source": "estimate", "reason": "game-sized; canon impulse figures do not fit the grid (D-IMP-009)"},
+      "max_output": {"value": 1380.0, "source": "estimate", "reason": "115 percent of the 1,200 rated output: no impulse engine may exceed 115 percent (D-IMP-015); game-sized, canon impulse figures do not fit the grid (D-IMP-009)"},
       "rated": {"value": 1200.0, "source": "estimate", "reason": "game-sized (D-IMP-009)"},
       "output": {"value": 1200.0, "source": "estimate", "reason": "rated setting: the impulse system keeps ship power available when the core goes down (D-SAFE-002) (D-IMP-009)"},
       "startup_ticks": {"value": 5, "source": "estimate", "reason": "game tuning (D-IMP-009)"},
@@ -200,6 +200,12 @@
       "from": "eps_node_saucer",
       "to": "life_support",
       "capacity": {"value": 100.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
+    },
+    {
+      "id": "ld_comms_medium",
+      "from": "eps_node_saucer",
+      "to": "comms_medium",
+      "capacity": {"value": 200.0, "source": "estimate", "reason": "load connection, sized above the largest demand (D-EPS-002)"}
     },
     {
       "id": "ld_computer_core_p1",
@@ -396,6 +402,12 @@
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"}
     },
     {
+      "id": "comms_medium",
+      "name": "Subspace communications, medium power",
+      "demand": {"value": 143.0, "source": "D-COMM-001", "reason": "total maximum load of the 20 medium-power transceiver nodes; the draw is this maximum times the mode share (D-COMM-003), recomputed every tick"},
+      "priority": {"value": 7, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"}
+    },
+    {
       "id": "computer_core_p1",
       "name": "Main computer core",
       "demand": {"value": 15.0, "source": "estimate", "reason": "game-sized core load (D-COMP-001)"},
@@ -416,21 +428,21 @@
     {
       "id": "shield_grid",
       "name": "Deflector shield grid",
-      "demand": {"value": 384.0, "source": "D-SHLD-011", "reason": "nominal cruise graviton load, 3 generators x 384 MW; recomputed every tick"},
+      "demand": {"value": 384.0, "source": "D-SHLD-011", "reason": "Cruise load of the saucer grid: 1 of the 3 Cruise generators x 384 MW; the Battle Section grid carries the other 2 (768 MW), together the nominal 1,152 MW; recomputed every tick"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "idf_grid",
       "name": "Inertial damping grid",
-      "demand": {"value": 12.0, "source": "estimate", "reason": "initial: 4 generators x 6 MW, recomputed every tick; see D-IDF-003, D-IDF-004"},
+      "demand": {"value": 12.0, "source": "estimate", "reason": "initial: 2 generators x 6 MW per hull at Cruise (D-IDF-014), recomputed every tick; see D-IDF-003, D-IDF-004"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
     {
       "id": "sif_grid",
       "name": "Structural integrity grid",
-      "demand": {"value": 240.0, "source": "estimate", "reason": "initial: 2 generators x 240 MW, recomputed every tick; see D-SIF-003, D-SIF-004"},
+      "demand": {"value": 240.0, "source": "estimate", "reason": "initial: 1 generator x 240 MW per hull at Cruise (D-SIF-013; section 2.6 says 2, see ADR 0006), recomputed every tick; see D-SIF-003, D-SIF-004"},
       "priority": {"value": 5, "source": "estimate", "reason": "overwritten by the mode profile at start (D-EPS-003)"},
       "hull": {"value": "saucer", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"}
     },
@@ -1300,6 +1312,78 @@
       "count": {"value": 1, "source": "D-NAC-001", "reason": "one of the 18 warp field coils of the nacelle"}
     },
     {
+      "id": "impulse_main_eng_1",
+      "name": "Main impulse engine 1",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_2",
+      "name": "Main impulse engine 2",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_3",
+      "name": "Main impulse engine 3",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_main_eng_4",
+      "name": "Main impulse engine 4",
+      "hull": {"value": "battle", "source": "estimate", "reason": "main engines sit on Deck 23 in the Battle Section (D-IMP-001) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the four main impulse engines (D-IMP-011); a lost engine removes a quarter of the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_1_eng_1",
+      "name": "Saucer impulse engine 1.1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_1_eng_2",
+      "name": "Saucer impulse engine 1.2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 1 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_2_eng_1",
+      "name": "Saucer impulse engine 2.1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "impulse_saucer_2_eng_2",
+      "name": "Saucer impulse engine 2.2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "saucer engines sit on Deck 10 in the Saucer Module (D-IMP-002) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-009", "reason": "one of the two engines of saucer group 2 (D-IMP-012); a lost engine halves the group output (D-REACT-001)"}
+    },
+    {
+      "id": "spare_chamber_1",
+      "name": "Spare reaction chamber module 1",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_2",
+      "name": "Spare reaction chamber module 2",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_3",
+      "name": "Spare reaction chamber module 3",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
+      "id": "spare_chamber_4",
+      "name": "Spare reaction chamber module 4",
+      "hull": {"value": "saucer", "source": "estimate", "reason": "spare modules are placed in the Saucer Module (no deck in the manual) (D-SEP-015, D-REACT-006)"},
+      "count": {"value": 1, "source": "D-IMP-014", "reason": "one of the four spare reaction chamber modules; state only, supplies nothing (D-REACT-003, D-REACT-004)"}
+    },
+    {
       "id": "nacelle_latches_port",
       "name": "Nacelle release latches port",
       "hull": {"value": "battle", "source": "estimate", "reason": "hull of the separation split (Saucer Module or Battle Section) taken from the deck layout (D-SEP-015)"},
@@ -1684,6 +1768,7 @@
         "nav_deflector",
         "phaser_array",
         "life_support",
+        "comms_medium",
         "computer_core_p1",
         "computer_core_p2",
         "computer_core_e1",
@@ -1777,6 +1862,7 @@
         "nav_deflector",
         "phaser_array",
         "life_support",
+        "comms_medium",
         "computer_core_p1",
         "computer_core_p2",
         "computer_core_e1",
@@ -1816,7 +1902,19 @@
         "aux_fusion_2",
         "impulse_drive",
         "deuterium_tank_main",
-        "deuterium_aux_saucer"
+        "deuterium_aux_saucer",
+        "impulse_main_eng_1",
+        "impulse_main_eng_2",
+        "impulse_main_eng_3",
+        "impulse_main_eng_4",
+        "impulse_saucer_1_eng_1",
+        "impulse_saucer_1_eng_2",
+        "impulse_saucer_2_eng_1",
+        "impulse_saucer_2_eng_2",
+        "spare_chamber_1",
+        "spare_chamber_2",
+        "spare_chamber_3",
+        "spare_chamber_4"
       ]
     },
     "sif_idf": {
@@ -2230,7 +2328,7 @@
       "red_lost": {"value": 5, "source": "D-SIF-018"},
       "inertial_cap": {"value": 0.003, "source": "D-SIF-014, D-SIF-015", "reason": "acceleration ratio, 3 g survivable against over 1,000 g at full impulse: with a weak field the speed can change at only this share of the normal slew rate (D-SIF-026: after a total failure the speed is practically fixed)"},
       "min_field": {"value": 0.1, "source": "estimate", "reason": "field strength below which impulse is capped (D-SIF-014)"},
-      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup generators at hot standby draw 20 percent of the rating; the manual gives no standby draw (D-SIF-027)"}
+      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup units and, at Yellow and Red Alert, the main generators beyond the active ones draw 20 percent of the rating at hot standby; the manual gives no standby draw (D-SIF-027, D-SIF-028)"}
     },
     "idf": {
       "gen_mw": {"value": 6.0, "source": "D-IDF-003, D-IDF-004", "reason": "12 sources x 0.5 MW"},
@@ -2240,7 +2338,7 @@
       "reduced_total": {"value": 1, "source": "D-IDF-019", "reason": "Reduced Power: one IDF generator feeds the whole spaceframe"},
       "service_ticks": {"value": 432000, "source": "D-IDF-008", "reason": "12 hours at 10 ticks per second"},
       "lag_ticks": {"value": 3, "source": "D-IDF-013", "reason": "295 ms rounded to 3 ticks of 100 ms"},
-      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup generators at hot standby draw 20 percent of the rating; the manual gives no standby draw (D-IDF-022)"}
+      "standby_fraction": {"value": 0.2, "source": "estimate", "reason": "D5: backup units and, at Yellow and Red Alert, the main generators beyond the active ones draw 20 percent of the rating at hot standby; the manual gives no standby draw (D-IDF-022, D-IDF-023)"}
     },
     "propulsion": {
       "warp_max": {"value": 9.6, "source": "D-DESIGN-003"},
@@ -2266,6 +2364,9 @@
       "travel_ticks": {"value": 20, "source": "estimate", "reason": "team travel time (D-DMG-001)"},
       "per_damage_ticks": {"value": 2.5, "source": "estimate", "reason": "extra ticks per missing integrity point (D-DMG-001)"}
     },
+    "comms": {
+      "mode_share": {"value": {"cruise": 0.6, "yellow_alert": 0.8, "red_alert": 1.0, "separated_flight": 1.0, "external_support": 0.6, "reduced_power": 0.2}, "source": "estimate", "reason": "share of the 143 MW maximum (D-COMM-001) drawn by mode; the manual gives a maximum, not a duty (D-COMM-003)"}
+    },
     "modes": {
       "core_frac_cruise": {"value": 0.3, "source": "estimate", "reason": "core setting at cruise below warp as a share of maximum; it shares the load with the main impulse engines (D-CORE-004)"},
       "core_frac_warp": {"value": 0.65, "source": "estimate", "reason": "core setting of the Cruise preset while at warp or warp is set: 3,250 MW with the main impulse covers about 2,980 MW total load at Warp 6, the normal cruising speed (D-DESIGN-001, 15.4; D-CORE-004)"},
@@ -2274,7 +2375,7 @@
       "impulse_cruise_mw": {"value": 1200.0, "source": "estimate", "reason": "main impulse setting at cruise: carries ship power if the core goes down (D-SAFE-002, D-IMP-009)"},
       "reduced_impulse_mw": {"value": 1100.0, "source": "estimate", "reason": "minimum main impulse that covers onboard use (D-MODE-012), game-sized (D-IMP-009)"},
       "phaser_allocation": {"value": {"cruise": 0.1, "yellow_alert": 0.5, "red_alert": 1.0, "reduced_power": 0.0, "external_support": 0.0, "separated_flight": 1.0}, "source": "estimate", "reason": "phaser charge share by mode (D-EPS-003)"},
-      "priorities": {"value": {"cruise": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "yellow_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "red_alert": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "reduced_power": {"antimatter_containment": 0, "life_support": 1, "sif_grid": 2, "idf_grid": 2, "computer_core_p1": 3, "computer_core_p2": 3, "computer_core_e1": 3, "warp_core_aux": 1, "impulse_drive": 5, "shield_grid": 6, "nav_deflector": 7, "warp_nacelle_port": 8, "warp_nacelle_stbd": 8, "phaser_array": 9, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 6}, "external_support": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "separated_flight": {"antimatter_containment": 0, "life_support": 1, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}}, "source": "estimate", "reason": "consumer priorities per mode, lower number = served first; shed lowest priority first (D-EPS-003) (D-EPS-003)"},
+      "priorities": {"value": {"cruise": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "yellow_alert": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "red_alert": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}, "reduced_power": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "sif_grid": 2, "idf_grid": 2, "computer_core_p1": 3, "computer_core_p2": 3, "computer_core_e1": 3, "warp_core_aux": 1, "impulse_drive": 5, "shield_grid": 6, "nav_deflector": 7, "warp_nacelle_port": 8, "warp_nacelle_stbd": 8, "phaser_array": 9, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 6}, "external_support": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "warp_core_aux": 1, "sif_grid": 3, "idf_grid": 3, "shield_grid": 4, "nav_deflector": 5, "impulse_drive": 5, "warp_nacelle_port": 6, "warp_nacelle_stbd": 6, "phaser_array": 8, "antimatter_generator": 9, "sif_grid_battle": 3, "idf_grid_battle": 3, "shield_grid_battle": 4}, "separated_flight": {"antimatter_containment": 0, "life_support": 1, "comms_medium": 7, "computer_core_p1": 2, "computer_core_p2": 2, "computer_core_e1": 2, "sif_grid": 2, "idf_grid": 2, "warp_core_aux": 1, "shield_grid": 3, "phaser_array": 3, "warp_nacelle_port": 4, "warp_nacelle_stbd": 4, "impulse_drive": 4, "nav_deflector": 5, "antimatter_generator": 9, "sif_grid_battle": 2, "idf_grid_battle": 2, "shield_grid_battle": 3}}, "source": "estimate", "reason": "consumer priorities per mode, lower number = served first; shed lowest priority first (D-EPS-003) (D-EPS-003)"},
       "core_frac_separated": {"value": 0.9, "source": "D-MODE-009"},
       "external_aux_mw": {"value": 100.0, "source": "estimate", "reason": "one auxiliary fusion generator on at hard dock (D-MODE-023, D-IMP-010)"},
       "cruise_reference_mw": {"value": 1830.0, "source": "estimate", "reason": "total consumer demand of the ship at the Cruise preset, measured about 1,830 MW; the reference of the 26 percent Reduced Power trigger (D-MODE-014)"},
@@ -2436,8 +2537,9 @@
     "text": "Every value object carries a ledger id (docs/sources.md) or estimate with a one-line reason; see ADR 0002.",
     "documented_simplifications": {
       "fuel_burn": "Manual: a full antimatter load lasts about 3 years (D-FUEL-004), a full deuterium load about 3 years (D-FUEL-009), 7 years at Warp 6 (D-DESIGN-010). Sim: burn follows the delivered power of core and main impulse against nominal_mw (estimate), not the warp factor; nominal_mw is tuned to the 3-year figure.",
-      "backup_reactor_naming": "Manual: backup reactors at hot standby in Yellow and Red Alert (D-MODE-003, D-MODE-008) are the spare reaction chamber modules and auxiliary fusion units (D-IMP-009, D-IMP-010). Sim: the two saucer impulse groups stand in for the backup reactors (one at Yellow, both at Red).",
-      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,500 MW for the main engines (375 MW per engine) and 800 MW per saucer group (400 MW per engine); the engine count is data only.",
+      "backup_reactor_naming": "Manual: backup reactors at hot standby in Yellow and Red Alert (D-MODE-003, D-MODE-008) are the spare reaction chamber modules and auxiliary fusion units (D-IMP-009, D-IMP-010). Sim: the two saucer impulse groups stand in for the backup reactors (one at Yellow, both at Red); the four spare reaction chamber modules (spare_chamber_1..4) only show the state, hot standby in Yellow (spares 1 and 2) and Red (all four), and supply nothing (D-REACT-003, D-REACT-004).",
+      "per_engine_impulse_output": "Manual: 4 main impulse engines and 4 saucer engines in 2 groups of 2, 3 reaction chambers each, 10^8 to 10^11 MW per chamber (D-IMP-009, D-IMP-003, D-IMP-004). Sim: output is game-sized (estimate): 1,200 MW rated and at most 1,380 MW (115 percent, D-IMP-015) for the main engines and 800 MW per saucer group. Each engine is a junction component (impulse_main_eng_1..4, impulse_saucer_N_eng_1..2) and the group output scales with the engines whose integrity is above 0 (3 of 4 = 75 percent, D-REACT-001); the three chambers of an engine are not tracked one by one and share the engine state (D-REACT-002).",
+      "comms_single_hull": "Manual: the 20 medium-power communications nodes are spread over the hull (D-COMM-001). Sim: one consumer on the saucer node carries the whole 143 MW load, so after separation the Battle Section has no communications load and the saucer carries all of it.",
       "core_rated_vs_separated_flight": "Manual: in Separated Flight (emergency) the core is held at least 90 percent (D-MODE-009). Sim: the core is held at 90 percent of its game maximum of 5,000 MW (D-CORE-004), which is above the game rated 4,000 MW; the core stays with the Battle Section and the saucer runs on its impulse and auxiliary fusion generators.",
       "sensor_blind_by_output": "Manual: about 55 percent of output blinds some sensors, depending on sensor mode and field of view (D-NAVD-010). Sim: wide mode blinds the subspace and gravimetric sensors above 55 percent, narrow mode above 70 percent (estimate, D-NAVD-015); the long-range array sees through the field mesh and is never blind.",
       "bussard_rate": "Manual: gas density only, no collection rate or tank capacity (D-BUSS-001, D-BUSS-007). Sim: collection grows with speed and collector power; the rate, the tank size and the scenario burn factor are estimates.",
@@ -2448,7 +2550,7 @@
       "environment_times": "Manual: reserve 24 h, shelters 36 h, gravity 240 min (D-ENVS-004, D-ENVS-006, D-ENVS-008). Sim: these figures count in sim time (36,000 ticks per hour); atmosphere quality rates and the fire model are estimates (D-ENVS-012, D-FIRE-005).",
       "phaser_standby_levels": "Manual: phasers are at partial or full standby by mode (D-MODE-017, D-MODE-019, D-MODE-020). Sim: cold, partial and full are allocations of 0.1, 0.5 and 1.0 of the phaser power; arrays are counted from the allocation (D-PHAS-013).",
       "torpedo_arming": "Manual: 1.02 s minimum arming time after launch and 1.5 kg charge (D-TORP-005, D-TORP-008). Sim: a launcher is primed with a delay of that length; load and reload times are estimates (D-TORP-013).",
-      "sif_idf_hot_standby": "Manual: SIF and IDF generators sit at hot standby in Alert modes (D-SIF-021, D-IDF-018). Sim: the backup units draw 20 percent of their rating there (estimate rows D-SIF-027, D-IDF-022); all main generators run at alert.",
+      "sif_idf_hot_standby": "Manual: in Alert modes all operational SIF and IDF generators go to hot standby for immediate activation (D-SIF-021, D-IDF-018). Sim: Yellow and Red Alert keep the Cruise number of generators active per hull (1 SIF, 2 IDF) and every other live generator and unused backup unit draws 20 percent of its rating (estimate rows D-SIF-027, D-SIF-028, D-IDF-022, D-IDF-023: the manual gives no standby draw); a standby generator takes over at once when an active one is lost. Not modelled: a start-up delay of the standby generators.",
       "impulse_hot_standby_at_warp": "Manual: one major power system on plus one at standby (D-MODE-016); impulse keeps ship power when the core is down (D-SAFE-002). Sim: the main impulse engine drops to hot standby only while the core carries the load at warp (core online in warp mode and its setpoint times the capacity factors covers every consumer demand) and takes over again on core loss or ejection; the saucer reactors stay as they were.",
       "automatic_core_ejection": "Manual: the core is ejected when the safety forcefield is breached or damage threatens the SIF (D-SAFE-003, D-SAFE-004, D-SAFE-009). Sim: automatic ejection when the containment field has fallen to 20 percent (D-SAFE-013), the annular forcefield is not holding and the ejection system is powered; the SIF-threat trigger (D-SAFE-004) is not modelled.",
       "nacelle_loss": "Manual: loss of a nacelle at warp tears the ship apart; the controller retunes the field after separation for the changed shape (D-NAC-014). Sim: the ship is destroyed (nacelle_loss_at_warp) when a nacelle is lost while any hull holds warp, also after separation; nacelles below half power drop the ship out of warp instead (field collapse, not dissociation); the retune only blocks changes of the warp factor for 10 s after separation.",

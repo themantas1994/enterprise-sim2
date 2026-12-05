@@ -43,6 +43,8 @@ extends RefCounted
 ##     separated_flight. Raw hooks for tests and scenarios (send_debug only): fire_ignite {zone, level},
 ##     latent_fault {target, amount, at}, nacelle_fault {target, rate}. Phase 7 (ADR 0004): save(), from_save(d,
 ##     ship_raw), start_free_play(seed), officer_available {officer, value}.
+## Phase 9 (K1): ship.reactors = per-engine state of the impulse groups, spare modules and auxiliary generators (ReactorBankSystem);
+##   a group's output scales with its engines whose integrity is above 0 (ids impulse_main_eng_N, impulse_saucer_G_eng_N, spare_chamber_N).
 ## snapshot().ship also has nacelles, deflector, tractor, rcs, separation, computer, weapons, environment and `log`.
 
 const DEFAULT_SHIP := "res://ships/1701d.json"
@@ -78,10 +80,12 @@ var shields: ShieldSystem
 var propulsion: PropulsionSystem
 var dc: DamageControlSystem
 var nacelles: NacelleSystem
+var reactor_bank: ReactorBankSystem
 var deflector: DeflectorSystem
 var separation: SeparationSystem
 var computer: ComputerSystem
 var weapons: WeaponsSystem
+var comms: CommsSystem
 var environment: EnvironmentSystem
 var free_play: FreePlaySystem
 var systems: Array = []
@@ -148,14 +152,16 @@ func _build_state() -> void:
 	propulsion = PropulsionSystem.new()
 	dc = DamageControlSystem.new()
 	nacelles = NacelleSystem.new()
+	reactor_bank = ReactorBankSystem.new()
 	deflector = DeflectorSystem.new()
 	separation = SeparationSystem.new()
 	computer = ComputerSystem.new()
 	weapons = WeaponsSystem.new()
+	comms = CommsSystem.new()
 	environment = EnvironmentSystem.new()
 	free_play = FreePlaySystem.new()
 	log_entries = []
-	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, deflector, separation, propulsion, weapons, environment, dc, free_play]
+	systems = [modes, computer, warp, fuel, coolant, sif_idf, shields, nacelles, reactor_bank, deflector, separation, propulsion, weapons, comms, environment, dc, free_play]
 	for s: ShipSystem in systems:
 		s.setup(self)
 

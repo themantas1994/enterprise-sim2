@@ -31,6 +31,9 @@ var kind := KIND_EPS
 var _mat: ShaderMaterial
 var _state := 2
 var _still := false
+var _moving := false               # the clock was moving at the last apply (sparks flicker only then)
+var _heat := 0.0                   # Phase 9 heat tint, 0..1 (set_heat)
+var _sparks: FlowSparks            # Phase 9 A4 spark marks, created on first use
 var _speed := 0.0                  # signed dash periods per loop (speed_k)
 var _last_phase := -1.0
 var _offset := 0.0                 # dash pattern shift in periods, 0..1: advanced by speed times the phase moved, so a change of
@@ -113,7 +116,44 @@ func configure(pts: PackedVector2Array, line_kind: String, line_width: float) ->
 		length += pts[i].distance_to(pts[i - 1])
 	_mat.set_shader_parameter("len_px", maxf(length, 1.0))
 	_mat.set_shader_parameter("width_px", line_width)
-	_mat.set_shader_parameter("color", kind_color(line_kind))
+	_mat.set_shader_parameter("color", _tinted(line_kind, _heat))
+
+
+## Heat tint (Phase 9, A2 and A4): the base colour moves toward amber at heat 0.5 and red at 1.0. A tint is never the only cue: the owner also
+## draws heat ticks or sparks, and overload keeps its hatching.
+static func _tinted(k: String, heat: float) -> Color:
+	var h := clampf(heat, 0.0, 1.0)
+	return kind_color(k).lerp(TngTokens.AMBER, clampf(h * 2.0, 0.0, 1.0)).lerp(TngTokens.RED, clampf(h * 2.0 - 1.0, 0.0, 1.0))
+
+
+func set_heat(heat: float) -> void:
+	_heat = clampf(heat, 0.0, 1.0)
+	_mat.set_shader_parameter("color", _tinted(kind, _heat))
+
+
+func heat() -> float:
+	return _heat
+
+
+## Phase 9 A4: `n` zigzag spark marks along the line (0 removes them). They flicker with the phase while moving and all show in the still picture.
+func set_sparks(n: int) -> void:
+	if n > 0 and _sparks == null:
+		_sparks = FlowSparks.new()
+		_sparks.configure(points)
+		add_child(_sparks)
+	if _sparks != null:
+		if _sparks.points != points:
+			_sparks.configure(points)
+		_sparks.set_count(n)
+		_sparks.visible = n > 0
+
+
+func spark_count() -> int:
+	return _sparks.count if _sparks != null else 0
+
+
+func visible_sparks() -> int:
+	return _sparks.visible_marks() if _sparks != null and _sparks.visible else 0
 
 
 func _apply_dead() -> void:
@@ -139,12 +179,17 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 	_mat.set_shader_parameter("still", _still)
 	_mat.set_shader_parameter("phase", clock.phase)
 	_advance(clock.phase)
+	if _sparks != null:
+		_moving = clock.is_moving()
+		_sparks.set_phase(clock.phase, not _still and _moving)
 
 
 ## Only the animation phase (a view that animates every frame calls this instead of apply).
 func set_phase(p: float) -> void:
 	_mat.set_shader_parameter("phase", p)
 	_advance(p)
+	if _sparks != null:
+		_sparks.set_phase(p, not _still and _moving)
 
 
 func _advance(p: float) -> void:
