@@ -15,6 +15,10 @@ extends ShipSystem
 ## facing by a step each shot; its drain depends on how well its adapted frequency and modulation match the
 ## shield's (D-SHLD-019 reversed for the attacker, D-BORG-001, D-BORG-002, D-BORG-003). The Borg move a fixed step
 ## towards the shield setting after each shot, so a changed setting buys a few shots.
+## Shields can be raised or lowered by the player (`raised`, command shield_set_raised {value bool}); lowered, no
+## generator runs, nothing is drawn and the facings fall to zero. A change into yellow or red alert raises them again
+## (an alert raises the shields). `targets` is the per-facing level the grid is commanded to hold, so a display can tell
+## the low cruise level from a collapse.
 ## Commands: shield_set {frequency?, modulation?}, shield_set_weights {fore, aft, port, stbd},
 ## shield_set_level {value 0.85..1} (the level used at yellow and red alert; below 85% is rejected),
 ## shield_compensation_set {value bool} (D3): software compensation of the shield/warp coupling (D-SHLD-020) is on by default;
@@ -47,6 +51,9 @@ var weights: Dictionary = {"fore": 0.25, "aft": 0.25, "port": 0.25, "stbd": 0.25
 var levels: Dictionary = {"fore": 0.0, "aft": 0.0, "port": 0.0, "stbd": 0.0}
 var alert_level: float = 0.85
 var compensation: bool = true
+var raised: bool = true
+var prev_mode: String = "cruise"
+var targets: Dictionary = {"fore": 0.0, "aft": 0.0, "port": 0.0, "stbd": 0.0}
 var strength: float = 0.0
 var output_level: float = 0.0  # delivered share of rated output, 0..1
 var capacity: float = 1.0
@@ -115,6 +122,13 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			for k: String in FACINGS:
 				weights[k] = w[k] / total
 			return ok()
+		"shield_set_raised":
+			var er := chk_bool(cmd)
+			if er != "":
+				return no(er)
+			raised = cmd["value"]
+			rt.event("shields_raised" if raised else "shields_lowered", {})
+			return ok()
 		"shield_compensation_set":
 			var ec := chk_bool(cmd)
 			if ec != "":
@@ -150,6 +164,9 @@ func _pf_total() -> float:
 
 func update(_snap: Dictionary) -> void:
 	var mode: String = rt.modes.eff_mode()
+	if mode != prev_mode and (mode == "yellow_alert" or mode == "red_alert"):
+		raised = true  # an alert raises the shields
+	prev_mode = mode
 	var n: int = int(rt.tune("shields", "cruise_gens"))
 	var lvl := float(rt.tune("shields", "cruise_level"))  # displayed level
 	var draw := 1.0  # share of rated power drawn: nominal cruise graviton load (D-SHLD-011)
@@ -160,6 +177,8 @@ func update(_snap: Dictionary) -> void:
 		n = int(rt.tune("shields", "max_gens"))
 	elif mode == "reduced_power":
 		n = int(rt.tune("shields", "reduced_gens"))
+	if not raised:
+		n = 0
 	var avail: Array = []
 	for id: String in ORDER:
 		if rt.alive(id):
@@ -180,7 +199,7 @@ func update(_snap: Dictionary) -> void:
 	var backup_mw := float(backups_used) * float(rt.tune("shields", "backup_fraction")) * per_gen
 	want[0] += backup_mw * 0.5  # backup units are shared between the hulls (estimate, D-SEP-015)
 	want[1] += backup_mw * 0.5
-	if mode == "yellow_alert":
+	if mode == "yellow_alert" and raised:
 		for id: String in SECONDARY_STANDBY:
 			if rt.alive(id):
 				want[1] += gen_mw * float(rt.tune("shields", "yellow_standby_level"))
@@ -188,13 +207,14 @@ func update(_snap: Dictionary) -> void:
 	rt.set_demand(GRIDS[1], want[1])
 	var pf := _pf_total()
 	output_level = lvl * pf * float(active.size()) / float(rt.tune("shields", "max_gens"))
-	capacity = clampf(eff_gens / float(n), 0.0, 1.0)
+	capacity = clampf(eff_gens / float(n), 0.0, 1.0) if n > 0 else 1.0  # lowered: nothing is asked of the generators
 	var norm := lvl / float(rt.tune("shields", "alert_level"))
 	var regen := float(rt.tune("shields", "regen"))
 	var total := 0.0
 	for f: String in FACINGS:
 		var w: float = weights[f]
-		var mx := clampf(4.0 * w * pf * capacity * norm, 0.0, 1.0)
+		targets[f] = clampf(4.0 * w * norm, 0.0, 1.0) if raised else 0.0
+		var mx := clampf(4.0 * w * pf * capacity * norm, 0.0, 1.0) if raised else 0.0
 		if levels[f] > mx:
 			levels[f] = maxf(mx, levels[f] - float(rt.tune("shields", "fall_rate")))
 		else:
@@ -221,6 +241,7 @@ func section() -> Dictionary:
 	return {
 		"frequency": frequency, "modulation": modulation, "weights": weights.duplicate(), "levels": levels.duplicate(),
 		"strength": strength, "capacity": capacity, "alert_level": alert_level, "active_generators": active.duplicate(),
+		"raised": raised, "targets": targets.duplicate(),
 		"compensation": compensation, "compensation_ok": compensation_ok(), "backup_units_used": backups_used, "borg": borg.duplicate(),
 	}
 

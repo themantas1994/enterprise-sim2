@@ -43,7 +43,12 @@ func rotate_now() -> void:
 	send_ctl("rotate", _freq_mod_cmd(0.0))
 
 
+func _toggle_raised() -> void:
+	send_ctl("raised", {"type": "shield_set_raised", "value": not ship("shields").get("raised", true)})
+
+
 func _build_controls() -> void:
+	add_button("raised", "SHIELDS", _toggle_raised, UiStatus.OK, "UP")
 	add_slider("freq", "Frequency", 0.0, FREQ_RANGE, 1.0, _freq_mod_cmd, 1.0, 0, "", _controls)
 	add_slider("mod", "Modulation", 0.0, FREQ_RANGE, 1.0, _freq_mod_cmd, 1.0, 0, "", _controls)
 	add_button("rotate", "ROTATE", rotate_now, UiStatus.OK, "FREQ + MOD")
@@ -63,6 +68,9 @@ func _build_extra(c: VBoxContainer) -> void:
 
 func _update_controls(_snap_data: Dictionary) -> void:
 	var s := ship("shields")
+	var up: bool = s.get("raised", true)
+	set_button("raised", "SHIELDS", "UP" if up else "DOWN", UiStatus.OK if up else UiStatus.OFF)
+	(_ctl["raised"] as PanelButton).set_toggle_state(up)
 	sync_slider("freq", float(s.get("frequency", 0)))
 	sync_slider("mod", float(s.get("modulation", 0)))
 	var w: Dictionary = s.get("weights", {})
@@ -78,7 +86,7 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	var s := ship("shields")
 	var strength := float(s.get("strength", 0.0))
 	var borg: Dictionary = s.get("borg", {})
-	var text := "%d%%" % int(round(strength * 100.0))
+	var text := "%d%%" % int(round(strength * 100.0)) if s.get("raised", true) else "DOWN"
 	if borg.get("active", false):
 		text += " BORG"
 	_grid.set_reading(strength, 1.0, UiStatus.INFO, text)   # the strength ramps up after a change; no sim warning level exists, so it stays neutral

@@ -13,6 +13,8 @@ extends ShipSystem
 ## factors covers every consumer demand) the main impulse engine sits at hot standby (D-MODE-016); it takes over again on core loss or ejection (D-SAFE-002, event impulse_takeover).
 ## Impulse: fraction 0..1 of normal impulse, which is limited to 0.25 c (D-IMP-006). The SIF and IDF fields limit its
 ## ACCELERATION (slew rate), see SifIdfSystem.accel_ratio; only the failure ladder sets a speed limit.
+## The impulse drive is a sublight drive only: set_impulse is refused while warp is set or running, engaging warp
+## drops the thrust to zero, and at warp the impulse reactors can at most feed the EPS grid (hot standby above).
 ## Commands: set_warp {value}, set_impulse {value}.
 
 const NAC := ["warp_nacelle_port", "warp_nacelle_stbd"]
@@ -78,6 +80,8 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	if type == "set_impulse":
 		if not finite(v) or float(v) < 0.0 or float(v) > 1.0:
 			return no("impulse must be within 0..1")
+		if float(v) > 0.0 and (warp > 0.0 or warp_target > 0.0):
+			return no("the impulse drive is for sublight only; at warp the impulse reactors only feed the EPS grid")
 		if float(v) > rt.sif_idf.speed_limit():
 			return no("SIF failure ladder: impulse limited to the inertially safe speed %s (D-SIF-017)" % str(rt.sif_idf.speed_limit()))
 		if float(v) > 0.0 and not rt.fuel.impulse_fuel_ok():
@@ -105,8 +109,10 @@ func update(_snap: Dictionary) -> void:
 			rt.event("high_warp_limit", {})
 	warp = move_toward(warp, warp_target, float(rt.tune("propulsion", "warp_slew")))
 	impulse_target = minf(impulse_target, rt.sif_idf.speed_limit())
-	if not rt.fuel.impulse_fuel_ok():
-		impulse_target = 0.0
+	if not rt.fuel.impulse_fuel_ok() or warp > 0.0 or warp_target > 0.0:
+		impulse_target = 0.0  # sublight drive only: no thrust while warp is set
+	if warp > 0.0:
+		impulse = 0.0
 	# the fields limit the acceleration (D-SIF-014, D-SIF-015), not the speed: with a weak field the speed changes
 	# only at a share of the normal slew rate and with none it holds (D-SIF-026)
 	impulse = move_toward(impulse, impulse_target, float(rt.tune("propulsion", "impulse_slew")) * rt.sif_idf.accel_ratio())

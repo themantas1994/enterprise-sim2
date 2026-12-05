@@ -119,3 +119,35 @@ func test_borg_match_readout() -> void:
 func test_garbage_input_does_not_throw() -> void:
 	var m := ShieldModel.view({"ship": {"shields": "x", "computer": 5}}, {"ship": 3})
 	assert_str(m["state"]).is_equal("idle")
+
+
+## Bug-fix round: the 5 percent cruise level is what the grid is commanded to hold, not a collapse.
+func test_cruise_level_that_matches_its_target_is_not_a_collapse() -> void:
+	var lv := {"fore": 0.0588, "aft": 0.0588, "port": 0.0588, "stbd": 0.0588}
+	var tg := {"fore": 0.0588, "aft": 0.0588, "port": 0.0588, "stbd": 0.0588}
+	var m := ShieldModel.view(_sh({"levels": lv, "targets": tg, "strength": 0.0588}), {})
+	assert_str(m["state"]).is_equal("normal")
+	assert_bool(m["collapse"]).is_false()
+	assert_array(m["cues"]).is_empty()
+
+
+func test_a_facing_far_below_its_target_still_collapses() -> void:
+	var tg := {"fore": 1.0, "aft": 1.0, "port": 1.0, "stbd": 1.0}
+	var m := ShieldModel.view(_sh({"levels": {"fore": 0.05, "aft": 0.8, "port": 0.8, "stbd": 0.8}, "targets": tg}), {})
+	assert_str(m["state"]).is_equal("failed")
+	assert_bool(m["facings"]["fore"]["collapse"]).is_true()
+
+
+func test_a_zero_weight_facing_at_zero_is_not_a_collapse() -> void:
+	var lv := {"fore": 0.9, "aft": 0.0, "port": 0.0, "stbd": 0.0}
+	var tg := {"fore": 1.0, "aft": 0.0, "port": 0.0, "stbd": 0.0}
+	var m := ShieldModel.view(_sh({"levels": lv, "targets": tg}), {})
+	assert_bool(m["collapse"]).is_false()
+
+
+func test_lowered_shields_read_as_down_not_lost() -> void:
+	var lv := {"fore": 0.3, "aft": 0.3, "port": 0.3, "stbd": 0.3}
+	var m := ShieldModel.view(_sh({"raised": false, "capacity": 1.0, "levels": lv, "targets": {"fore": 0.0, "aft": 0.0, "port": 0.0, "stbd": 0.0}}), {})
+	assert_str(m["state"]).is_equal("idle")
+	assert_str(m["cues"][0]["text"]).is_equal("SHIELDS DOWN")
+	assert_bool(m["flicker"]).is_false()

@@ -902,3 +902,19 @@ Tests added or changed: `test_power_budget` 8, `test_reactor_bank`, `test_comms`
 Screenshots: every one of the 266 final images was opened by Mae at least once (desktop 123, phone 143); the last render of the shield and Master Systems Display shots came after Mae's last pass and I opened two of them myself.
 
 Not verified: the Android emulator and APK install (no /dev/kvm here); phone performance (Xvfb software-GL frame time is a proxy only); Windows and Android runtime behaviour (exports only); real touch input; the signed AAB build (see above); GPU particles on a phone.
+
+
+## Bug-fix round before Phase 10 (2026-12-05)
+
+Six bugs reported by Paulo, each investigated before any change (systematic debugging). Tests first: `tests/systems/test_bugfix_round.gd` (14 cases), `tests/ui/test_bugfix_panels.gd` (8), four more in `tests/ui/test_shield_model.gd`.
+
+| report | root cause found | fix |
+|---|---|---|
+| shields cannot be switched off or on easily | no such control: shield state followed the alert mode only | `shield_set_raised {value}` command, `raised` and `targets` in `ship.shields`; a change into yellow or red alert raises them again; SHIELDS UP/DOWN toggle on the Shields panel; lowered = no generators, no draw, facings fall to zero |
+| after warp the shields "collapse and do not recover" | **not reproduced in the sim**: green, yellow and red alert held full delivered power through warp 6 and the drop out of warp (the new test `test_shields_survive_a_warp_cycle_in_every_alert` pins this). The shield view called the 5.9 percent cruise level a COLLAPSE (every facing below 0.10), permanently in green | collapse now also needs the facing below half of its commanded level (`COLLAPSE_FRAC`, ledger D-ANIM-032); a lowered shield reads SHIELDS DOWN, not LOST |
+| impulse engines try to push the ship at warp | `set_impulse` was accepted at warp and the thrust ran on | `set_impulse` above 0 is refused while warp is set or running; engaging warp drops the thrust to 0; the Impulse panel locks its slider and says the reactors feed the EPS grid at warp (the hot standby rule D4 is unchanged) |
+| repair crews have no progress bar or countdown | the sim gave only a static ETA for the whole job; the panel showed no progress | teams and queue rows carry `left` and `total` ticks; a progress bar per team and "N s left" on the team tile and the queue row (rounded up) |
+| pods and tanks always 100 percent | the burn is real: the main tank is tuned to last 3 years (D-FUEL-004) and a pod loses about 5e-6 m3 per tick, and the tiles show one decimal | gauges for antimatter, main and aux deuterium and the Bussard tank with 3 decimals, plus the time the main tank lasts |
+| Bussard and generator feel like they do nothing | at a standstill the collectors scoop nothing, a full main tank accepts no transfer, and the generator only tops up the tiny burn; none of it was shown | `generator_state`, `bussard_state`, `bussard_transfer_m3h` in `ship.fuel`; the panel says why (NO SPEED, MAIN TANK FULL, NO POWER, ...) |
+
+Found and left (for Paulo to decide): at yellow alert `set_warp` is accepted, but the core sits at its 20 percent setpoint, the nacelles are shed at tick 1 and warp drops at once with the event "nacelles below half power"; it works with core output raised. Burn is real time (3 years of deuterium), so the fuel levels move slowly: a time-compression control would make the generator and the Bussard collectors matter in play; that is a Phase 10 design question. Adding fields to system state changes the save shape: saves from before this round load as "damaged save" (`SAVE_VERSION` stays 1, as in earlier phases).
