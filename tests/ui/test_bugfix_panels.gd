@@ -130,3 +130,43 @@ func test_endurance_uses_the_largest_sensible_unit() -> void:
 	assert_str(FuelPanel.lasts(62500.0, 2.38)).contains("YEARS")
 	assert_str(FuelPanel.lasts(100.0, 1.0)).contains("DAYS")
 	assert_str(FuelPanel.lasts(10.0, 1.0)).contains("HOURS")
+
+
+# --- overdrive and warp stress ------------------------------------------------------------------------------------
+
+func test_overdrive_toggle_sends_the_command_and_opens_the_slider_range() -> void:
+	var m := await _mount("warp_core")
+	var b := m[0].find_child("ctl_overdrive", true, false) as PanelButton
+	assert_object(b).is_not_null()
+	assert_str(b.sub_caption).is_equal("SAFE")
+	var s := m[0].find_child("ctl_warp", true, false) as PanelSlider
+	assert_float(s.max_value).is_equal_approx(9.6, 0.0001)
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "warp_overdrive_set", "value": true})
+	m[1].ship_extra["propulsion"]["overdrive"] = true
+	m[2].step_once()
+	assert_str(b.sub_caption).is_equal("ARMED")
+	assert_float(s.max_value).is_equal_approx(9.975, 0.0001)
+	m[1].ship_extra["propulsion"]["overdrive"] = false
+	m[2].step_once()
+	assert_float(s.max_value).is_equal_approx(9.6, 0.0001)
+
+
+func test_warp_stress_bar_and_cause_are_shown() -> void:
+	var m := await _mount("warp_core")
+	m[1].ship_extra["propulsion"].merge({"warp_stress": 0.62, "stress_cause": "both", "overdrive": true}, true)
+	m[2].step_once()
+	var bar := m[0]._gg["stress"] as BarGauge
+	assert_float(bar.fraction()).is_equal_approx(0.62, 0.001)
+	assert_str(bar.value_text).is_equal("62%")
+	assert_str(m[0]._ro["stress_why"].value_text).contains("OVERDRIVE")
+	m[1].ship_extra["propulsion"].merge({"warp_stress": 0.0, "stress_cause": "none"}, true)
+	m[2].step_once()
+	assert_str(m[0]._ro["stress_why"].value_text).is_equal("NONE")
+
+
+func test_deflector_panel_shows_protection() -> void:
+	var m := await _mount("deflector")
+	m[1].ship_extra["deflector"]["protection"] = 0.8
+	m[2].step_once()
+	assert_str((m[0]._gg["protection"] as BarGauge).value_text).is_equal("80%")
