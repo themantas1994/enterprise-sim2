@@ -170,3 +170,38 @@ func test_deflector_panel_shows_protection() -> void:
 	m[1].ship_extra["deflector"]["protection"] = 0.8
 	m[2].step_once()
 	assert_str((m[0]._gg["protection"] as BarGauge).value_text).is_equal("80%")
+
+
+func test_override_toggle_and_computer_status_lines() -> void:
+	var m := await _mount("warp_core")
+	var b := m[0].find_child("ctl_override", true, false) as PanelButton
+	assert_object(b).is_not_null()
+	assert_str(b.sub_caption).is_equal("OFF")
+	b.pressed.emit()
+	assert_dict(m[1].commands[-1]).is_equal({"type": "warp_override_set", "value": true})
+	var pr: Dictionary = m[1].ship_extra["propulsion"]
+	pr.merge({"override": true, "warp_stress": 0.9}, true)
+	m[2].step_once()
+	assert_str(b.sub_caption).is_equal("ON")
+	assert_str(m[0]._ro["computer"].value_text).contains("OVERRIDE")
+	pr.merge({"override": false, "throttled": true, "warp_sustained": 9.2}, true)
+	m[2].step_once()
+	assert_str(m[0]._ro["computer"].value_text).is_equal("THROTTLED TO 9.2")
+	pr.merge({"throttled": false, "shutdown_left": 123}, true)
+	m[2].step_once()
+	assert_str(m[0]._ro["computer"].value_text).contains("13 S")   # 12.3 s rounds up
+	pr.merge({"shutdown_left": 0, "warp_stress": 0.0}, true)
+	m[2].step_once()
+	assert_str(m[0]._ro["computer"].value_text).is_equal("NORMAL")
+
+
+func test_last_failure_names_the_mode_and_a_failing_core_advises_ejection() -> void:
+	var m := await _mount("warp_core")
+	assert_str(m[0]._ro["failure"].value_text).is_equal("NONE")
+	var pr: Dictionary = m[1].ship_extra["propulsion"]
+	pr["last_failure"] = {"mode": "conduit_damage", "parts": ["ld_warp_nacelle_port"], "tick": 5, "core": true}
+	m[2].step_once()
+	assert_str(m[0]._ro["failure"].value_text).is_equal("PLASMA CONDUIT, CORE STRESSED")
+	pr["eject_advised"] = true
+	m[2].step_once()
+	assert_str(m[0]._ro["computer"].value_text).contains("EJECT")

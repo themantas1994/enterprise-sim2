@@ -939,3 +939,17 @@ Finding: the allocation slider of the navigational deflector lowered its output 
 - **Power is the real gate:** the grid already gives the nacelles only about 58 percent of what they want at 9.6 with the default priorities (collapse at 50 percent). Holding overdrive needs the nacelles ranked above the shields and the deflector (`set_priority`), which then starves the deflector and adds its own stress; the test `test_overdrive_builds_stress_and_a_full_deflector_does_not` documents this.
 - Tuning: 11 new values in `ships/1701d.json` (`propulsion.*`), all estimates, ledger rows D-OVRD-001 to D-OVRD-006. Tests: `tests/systems/test_warp_stress.gd` (7 cases), 3 added cases in `tests/ui/test_bugfix_panels.gd`.
 - Not decided: whether arming overdrive should rank the nacelles automatically; whether the sensors-blind effect of high output should also be tied to stress; saves from before this change load as "damaged save" (new fields), as with the shield change.
+
+### Overdrive rework after the supplied overview (2026-12-05)
+
+Paulo supplied "Enterprise D Warp Core Overdrive: Expected Behaviour, Limits and Failure Modes" (3 pages, a secondary summary of TNG Technical Manual 5.9 and 5.10 and the Farpoint scene; its page numbers were not checked against the page images) and asked for all five changes of the gap list.
+
+| item | change | ledger |
+|---|---|---|
+| computer throttleback and shutdown | stress 80 percent: the computer throttles the target to the sustainable 9.2 (`warp_throttleback`) and refuses faster speeds; 95 percent: emergency shutdown (`warp_emergency_shutdown`), warp isolated for a 30 s purge, nothing damaged | D-OVRD-007 |
+| command override | `warp_override_set {value}` (only while warp is set; ends with the warp): no throttleback, no shutdown, stress gain x1.5; the warp core panel has an OVERRIDE toggle | D-OVRD-008 |
+| distinct failure modes | random part faults from 60 percent stress (`warp_fault`: coil, injector, plasma conduit, alignment slip); at 100 percent a field failure with one of injector timing (3 injectors), plasma conduit (`ld_warp_nacelle_*`), coil instability (both nacelles and 3 coils each) or field control (dilithium frame and both constrictors, which also caps the alignment); `last_failure {mode, parts, tick, core}`; warp is refused until every part of the chain is above 60 percent | D-OVRD-005, 006 |
+| containment risk | the override heats the core in overdrive (3 per tick at full stress); a failure under override can also hit the core (35 percent: 15 to 25 integrity, +40 heat); a core at 170 or more, or failing, isolates warp whatever the override says (`containment_guard`), and a failing core raises `core_eject_advised` (ejection stays manual or the existing auto-eject) | D-OVRD-010 |
+| speed knee | the overdrive stress gain triples linearly from 9.8 (Farpoint) to 9.975 | D-OVRD-009 |
+
+Tests: `tests/systems/test_warp_stress.gd` (17 cases: each step, the override, every failure mode and its repair, the knee, the guard, the core hit) and 5 in `tests/ui/test_bugfix_panels.gd`. Not done: the animated deflector and core views do not show the new states; the computer does not yet pick a gentler speed than 9.2 for a deflector-caused stress.
