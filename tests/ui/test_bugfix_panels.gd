@@ -109,8 +109,8 @@ func test_fuel_panel_shows_levels_with_decimals_and_states() -> void:
 		"bussard_transfer_m3h": 0.0, "burn_m3h": 2.0,
 	}, true)
 	m[2].step_once()
-	assert_str((m[0]._gg["am"] as BarGauge).value_text).is_equal("2999.500 M3 99.98%")
-	assert_str((m[0]._gg["dmain"] as BarGauge).value_text).is_equal("62499.250 M3 100.00%")
+	assert_str((m[0]._gg["am"] as BarGauge).value_text).is_equal("2999.500 M3")
+	assert_str((m[0]._gg["dmain"] as BarGauge).value_text).is_equal("62499.250 M3")
 	assert_float((m[0]._gg["bussard_bar"] as BarGauge).fraction()).is_equal_approx(12.5 / 600.0, 0.0001)
 	assert_str(m[0]._ro["generator"].value_text).is_equal("MAKING 0.080 M3/H")
 	assert_str(m[0]._ro["bussard"].value_text).is_equal("ON, NO SPEED")

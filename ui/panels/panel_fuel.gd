@@ -97,7 +97,7 @@ static func generator_text(f: Dictionary) -> Array:
 
 func _level_bar(key: String, v: float, max_v: float, decimals: int) -> void:
 	var frac := v / maxf(max_v, 1e-9)
-	set_bar(key, v, max_v, frac_level(frac, 0.5, 0.2), ("%." + str(decimals) + "f M3 %.2f%%") % [v, frac * 100.0])
+	set_bar(key, v, max_v, frac_level(frac, 0.5, 0.2), ("%." + str(decimals) + "f M3") % v)   # the bar itself shows the fraction
 
 
 func _update_extra(_snap_data: Dictionary) -> void:
