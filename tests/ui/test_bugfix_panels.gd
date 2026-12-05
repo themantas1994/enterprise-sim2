@@ -109,11 +109,11 @@ func test_fuel_panel_shows_levels_with_decimals_and_states() -> void:
 		"bussard_transfer_m3h": 0.0, "burn_m3h": 2.0,
 	}, true)
 	m[2].step_once()
-	assert_str((m[0]._gg["am"] as BarGauge).value_text).is_equal("2999.500 M3  99.98%")
-	assert_str((m[0]._gg["dmain"] as BarGauge).value_text).is_equal("62499.250 M3  100.00%")
+	assert_str((m[0]._gg["am"] as BarGauge).value_text).is_equal("2999.500 M3 99.98%")
+	assert_str((m[0]._gg["dmain"] as BarGauge).value_text).is_equal("62499.250 M3 100.00%")
 	assert_float((m[0]._gg["bussard_bar"] as BarGauge).fraction()).is_equal_approx(12.5 / 600.0, 0.0001)
-	assert_str(m[0]._ro["generator"].value_text).is_equal("MAKING 0.080 M3/H OF ANTIMATTER")
-	assert_str(m[0]._ro["bussard"].value_text).contains("NO SPEED")
+	assert_str(m[0]._ro["generator"].value_text).is_equal("MAKING 0.080 M3/H")
+	assert_str(m[0]._ro["bussard"].value_text).is_equal("ON, NO SPEED")
 	assert_str(m[0]._ro["bussard_flow"].value_text).is_equal("IDLE")
 	assert_str(m[0]._ro["endurance"].value_text).contains("YEARS")
 
@@ -122,7 +122,7 @@ func test_bussard_waits_when_the_main_tank_is_full() -> void:
 	var m := await _mount("fuel")
 	m[1].ship_extra["fuel"].merge({"deuterium_main_m3": 62500.0, "deuterium_main_max_m3": 62500.0, "bussard_tank_m3": 40.0, "bussard_transfer_m3h": 0.0}, true)
 	m[2].step_once()
-	assert_str(m[0]._ro["bussard_flow"].value_text).is_equal("WAITING: MAIN TANK FULL")
+	assert_str(m[0]._ro["bussard_flow"].value_text).is_equal("MAIN TANK FULL")
 
 
 func test_endurance_uses_the_largest_sensible_unit() -> void:

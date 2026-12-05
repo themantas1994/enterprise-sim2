@@ -35,13 +35,13 @@ func _build_extra(c: VBoxContainer) -> void:
 	_pods = kit.gauge("Pod integrity")
 	c.add_child(_pods)
 	# the real levels: a full tank is tuned to last years, so the gauges show enough decimals to see the burn
-	add_bar(c, "am", "Antimatter, all pods")
-	add_bar(c, "dmain", "Deuterium, main tank")
-	add_bar(c, "daux", "Deuterium, saucer aux")
-	add_bar(c, "bussard_bar", "Bussard holding tank")
+	add_bar(c, "am", "Antimatter")
+	add_bar(c, "dmain", "Main deuterium")
+	add_bar(c, "daux", "Aux deuterium")
+	add_bar(c, "bussard_bar", "Bussard store")
 	add_ro(c, "bussard", "Bussard")
 	add_ro(c, "bussard_level", "Bussard tank")
-	add_ro(c, "bussard_flow", "Bussard to main tank")
+	add_ro(c, "bussard_flow", "Bussard flow")
 	add_ro(c, "generator", "Generator")
 	add_ro(c, "gen_rate", "Generator rate")
 	add_ro(c, "burn", "Burn")
@@ -72,32 +72,32 @@ static func bussard_text(f: Dictionary) -> Array:
 		"collecting":
 			return ["ON %.3f M3/H" % rate, UiStatus.OK]
 		"no_speed":
-			return ["ON, NO SPEED: NOTHING TO SCOOP", UiStatus.CAUTION]
+			return ["ON, NO SPEED", UiStatus.CAUTION]
 		"no_power":
-			return ["ON, COLLECTORS UNPOWERED", UiStatus.CAUTION]
+			return ["ON, NO POWER", UiStatus.CAUTION]
 	if float(f.get("bussard_tank_m3", 0.0)) >= float(f.get("bussard_tank_max_m3", 1.0e12)) - 1e-6:
-		return ["OFF, HOLDING TANK FULL", UiStatus.INFO]
+		return ["OFF, TANK FULL", UiStatus.INFO]
 	return ["OFF", UiStatus.OFF]
 
 
 static func generator_text(f: Dictionary) -> Array:
 	match str(f.get("generator_state", "off")):
 		"producing":
-			return ["MAKING %.3f M3/H OF ANTIMATTER" % float(f.get("generator_rate_m3h", 0.0)), UiStatus.OK]
+			return ["MAKING %.3f M3/H" % float(f.get("generator_rate_m3h", 0.0)), UiStatus.OK]
 		"pods_full":
-			return ["PODS FULL, NOTHING TO MAKE", UiStatus.INFO]
+			return ["PODS FULL", UiStatus.INFO]
 		"no_power":
-			return ["ON, NO POWER", UiStatus.CAUTION]
+			return ["NO POWER", UiStatus.CAUTION]
 		"no_deuterium":
-			return ["ON, NO DEUTERIUM", UiStatus.CAUTION]
+			return ["NO DEUTERIUM", UiStatus.CAUTION]
 		"ejected":
-			return ["PODS EJECTED, NOTHING TO FILL", UiStatus.ALARM]
+			return ["PODS EJECTED", UiStatus.ALARM]
 	return ["OFF", UiStatus.OFF]
 
 
 func _level_bar(key: String, v: float, max_v: float, decimals: int) -> void:
 	var frac := v / maxf(max_v, 1e-9)
-	set_bar(key, v, max_v, frac_level(frac, 0.5, 0.2), ("%." + str(decimals) + "f M3  %.2f%%") % [v, frac * 100.0])
+	set_bar(key, v, max_v, frac_level(frac, 0.5, 0.2), ("%." + str(decimals) + "f M3 %.2f%%") % [v, frac * 100.0])
 
 
 func _update_extra(_snap_data: Dictionary) -> void:
@@ -111,7 +111,7 @@ func _update_extra(_snap_data: Dictionary) -> void:
 	if xfer > 0.0:
 		set_ro("bussard_flow", "%.1f M3/H" % xfer, UiStatus.OK)
 	elif float(f.get("bussard_tank_m3", 0.0)) > 0.0 and room <= 1e-6:
-		set_ro("bussard_flow", "WAITING: MAIN TANK FULL", UiStatus.INFO)
+		set_ro("bussard_flow", "MAIN TANK FULL", UiStatus.INFO)
 	else:
 		set_ro("bussard_flow", "IDLE", UiStatus.OFF)
 	if f.has("antimatter_max_m3"):

@@ -38,7 +38,9 @@ static func ship_extra() -> Dictionary:
 		"propulsion": {"warp": 6.0, "impulse": 0.0, "nav_deflector_mw": 300.0, "nacelle_power": 100.0, "warp_target": 6.0, "coupling_loss_pct": 4.5, "impulse_main_state": "hot_standby"},
 		"shields": {"compensation": true, "compensation_ok": true},
 		"warp": {"forcefield_on": true, "mode": "power", "stage": "online", "eject_ready": true, "auto_eject": false, "breach": false, "step": 3},
-		"fuel": {"generator_on": false, "bussard_on": false, "bussard_rate_m3h": 0.5, "bussard_tank_m3": 12.5, "generator_rate_m3h": 0.04, "burn_m3h": 0.03, "pods_ejected": false},
+		"fuel": {"generator_on": false, "bussard_on": false, "bussard_rate_m3h": 0.5, "bussard_tank_m3": 12.5, "generator_rate_m3h": 0.04, "burn_m3h": 0.03, "pods_ejected": false,
+			"antimatter_m3": 2999.99995, "antimatter_max_m3": 3000.0, "deuterium_main_m3": 62499.99943, "deuterium_main_max_m3": 62500.0, "deuterium_aux_m3": 3615.5, "deuterium_aux_max_m3": 3616.0,
+			"bussard_tank_m3": 12.5, "bussard_tank_max_m3": 600.0, "generator_state": "producing", "bussard_state": "no_speed", "bussard_transfer_m3h": 0.0},
 		"nacelles": {
 			"port": {"attached": true, "coils_ok": 17, "inj_hz": 42.0, "inj_open_ns": 33.0, "plasma_flow": 0.7, "coil_heat": 0.9, "wear": 0.2, "injectors_closed": false},
 			"stbd": {"attached": true, "coils_ok": 18, "inj_hz": 0.0, "inj_open_ns": 0.0, "plasma_flow": 0.0, "coil_heat": 0.1, "wear": 0.9, "injectors_closed": true},
