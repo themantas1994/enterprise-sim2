@@ -44,8 +44,18 @@ for s in "${shards[@]}"; do
   cases=$((cases + n))
   echo "shard $s exit $code  $n cases  ${stat:-no statistics line}"
   [ "$code" = 0 ] || rc=1
+  # GdUnit can print "Abnormal exit" or discovery errors and still exit 0: never accept that as a pass
+  if [ "$n" -eq 0 ] || sed 's/\x1b\[[0-9;]*m//g' "build/par-logs/shard-$s.log" | grep -a -q -E "Abnormal exit|Script errors were detected|Parse Error|Compile Error"; then
+    echo "shard $s: no cases ran or the log holds script errors (see build/par-logs/shard-$s.log)" >&2
+    rc=1
+  fi
 done
 sed 's/\x1b\[[0-9;]*m//g' build/par-logs/shard-*.log | grep -a -E " > test_.* FAILED" | sed 's/^ *//' || true
-echo "cases run: $cases (test functions in tests/: $(grep -rE '^\s*func test_' tests --include=*.gd | wc -l))"
+funcs=$(grep -rE '^\s*func test_' tests --include=*.gd | wc -l)
+echo "cases run: $cases (test functions in tests/: $funcs)"
+if [ "$cases" -ne "$funcs" ]; then
+  echo "cases run differ from the test functions: some test did not run (or a case is parameterised: check the logs)" >&2
+  rc=1
+fi
 echo "wall time $(( $(date +%s) - started )) s"
 exit "$rc"
