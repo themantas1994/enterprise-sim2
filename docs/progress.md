@@ -970,4 +970,11 @@ Paulo's brief: make Free Play the main experience: choose the start, run the equ
 
 ### Notes
 - Station panels (MSD, EPS and the rest) get the dock text and trends, not map halos: only the flow map draws the grid.
-- Verification results are in the section below once the full run is done.
+
+### Verification (Phase 10)
+| step | result |
+|---|---|
+| `check_sim_purity.sh`, `check_ship_sources.py`, `selftest_checks.sh`, `test_shards.sh --check` | all OK (83 test files) |
+| `scripts/run_tests_parallel.sh` (3 shards) | exit 0, 889 of 889 cases, 0 failures; 843 s |
+| `scripts/export.sh linux`, headless start for 120 frames | export exit 0; no errors printed |
+| Not done | hand play-through of the UI by screenshot, phone device or emulator, Windows/Android builds |
