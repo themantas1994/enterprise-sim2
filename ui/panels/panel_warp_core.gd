@@ -38,7 +38,7 @@ func _core_cmd(key: String, type: String) -> void:
 
 
 func _on_eject() -> void:
-	if tick_now() - _arm_tick <= EJECT_ARM_TICKS:
+	if _within(_arm_tick, EJECT_ARM_TICKS):
 		_arm_tick = -1000
 		_core_cmd("eject", "reactor_eject")
 	else:
@@ -117,7 +117,7 @@ func _update_controls(_snap_data: Dictionary) -> void:
 	var on := UiStatus.OK
 	set_toggle("field", "FIELD", w.get("forcefield_on", false), on)
 	set_button("mode", "MODE", str(w.get("mode", "")), UiStatus.INFO)
-	var armed := tick_now() - _arm_tick <= EJECT_ARM_TICKS
+	var armed := _within(_arm_tick, EJECT_ARM_TICKS)
 	set_button("eject", "CONFIRM EJECT" if armed else "EJECT", "", UiStatus.ALARM if armed else UiStatus.CAUTION)
 	var loop := id_with("coolant")
 	if loop != "":
