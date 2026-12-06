@@ -2,17 +2,15 @@ extends GdUnitTestSuite
 ## Phase 9 A4: EpsHeatModel (pure), the spark marks and the heat tint of an EPS conduit on FlowLine and FlowMap.
 
 const F := preload("res://tests/ui/anim_fixtures.gd")
-const SET_PATH := "user://test_eps_heat_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _snap(id: String, temp: float, load_value: float, state: String = "ok") -> Dictionary:

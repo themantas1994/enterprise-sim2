@@ -8,9 +8,10 @@ dir="${1:-sim}"
 [ -d "$dir" ] || { echo "no such dir: $dir" >&2; exit 2; }
 fail=0
 check() { # $1 = description, $2 = extended regex
-  if grep -rnE --include='*.gd' --include='*.tscn' --include='*.tres' "$2" "$dir"; then
-    echo "FAIL: $1" >&2; fail=1
-  fi
+  local rc=0
+  grep -rnE --include='*.gd' --include='*.tscn' --include='*.tres' "$2" "$dir" || rc=$?
+  if [ "$rc" -eq 0 ]; then echo "FAIL: $1" >&2; fail=1
+  elif [ "$rc" -ne 1 ]; then echo "FAIL: grep error $rc while checking: $1" >&2; fail=1; fi
 }
 check "forbidden engine reference (Control, CanvasItem, Input, get_tree, Time)" '\b(Control|CanvasItem|Input|get_tree|Time)\b'
 check "sim classes must not extend Node" '^\s*extends\s+Node\b'

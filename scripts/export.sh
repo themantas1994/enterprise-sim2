@@ -50,6 +50,7 @@ for line in sys.stdin:
 '
 }
 run_export() {  # preset, out
+  rm -f "$2"   # a stale file from an earlier run must not pass the "produced a file" test after a failed export
   "$GODOT_BIN" --headless --path . "--export-$mode" "$1" "$2" 2>&1 | mask
   return "${PIPESTATUS[0]}"
 }

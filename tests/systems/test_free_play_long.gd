@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## Survivability over one simulated hour per seed (ADR 0004 section 2 (c)): the scripted player never loses the ship.
-## One test case per seed (each takes about 2.5 minutes).
+## One test case per seed (each takes about 2.5 minutes). Seeds 104 and 105 are in test_free_play_long_b.gd so the two halves run in separate CI shards.
 
 const P := preload("res://tests/systems/free_play_player.gd")
 
@@ -26,10 +26,3 @@ func test_seed_102(timeout := 600000) -> void:
 func test_seed_103(timeout := 600000) -> void:
 	_hour(103)
 
-
-func test_seed_104(timeout := 600000) -> void:
-	_hour(104)
-
-
-func test_seed_105(timeout := 600000) -> void:
-	_hour(105)

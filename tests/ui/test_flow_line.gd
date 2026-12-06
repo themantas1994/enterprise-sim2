@@ -1,18 +1,16 @@
 extends GdUnitTestSuite
 ## Phase 8 Task 5: FlowLine (Line2D + flow shader). The phase is a uniform set from script, never the engine clock.
 
-const SET_PATH := "user://test_flow_line_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const PTS := [Vector2(0, 0), Vector2(100, 0), Vector2(100, 50)]
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _line(kind: String = FlowLine.KIND_EPS) -> FlowLine:

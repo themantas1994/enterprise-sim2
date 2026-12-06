@@ -1,17 +1,15 @@
 extends GdUnitTestSuite
 ## Phase 8 Task 3: AnimClock, the one animation phase accumulator. Wraps at LOOP_SECONDS, frozen under reduced motion or hold.
 
-const SET_PATH := "user://test_anim_clock_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func test_advance_and_wrap() -> void:

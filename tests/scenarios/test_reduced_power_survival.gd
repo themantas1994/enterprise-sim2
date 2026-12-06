@@ -16,34 +16,30 @@ func after_test() -> void:
 	_rt.dispose()
 
 
-func _sc() -> Dictionary:
-	return _rt.snapshot()["ship"]["scenario"]
-
-
 func test_starts_with_a_cold_core_and_too_little_supply() -> void:
 	H.run(_rt, 30)
 	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")
-	var f: Dictionary = _sc()["facts"]
+	var f: Dictionary = H.scenario(_rt)["facts"]
 	assert_bool(f["core_on"]).is_false()
 	assert_float(f["supply_ratio"]).is_less(0.98)
-	assert_str(_sc()["status"]).is_equal("running")
+	assert_str(H.scenario(_rt)["status"]).is_equal("running")
 
 
 func test_win_by_going_to_reduced_power() -> void:
 	H.run(_rt, 10)
 	assert_bool(H.accepted(_rt, {"type": "set_mode", "value": "reduced_power"})).is_true()
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1500)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 1500)
 	assert_int(n).is_less(1500)
-	assert_str(_sc()["status"]).is_equal("won")
-	assert_float(_sc()["facts"]["supply_ratio"]).is_greater_equal(0.98)
-	assert_float(_sc()["facts"]["env_pct"]).is_between(45.0, 55.0)  # D-MODE-025
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
+	assert_float(H.scenario(_rt)["facts"]["supply_ratio"]).is_greater_equal(0.98)
+	assert_float(H.scenario(_rt)["facts"]["env_pct"]).is_between(45.0, 55.0)  # D-MODE-025
 
 
 func test_lose_by_staying_at_full_load() -> void:
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1500)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 1500)
 	assert_int(n).is_less(1500)
-	assert_str(_sc()["status"]).is_equal("lost")
-	assert_str(_sc()["reason"]).contains("collapsed")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["reason"]).contains("collapsed")
 
 
 func test_same_seed_same_run() -> void:

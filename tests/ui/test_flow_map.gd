@@ -3,17 +3,15 @@ extends GdUnitTestSuite
 
 const F := preload("res://tests/ui/anim_fixtures.gd")
 const SHIP := "res://ships/1701d.json"
-const SET_PATH := "user://test_flow_map_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _ship() -> Dictionary:

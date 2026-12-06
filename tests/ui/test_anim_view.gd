@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## Phase 9 L0: AnimView, the base of the new animated strips. A demo subclass stands in for a real view.
 
-const SET_PATH := "user://test_anim_view_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 class DemoView extends AnimView:
@@ -26,13 +26,11 @@ class FakeHost extends Node:
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _view() -> DemoView:

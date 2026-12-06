@@ -8,7 +8,7 @@
 #   - no pull_request_target; no secrets are available to pull requests from forks
 #   - every third-party action is pinned to a full commit SHA (version in the trailing comment)
 #   - no github.* or other untrusted expression is interpolated into `run:`; values go through env
-#   - the Godot download is verified against the official SHA512-SUMS.txt of the same release
+#   - the Godot download is verified against the SHA512 values pinned in scripts/pins.env
 #   - the Android DEBUG keystore is generated inside the job by keytool and never stored in the repo
 #
 # GitHub secrets read ONLY by the `release-android` job, which runs for pushes to main only (set them as environment secrets of an
@@ -29,7 +29,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   GODOT_HOME: ${{ github.workspace }}/.godot-tools
@@ -52,7 +52,7 @@ jobs:
       - name: Test shards cover every test file exactly once
         run: scripts/test_shards.sh --check
 
-  # The suite is split in three parallel shards balanced by measured duration (scripts/test_shards.sh; the static checks job proves that
+  # The suite is split in four parallel shards balanced by measured duration (scripts/test_shards.sh; the static checks job proves that
   # together they run every test file exactly once). One serial run took about 24 minutes, most of it in a few simulated-hour suites.
   test-shard:
     name: Tests (shard ${{ matrix.shard }})
@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [a, b, c]
+        shard: [a, b, c, d]
     env:
       SHARD: ${{ matrix.shard }}
     steps:
@@ -75,7 +75,7 @@ jobs:
             .godot-tools/bin
             .godot-tools/xdg-data
             .godot-tools/.verified-*
-          key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/godot.pins') }}
       - run: scripts/install_godot.sh
       - run: scripts/install_gdunit4.sh
       - name: Run this shard's tests
@@ -122,7 +122,7 @@ jobs:
             .godot-tools/bin
             .godot-tools/xdg-data
             .godot-tools/.verified-*
-          key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/godot.pins') }}
       - run: scripts/install_godot.sh
       - run: scripts/export.sh linux debug
       - name: Artifact sizes (check C6)
@@ -150,7 +150,7 @@ jobs:
             .godot-tools/bin
             .godot-tools/xdg-data
             .godot-tools/.verified-*
-          key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/godot.pins') }}
       - run: scripts/install_godot.sh
       - run: scripts/export.sh windows debug
       - name: Artifact sizes (check C6)
@@ -183,7 +183,7 @@ jobs:
             .godot-tools/bin
             .godot-tools/xdg-data
             .godot-tools/.verified-*
-          key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/godot.pins') }}
       - run: scripts/install_godot.sh
       - name: Android SDK packages, editor settings and DEBUG keystore (check C4)
         # Generates the keystore with keytool under .godot-tools (git-ignored) and appends
@@ -213,7 +213,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: release
-    # A second push to main must not cancel a running signing job (the workflow-level group cancels in-progress runs).
+    # Never cancel a running signing job: the workflow-level group only cancels runs of other refs than main; this group also keeps two release jobs from overlapping.
     concurrency:
       group: release-android
       cancel-in-progress: false
@@ -235,7 +235,7 @@ jobs:
             .godot-tools/bin
             .godot-tools/xdg-data
             .godot-tools/.verified-*
-          key: godot-${{ runner.os }}-${{ hashFiles('scripts/pins.env', 'scripts/install_godot.sh') }}
+          key: godot-${{ runner.os }}-${{ hashFiles('scripts/godot.pins') }}
       - run: scripts/install_godot.sh
       - name: Android SDK packages and editor settings
         env:
@@ -257,15 +257,16 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
           scripts/export.sh android --release
       - name: Verify the signatures and the signing certificate
-        # Set the repository VARIABLE ANDROID_RELEASE_CERT_SHA256 (a public value: the SHA-256 digest of your release certificate) to make the job
-        # fail when a wrong or rotated secret signs the build; without it the digest is only printed.
+        # The repository VARIABLE ANDROID_RELEASE_CERT_SHA256 (a public value: the SHA-256 digest of your release certificate) is required:
+        # the job fails when it is empty or when a wrong or rotated secret signs the build.
         run: |
           apksigner="$(find "$ANDROID_HOME"/build-tools -name apksigner -type f | sort -V | tail -1)"
           out="$("$apksigner" verify --print-certs build/android/enterprise-sim2-release.apk)"
           [ "$(printf '%s\n' "$out" | grep -c 'Signer #1 certificate DN')" = 1 ]
           digest="$(printf '%s\n' "$out" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
           echo "release certificate SHA-256: $digest"
-          if [ -n "$EXPECTED_CERT" ] && [ "$digest" != "$EXPECTED_CERT" ]; then echo "the signing certificate is not the expected one" >&2; exit 1; fi
+          [ -n "$EXPECTED_CERT" ] || { echo "repository variable ANDROID_RELEASE_CERT_SHA256 is not set" >&2; exit 1; }
+          [ "$digest" = "$EXPECTED_CERT" ] || { echo "the signing certificate is not the expected one" >&2; exit 1; }
           jarsigner -verify build/android/enterprise-sim2-release.aab >/dev/null
         env:
           ANDROID_HOME: ${{ runner.temp }}/android-sdk
