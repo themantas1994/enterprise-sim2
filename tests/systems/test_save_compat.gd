@@ -125,7 +125,12 @@ func test_a_version_1_save_of_the_current_ship_still_loads_exactly() -> void:
 	var rt := ShipRuntime.create_from_data(raw, 22)
 	rt.start_scenario("core_breach")
 	H.run(rt, 60)
-	var c := ShipRuntime.from_save(_as_v1(_json(rt.save()), raw))
+	var v1 := _as_v1(_json(rt.save()), raw)
+	# a version-1 save may lack a variable that a system gained since: it starts at its default
+	var st := _state(v1)
+	assert_bool(st["systems"]["PropulsionSystem"].erase("throttled")).is_true()
+	v1["state"] = Marshalls.raw_to_base64(var_to_bytes(st))
+	var c := ShipRuntime.from_save(v1)
 	assert_str(ShipRuntime.load_error).is_empty()
 	assert_object(c).is_not_null()
 	assert_bool(c.snapshot() == rt.snapshot()).is_true()

@@ -74,6 +74,13 @@ static func upgrade_v1(d: Dictionary, raw_data: Dictionary) -> Dictionary:
 	out["ship_sig"] = fsave["ship_sig"]
 	out.erase("data_hash")
 	if sim_old["ship"] == fsim["ship"]:
+		# the same ship: the components are exact, only variables added to a system since the save start at their defaults
+		var systems: Dictionary = _merge_systems(st["systems"], fst["systems"])
+		if systems.is_empty():
+			return {}
+		var same: Dictionary = st.duplicate(true)
+		same["systems"] = systems
+		out["state"] = _encode(same)
 		return out
 	if not KNOWN_V1_HASHES.has(str(d.get("data_hash"))):
 		return _fail("unsupported save: the ship data changed since the save")
@@ -100,15 +107,9 @@ static func _migrate(out: Dictionary, st: Dictionary, sim_old: Dictionary, fst: 
 	for k: String in ["queue", "events", "alert", "mode", "reported"]:
 		if typeof(sim_old.get(k)) == typeof(sim_new[k]):
 			sim_new[k] = sim_old[k]
-	var sys_old: Dictionary = st["systems"]
-	var sys_new: Dictionary = fst["systems"]
-	for key: String in sys_old:
-		if not sys_new.has(key) or typeof(sys_old[key]) != TYPE_DICTIONARY:
-			return _fail("unsupported save: system %s is not in this game" % key)
-		for v: String in sys_old[key]:
-			if not (sys_new[key] as Dictionary).has(v):
-				return _fail("unsupported save: %s.%s is not in this game" % [key, v])
-			sys_new[key][v] = sys_old[key][v]
+	var sys_new: Dictionary = _merge_systems(st["systems"], fst["systems"])
+	if sys_new.is_empty():
+		return {}
 	var state := st.duplicate(true)
 	state["systems"] = sys_new
 	for m: String in MAPS:
@@ -118,3 +119,17 @@ static func _migrate(out: Dictionary, st: Dictionary, sim_old: Dictionary, fst: 
 	out["sim"]["state"] = _encode(sim_new)
 	out["state"] = _encode(state)
 	return out
+
+
+## The system blocks of a fresh ship with the saved values laid over them ({} with `error` set when the save has a
+## system or variable this game no longer has).
+static func _merge_systems(sys_old: Dictionary, sys_new_in: Dictionary) -> Dictionary:
+	var sys_new := sys_new_in.duplicate(true)
+	for key: String in sys_old:
+		if not sys_new.has(key) or typeof(sys_old[key]) != TYPE_DICTIONARY:
+			return _fail("unsupported save: system %s is not in this game" % key)
+		for v: String in sys_old[key]:
+			if not (sys_new[key] as Dictionary).has(v):
+				return _fail("unsupported save: %s.%s is not in this game" % [key, v])
+			sys_new[key][v] = sys_old[key][v]
+	return sys_new
