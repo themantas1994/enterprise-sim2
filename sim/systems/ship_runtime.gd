@@ -287,7 +287,10 @@ func step() -> void:
 		s.post(_snap)
 	if scenario != null and scenario.status == ScenarioBase.RUNNING:
 		scenario.tick += 1
-		scenario.update(self)
+		if destroyed:   # the ship is gone: no victory condition is evaluated (a final status is never changed)
+			scenario.lose("ship destroyed: " + destroyed_reason)
+		else:
+			scenario.update(self)
 
 
 func _flush_outputs() -> void:
