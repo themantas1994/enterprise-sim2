@@ -348,7 +348,7 @@ func test_old_save_refused_with_reason() -> void:
 	var before := ShipData.read_file(SHIP)
 	for id in NEW_PANELS:
 		before["panels"].erase(id)
-	d["data_hash"] = str(before.hash())
+	d["ship_sig"] = ShipRuntime.ship_sig(before)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(d))
 	f.close()

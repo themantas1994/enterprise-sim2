@@ -48,7 +48,8 @@ extends RefCounted
 ## snapshot().ship also has nacelles, deflector, tractor, rcs, separation, computer, weapons, environment and `log`.
 
 const DEFAULT_SHIP := "res://ships/1701d.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2   # 2: `ship_sig` (see ship_sig) replaces `data_hash`; version-1 saves go through SaveMigration
+const LEGACY_SAVE_VERSION := 1
 const ALERTS := ["green", "yellow", "red"]
 const MODES := ["cruise", "yellow_alert", "red_alert", "reduced_power", "external_support", "separated_flight"]
 const GENERIC := [
@@ -392,12 +393,19 @@ func save() -> Dictionary:
 	}
 	return {
 		"version": SAVE_VERSION, "kind": "ship_runtime", "ship_id": str(raw.get("registry", "")),
-		"data_hash": str(raw.hash()), "seed": str(seed_value), "rng_seed": str(rng.seed), "rng_state": str(rng.state), "tick": tick,
+		"ship_sig": ship_sig(raw), "seed": str(seed_value), "rng_seed": str(rng.seed), "rng_state": str(rng.state), "tick": tick,
 		"sim": sim.save(), "state": Marshalls.raw_to_base64(var_to_bytes(state)),
 	}
 
 
-## Why the last from_save returned null ("" after a success): another version, another ship, changed ship data or damaged.
+## Identifies the simulation data of a ship: SHA-256 of the flattened ship data with sorted keys. Source notes
+## (`source`, `reason`) are stripped by the flattening, so editing them never changes it.
+static func ship_sig(raw_data: Dictionary) -> String:
+	return JSON.stringify(ShipData.flatten(raw_data), "", true, true).sha256_text()
+
+
+## Why the last from_save returned null ("" after a success). It starts with "unsupported save" (a readable save of
+## another version, ship or ship data: nothing is wrong with the file) or "damaged save" (corrupt or hostile).
 static var load_error: String = ""
 
 
@@ -414,6 +422,10 @@ static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRunt
 	var raw_data := ship_data_raw if not ship_data_raw.is_empty() else ShipData.read_file(DEFAULT_SHIP)
 	if raw_data.is_empty():
 		return _fail("the ship file cannot be read")
+	if _is_num(d.get("version")) and float(d["version"]) == float(LEGACY_SAVE_VERSION):
+		d = SaveMigration.upgrade_v1(d, raw_data)
+		if d.is_empty():
+			return _fail(SaveMigration.error)
 	var bad := _header_error(d, raw_data)
 	if bad != "":
 		return _fail(bad)
@@ -474,6 +486,10 @@ static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRunt
 	return r
 
 
+static func _is_num(v: Variant) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+
+
 static func _is_int_str(v: Variant) -> bool:
 	return typeof(v) == TYPE_STRING and String(v).is_valid_int()
 
@@ -481,16 +497,18 @@ static func _is_int_str(v: Variant) -> bool:
 ## "" when the header fits this ship data, else the reason.
 static func _header_error(d: Dictionary, raw_data: Dictionary) -> String:
 	var v: Variant = d.get("version")
-	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+	if not _is_num(v):
 		return "damaged save: version"
 	if float(v) != float(SAVE_VERSION):
-		return "save from another version (%s, this game reads %d)" % [str(v), SAVE_VERSION]
+		return "unsupported save: from another version (%s, this game reads %d and %d)" % [str(v), LEGACY_SAVE_VERSION, SAVE_VERSION]
 	if typeof(d.get("kind")) != TYPE_STRING or d["kind"] != "ship_runtime" or typeof(d.get("ship_id")) != TYPE_STRING:
 		return "damaged save: header"
 	if d["ship_id"] != str(raw_data.get("registry", "")):
-		return "save for another ship (%s)" % d["ship_id"]
-	if typeof(d.get("data_hash")) != TYPE_STRING or d["data_hash"] != str(raw_data.hash()):
-		return "the ship data changed since the save"
+		return "unsupported save: for another ship (%s)" % d["ship_id"]
+	if typeof(d.get("ship_sig")) != TYPE_STRING:
+		return "damaged save: ship_sig"
+	if d["ship_sig"] != ship_sig(raw_data):
+		return "unsupported save: the ship data changed since the save"
 	for k: String in ["seed", "rng_seed", "rng_state"]:
 		if not _is_int_str(d.get(k)):
 			return "damaged save: " + k

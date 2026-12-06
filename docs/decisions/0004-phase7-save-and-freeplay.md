@@ -14,7 +14,7 @@ travels in one base64 `var_to_bytes` blob, as in `Sim.save` (seed and rng states
 
 | key | content |
 |---|---|
-| `version` int (1), `kind` "ship_runtime", `ship_id` (ship file `registry`), `data_hash` (hash of the raw ship data) | null on any mismatch; `ShipRuntime.load_error` says another version, another ship, changed ship data or damaged |
+| `version` int (2), `kind` "ship_runtime", `ship_id` (ship file `registry`), `ship_sig` (SHA-256 of the flattened ship data with sorted keys: source notes cannot change it) | null on any mismatch; `ShipRuntime.load_error` starts with `unsupported save` (another version, another ship, changed ship data) or `damaged save` (corrupt or hostile). Version 1 (`data_hash` of the raw file) is carried over by `SaveMigration`: a save of the current ship definition is relabelled, a save made with the ship file of main at 14bc813 is laid over a fresh current ship (new components and system variables start fresh), any other version-1 save is unsupported |
 | `seed`, `rng_seed`, `rng_state` | strings: `seed_value`, `rt.rng.seed` (= `seed_value ^ 0x1701D` at a start), `rt.rng.state` |
 | `tick` int, `sim` | `sim.save()` of the core (its own version, ship dict and rng); `tick` must equal `sim.tick` |
 | `state` | base64 blob of one Dictionary with the members below |

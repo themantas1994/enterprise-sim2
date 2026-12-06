@@ -32,7 +32,7 @@ func test_malformed_saves_return_null() -> void:
 	var bad: Array = []
 	bad.append({})
 	var v := good.duplicate(true)
-	v["version"] = 2
+	v["version"] = 3
 	bad.append(v)
 	v = good.duplicate(true)
 	v["ship_id"] = "NCC-1701-X"
