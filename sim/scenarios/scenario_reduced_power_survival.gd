@@ -6,7 +6,6 @@ extends ScenarioBase
 ## the whole hold time and the environment holds at its limit; lost when the supply ratio stays below the limit for
 ## fail_ticks, or the time runs out.
 
-var _rt: Variant = null
 var _low: int = 0
 var _good: int = 0
 
@@ -25,25 +24,11 @@ func setup(runtime: Variant) -> void:
 	brief = "The warp core is down and the impulse engine cannot carry the full ship. Go to Reduced Power and keep the ship alive."
 
 
-func supply_ratio(runtime: Variant) -> float:
-	var want := 0.0
-	var got := 0.0
-	for c: Dictionary in runtime.components().values():
-		if c["kind"] == "consumer":
-			want += float(c["demand"]) * float(c["allocation"])
-			got += float(c["power"])
-	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("reduced_power_survival", "time_limit")) - tick) if _rt != null else -1
-
-
 func facts() -> Dictionary:
 	if _rt == null:
 		return {}
 	return {
-		"load_pct_cruise": _rt.modes.load_pct, "supply_ratio": supply_ratio(_rt),
+		"load_pct_cruise": _rt.modes.load_pct, "supply_ratio": _rt.pf_consumers(),
 		"env_pct": 100.0 * _rt.environment.support, "core_on": _rt.warp.is_online(),
 	}
 
@@ -59,7 +44,7 @@ func update(runtime: Variant) -> void:
 	if runtime.destroyed:
 		lose("ship destroyed: " + runtime.destroyed_reason)
 		return
-	var r := supply_ratio(runtime)
+	var r: float = runtime.pf_consumers()
 	_low = _low + 1 if r < float(runtime.tune("reduced_power_survival", "fail_ratio")) else 0
 	if _low >= int(runtime.tune("reduced_power_survival", "fail_ticks")):
 		lose("power supply collapsed")

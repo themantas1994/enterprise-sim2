@@ -5,7 +5,6 @@ extends ScenarioBase
 ## within the scenario time. The player runs the navigational deflector, switches the collectors on and goes to warp (the
 ## coils reverse there, D-BUSS-004). Won when the main tank reaches the target; lost when it is empty or time runs out.
 
-var _rt: Variant = null
 
 
 func setup(runtime: Variant) -> void:
@@ -16,10 +15,6 @@ func setup(runtime: Variant) -> void:
 	runtime.fuel.set_level(FuelSystem.MAIN, float(runtime.tune("bussard_refuel", "start_m3")))
 	runtime.fuel.burn_scale = float(runtime.tune("bussard_refuel", "burn_scale"))
 	runtime.send({"type": "core_set_mode", "value": "warp"})
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("bussard_refuel", "time_limit")) - tick) if _rt != null else -1
 
 
 func facts() -> Dictionary:

@@ -66,7 +66,8 @@ func handle(cmd: Dictionary, snap: Dictionary) -> Variant:
 	var other := assigned_team(target)
 	if other != "" and other != team:
 		return no("%s is already working on %s" % [other, target])
-	tasks[team] = {"target": target, "left": repair_ticks(c), "total": repair_ticks(c)}
+	var need := repair_ticks(c)
+	tasks[team] = {"target": target, "left": need, "total": need}
 	return ok()
 
 
@@ -87,8 +88,9 @@ func update(snap: Dictionary) -> void:
 
 func queue() -> Array:
 	var out: Array = []
-	for id: String in rt.components():
-		var c: Dictionary = rt.components()[id]
+	var comps: Dictionary = rt.components()
+	for id: String in comps:
+		var c: Dictionary = comps[id]
 		if TEAMS.has(id) or not is_damaged(c):
 			continue
 		var who := assigned_team(id)

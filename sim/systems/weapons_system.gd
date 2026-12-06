@@ -163,7 +163,7 @@ func _autodestruct(type: String, cmd: Dictionary) -> Dictionary:
 			ad_state = "started"
 			ad_by = by
 			ad_conf = ""
-			ad_left = int(float(s) / Sim.DT)
+			ad_left = roundi(float(s) / Sim.DT)
 			rt.event("autodestruct_started", {"by": by})
 			return ok()
 		"autodestruct_confirm":

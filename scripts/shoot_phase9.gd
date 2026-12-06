@@ -9,6 +9,7 @@ extends SceneTree
 ## Output: <out>/<panel>_<name>_<size>.png, plus <...>_scrolled.png when the panel scrolls (phone size only).
 ## Arguments: --size=desktop|phone --out=<dir>.
 
+const Common := preload("res://scripts/shoot_common.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const SHIP := "res://ships/1701d.json"
 const SHOTS_DIR := "res://scripts/shots"
@@ -21,28 +22,11 @@ var _only: Array = []     # --only=panel,panel: render just these panels (a quic
 
 
 func _initialize() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--size="):
-			_size = a.trim_prefix("--size=")
-		elif a.begins_with("--out="):
-			_out = a.trim_prefix("--out=")
-		elif a.begins_with("--only="):
-			_only = a.trim_prefix("--only=").split(",")
+	var args: Dictionary = Common.parse_args(_out)
+	_size = args["size"]
+	_out = args["out"]
+	_only = args["only"]
 	_run.call_deferred()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
-
-
-func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
-	for k: Variant in b:
-		if a.has(k) and typeof(a[k]) == TYPE_DICTIONARY and typeof(b[k]) == TYPE_DICTIONARY:
-			a[k] = _merge(a[k], b[k])
-		else:
-			a[k] = b[k]
-	return a
 
 
 func _entries() -> Array:
@@ -84,7 +68,7 @@ func _run() -> void:
 	main.load_settings = false
 	main.resize_delay = 0.0
 	root.add_child(main)
-	await _frames(4)
+	await Common.frames(self, 4)
 	var failures := 0
 	var shots := 0
 	var entries := _entries()
@@ -94,15 +78,15 @@ func _run() -> void:
 		if not _only.is_empty() and not _only.has(panel_id):
 			continue
 		main.show_panel(panel_id)
-		await _frames(4)
+		await Common.frames(self, 4)
 		UiSettings.set_reduced_motion(bool(e.get("reduced_motion", false)))
 		if e.has("prev"):
-			var pv := _merge(base.duplicate(true), (e["prev"] as Dictionary).duplicate(true))
+			var pv := Common.merge(base.duplicate(true), (e["prev"] as Dictionary).duplicate(true))
 			host.prev = host.snapshot
 			host.snapshot = pv
 			host.snapshot_ready.emit(pv, host.prev)
-			await _frames(2)
-		var snap := _merge(base.duplicate(true), (e["patch"] as Dictionary).duplicate(true))
+			await Common.frames(self, 2)
+		var snap := Common.merge(base.duplicate(true), (e["patch"] as Dictionary).duplicate(true))
 		host.prev = host.snapshot
 		host.snapshot = snap
 		host.snapshot_ready.emit(snap, host.prev)
@@ -123,7 +107,7 @@ func _run() -> void:
 			core.clock.set_phase(PHASE)
 			core.perf.degraded = bool(e.get("degraded", false))
 			core.apply(snap)
-		await _frames(4)
+		await Common.frames(self, 4)
 		# a view that sits below the fold of a long panel is scrolled into view, so the picture shows it
 		var scroll_to: Array = panel.find_children("*", "AnimView", true, false) + panel.find_children("*", "CoreView", true, false)
 		for v: Node in scroll_to:
@@ -132,23 +116,18 @@ func _run() -> void:
 				up = up.get_parent()
 			if up is ScrollContainer:
 				(up as ScrollContainer).ensure_control_visible(v as Control)
-		await _frames(3)
+		await Common.frames(self, 3)
 		var path := "%s/%s_%s_%s.png" % [_out, panel_id, e["name"], _size]
-		failures += _save(path)
+		failures += Common.save(self, "shoot_phase9", path)
 		shots += 1
 		var sc: Variant = panel.get("_scroll")
 		if _size == "phone" and sc is ScrollContainer:
 			(sc as ScrollContainer).scroll_vertical = 100000
-			await _frames(3)
-			failures += _save("%s/%s_%s_%s_scrolled.png" % [_out, panel_id, e["name"], _size])
+			await Common.frames(self, 3)
+			failures += Common.save(self, "shoot_phase9", "%s/%s_%s_%s_scrolled.png" % [_out, panel_id, e["name"], _size])
 			(sc as ScrollContainer).scroll_vertical = 0
 	UiSettings.set_reduced_motion(false)
 	print("shoot_phase9: %d states, %d failures" % [shots, failures])
 	quit(1 if failures > 0 else 0)
 
 
-func _save(path: String) -> int:
-	if root.get_viewport().get_texture().get_image().save_png(path) != OK:
-		push_error("shoot_phase9: cannot save " + path)
-		return 1
-	return 0

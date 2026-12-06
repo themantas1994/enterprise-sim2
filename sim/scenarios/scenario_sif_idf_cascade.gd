@@ -6,7 +6,6 @@ extends ScenarioBase
 ## (faster levels find fewer). Won when the time ends with the SIF failure ladder below 3 and the ship intact; lost when
 ## all five SIF generators are down (ladder 3) or the ship is destroyed.
 
-var _rt: Variant = null
 const SIF := ["sif_gen_p1", "sif_gen_p2", "sif_gen_p3", "sif_gen_s1", "sif_gen_s2"]
 
 
@@ -20,10 +19,6 @@ func setup(runtime: Variant) -> void:
 	for i in SIF.size():
 		runtime.computer.add_latent_fault(SIF[i], 100.0, first + i * every)
 	runtime.computer.add_latent_fault("idf_gen_p1", 100.0, first + 2 * every + int(every / 2.0))
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("sif_idf_cascade", "time_limit")) - tick) if _rt != null else -1
 
 
 func facts() -> Dictionary:

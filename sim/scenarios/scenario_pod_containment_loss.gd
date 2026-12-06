@@ -7,7 +7,6 @@ extends ScenarioBase
 ## the ship is lost (antimatter_breach). Won when the pods are ejected with the ship intact, or the containment is back
 ## above the ok level for hold_ticks. Lost on destruction or when the time runs out.
 
-var _rt: Variant = null
 var _stable: int = 0
 
 
@@ -19,10 +18,6 @@ func setup(runtime: Variant) -> void:
 	runtime.fuel.containment = float(runtime.tune("pod_containment_loss", "start_containment"))
 	runtime.cmd({"type": "cut_conduit", "target": "ld_antimatter_containment"})
 	runtime.event("containment_loss", {})
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("pod_containment_loss", "time_limit")) - tick) if _rt != null else -1
 
 
 func facts() -> Dictionary:

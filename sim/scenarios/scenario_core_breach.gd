@@ -6,7 +6,6 @@ extends ScenarioBase
 ## player can eject the core (needs the ejection system powered, D-CORE-003) or hold the annular forcefield up
 ## (D-ENG-007) so the breach is contained. Lost when the core breaches without the forcefield holding.
 
-var _rt: Variant = null
 
 
 func setup(runtime: Variant) -> void:

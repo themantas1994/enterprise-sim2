@@ -99,7 +99,7 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 			if rt.fuel.warp_fuel_factor() <= 0.0:
 				return no("no antimatter or deuterium for warp")
 			if shutdown_left > 0:
-				return no("warp propulsion is isolated and the plasma is being purged: %d s left (D-OVRD-007)" % ceili(float(shutdown_left) * 0.1))
+				return no("warp propulsion is isolated and the plasma is being purged: %d s left (D-OVRD-007)" % ceili(shutdown_left * Sim.DT - 1e-9))
 			var weak := weakest_part()
 			if weak != "":
 				return no("%s is damaged below %d%%: the crews must repair it first (D-OVRD-006)" % [weak, int(float(rt.tune("propulsion", "nac_warp_min_integrity")))])
@@ -154,8 +154,8 @@ func update(_snap: Dictionary) -> void:
 			force_downwarp("warp fuel exhausted")
 		elif rt.sim.tick >= 3 and nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):  # no delivered power is known in the first ticks
 			force_downwarp("nacelles below half power")
-	if warp > sustained:
-		high_warp_left -= 1.0
+	if warp > sustained and high_warp_left > 0.0:
+		high_warp_left = maxf(0.0, high_warp_left - 1.0)
 		if high_warp_left <= 0.0:
 			warp_target = minf(warp_target, sustained)
 			rt.event("high_warp_limit", {})
@@ -393,8 +393,9 @@ func field_failure(mode: String = "") -> void:
 func _impulse_standby() -> void:
 	# the core carries the load when its delivered capacity (setpoint x capacity factors) covers every demand (D4)
 	var want := 0.0
-	for id: String in rt.components():
-		var c: Dictionary = rt.components()[id]
+	var comps: Dictionary = rt.components()
+	for id: String in comps:
+		var c: Dictionary = comps[id]
 		if c["kind"] == "consumer":
 			want += rt.demand_now(id) * float(c["allocation"])
 	var margin := 1.0 if impulse_main_state == "hot_standby" else 1.05  # enter standby only with some headroom

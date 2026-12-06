@@ -102,10 +102,12 @@ static func solve(comps: Dictionary, order: Array, dt: float, cache: Dictionary 
 		if not _conduit_usable(c) or not _node_ok(comps, c["from"]) or not _node_ok(comps, c["to"]):
 			continue
 		rem_cap[i] = c["capacity"] * c["efficiency"]
-		for end: int in [cfrom[i], cto[i]]:
-			if adj[end] == null:
-				adj[end] = []  # a plain Array: appending to a Packed*Array fetched from an Array would change a copy
-			(adj[end] as Array).append(i)
+		if adj[cfrom[i]] == null:
+			adj[cfrom[i]] = []  # a plain Array: appending to a Packed*Array fetched from an Array would change a copy
+		(adj[cfrom[i]] as Array).append(i)
+		if adj[cto[i]] == null:
+			adj[cto[i]] = []
+		(adj[cto[i]] as Array).append(i)
 	consumer_keys.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 	for key: Array in consumer_keys:
 		var i: int = key[2]
@@ -115,13 +117,13 @@ static func solve(comps: Dictionary, order: Array, dt: float, cache: Dictionary 
 			want = c["demand"] * c["allocation"]
 		var got := 0.0
 		if want > TOL:
-			got = _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
+			got = _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn, topo)
 			if want - got > TOL:
-				got += _pull(i, want - got, stores, store_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
+				got += _pull(i, want - got, stores, store_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn, topo)
 		c["power"] = got
 		c["reachable"] = true
 		if want - got > TOL:
-			c["reachable"] = _reaches_source(i, present, adj, cfrom, cto)
+			c["reachable"] = _reaches_source(i, present, adj, cfrom, cto, topo)
 	for i: int in store_ids:
 		var c: Dictionary = comps[names[i]]
 		if c["integrity"] <= 0.0:
@@ -133,7 +135,7 @@ static func solve(comps: Dictionary, order: Array, dt: float, cache: Dictionary 
 		var room: float = (c["capacity"] - c["charge"]) / dt
 		var want := minf(room, c["max_charge"] * c["efficiency"])
 		if want > TOL:
-			var got := _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn)
+			var got := _pull(i, want, producers, producer_list, adj, cfrom, cto, comps, names, rem_cap, flow_in, drawn, topo)
 			c["charge"] = minf(c["capacity"], c["charge"] + got * dt)
 			c["power"] = -got
 	for i in n:
@@ -170,19 +172,34 @@ static func _topology(comps: Dictionary, order: Array, cache: Dictionary) -> Dic
 	cache["names"] = order.duplicate()
 	cache["from"] = from
 	cache["to"] = to
+	# BFS scratch buffers (plain Arrays, shared by reference): `via` is -2 and `seen` 0 between searches, a search resets only what it visited
+	var via: Array = []
+	var seen: Array = []
+	var prev: Array = []
+	var queue: Array = []
+	via.resize(n)
+	via.fill(-2)
+	seen.resize(n)
+	seen.fill(0)
+	prev.resize(n)
+	queue.resize(n)
+	cache["via"] = via
+	cache["seen"] = seen
+	cache["prev"] = prev
+	cache["queue"] = queue
 	return cache
 
 
 ## Moves up to `need` delivered power to node `start` from the sources in `pool` (`members`: the nodes with supply when it was
 ## filled). Returns the amount delivered.
-static func _pull(start: int, need: float, pool: Array, members: PackedInt32Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, comps: Dictionary, names: Array, rem_cap: Array, flow_in: Array, drawn: Array) -> float:
+static func _pull(start: int, need: float, pool: Array, members: PackedInt32Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, comps: Dictionary, names: Array, rem_cap: Array, flow_in: Array, drawn: Array, topo: Dictionary) -> float:
 	var got := 0.0
 	var guard := 0
 	while need - got > TOL and guard < 256:
 		guard += 1
 		if not _has_other_supply(start, pool, members):
 			break  # nothing left to find: the search below would walk the whole graph and return []
-		var found := _find_path(start, pool, adj, cfrom, cto, rem_cap)
+		var found := _find_path(start, pool, adj, cfrom, cto, rem_cap, topo)
 		if found.is_empty():
 			break
 		var src: int = found[0]
@@ -220,21 +237,17 @@ static func _has_other_supply(start: int, pool: Array, members: PackedInt32Array
 
 ## Breadth-first search from `start` over conduits with spare capacity to the nearest node in `pool` with supply left.
 ## Returns [source index, conduit indices in flow order (source to start)] or [].
-static func _find_path(start: int, pool: Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, rem_cap: Array) -> Array:
-	var count := pool.size()
-	var via := PackedInt32Array()  # conduit used to reach a node; -2 not reached yet, -1 the start
-	var prev := PackedInt32Array()
-	var queue := PackedInt32Array()
-	via.resize(count)
-	via.fill(-2)
-	prev.resize(count)
-	queue.resize(count)
+static func _find_path(start: int, pool: Array, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, rem_cap: Array, topo: Dictionary) -> Array:
+	var via: Array = topo["via"]  # conduit used to reach a node; -2 not reached yet, -1 the start
+	var prev: Array = topo["prev"]
+	var queue: Array = topo["queue"]
 	via[start] = -1
 	queue[0] = start
 	var head := 0
 	var tail := 1
+	var result: Array = []
 	while head < tail:
-		var node := queue[head]
+		var node: int = queue[head]
 		head += 1
 		if node != start and pool[node] > TOL:
 			var path: Array = []
@@ -242,7 +255,8 @@ static func _find_path(start: int, pool: Array, adj: Array, cfrom: PackedInt32Ar
 			while cur != start:
 				path.append(via[cur])
 				cur = prev[cur]
-			return [node, path]
+			result = [node, path]
+			break
 		var edges: Variant = adj[node]
 		if edges == null:
 			continue
@@ -256,23 +270,25 @@ static func _find_path(start: int, pool: Array, adj: Array, cfrom: PackedInt32Ar
 			prev[other] = node
 			queue[tail] = other
 			tail += 1
-	return []
+	for i in tail:
+		via[queue[i]] = -2
+	return result
 
 
-static func _reaches_source(start: int, present: PackedByteArray, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array) -> bool:
-	var seen := PackedByteArray()
-	var queue := PackedInt32Array()
-	seen.resize(present.size())
-	queue.resize(present.size())
+static func _reaches_source(start: int, present: PackedByteArray, adj: Array, cfrom: PackedInt32Array, cto: PackedInt32Array, topo: Dictionary) -> bool:
+	var seen: Array = topo["seen"]
+	var queue: Array = topo["queue"]
 	seen[start] = 1
 	queue[0] = start
 	var head := 0
 	var tail := 1
+	var found := false
 	while head < tail:
-		var node := queue[head]
+		var node: int = queue[head]
 		head += 1
 		if node != start and present[node] == 1:
-			return true
+			found = true
+			break
 		var edges: Variant = adj[node]
 		if edges == null:
 			continue
@@ -283,4 +299,6 @@ static func _reaches_source(start: int, present: PackedByteArray, adj: Array, cf
 			seen[other] = 1
 			queue[tail] = other
 			tail += 1
-	return false
+	for i in tail:
+		seen[queue[i]] = 0
+	return found

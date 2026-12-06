@@ -6,7 +6,6 @@ extends ScenarioBase
 ## warp 1. Won at warp 1 with the core online. Lost when the auxiliary deuterium is gone before the core is online or the
 ## time runs out.
 
-var _rt: Variant = null
 
 
 func prepare(data: Dictionary) -> void:
@@ -24,10 +23,6 @@ func setup(runtime: Variant) -> void:
 	title = "Cold start from auxiliary power"
 	brief = "The ship is dark. Use the auxiliary fusion generators to start the warp core in three steps and reach warp 1 before the auxiliary deuterium runs out."
 	runtime.fuel.set_level(FuelSystem.AUX_TANK, float(runtime.tune("cold_start_aux", "aux_m3")))
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("cold_start_aux", "time_limit")) - tick) if _rt != null else -1
 
 
 func facts() -> Dictionary:

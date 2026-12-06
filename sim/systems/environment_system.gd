@@ -35,10 +35,10 @@ var vent_loss: float = 0.0
 
 func setup(runtime: Variant) -> void:
 	super.setup(runtime)
-	cycle_left = int(float(rt.tune("environment", "cycle_h")) * float(rt.tune("fuel", "ticks_per_hour")))
-	reserve_left = int(float(rt.tune("environment", "reserve_h")) * float(rt.tune("fuel", "ticks_per_hour")))
-	gravity_left = int(float(rt.tune("environment", "gravity_h")) * float(rt.tune("fuel", "ticks_per_hour")))
-	shelter_left = int(float(rt.tune("environment", "shelter_h")) * float(rt.tune("fuel", "ticks_per_hour")))
+	cycle_left = _h_to_ticks("cycle_h")
+	reserve_left = _h_to_ticks("reserve_h")
+	gravity_left = _h_to_ticks("gravity_h")
+	shelter_left = _h_to_ticks("shelter_h")
 	for z: String in ZONES:
 		fire[z] = {"level": 0.0, "contained": false, "isolated": false, "vented": false}
 
@@ -65,7 +65,7 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 				return no("primary system %s has failed (D-ENVS-001)" % v)
 			if v != active_system:
 				active_system = v
-				cycle_left = int(float(rt.tune("environment", "cycle_h")) * float(rt.tune("fuel", "ticks_per_hour")))
+				cycle_left = _h_to_ticks("cycle_h")
 				rt.event("env_switch", {"system": v})
 			return ok()
 		"env_reserve_set":
@@ -103,6 +103,10 @@ func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
 	return null
 
 
+func _h_to_ticks(key: String) -> int:
+	return int(float(rt.tune("environment", key)) * float(rt.tune("fuel", "ticks_per_hour")))
+
+
 func _fire_cmd(type: String, cmd: Dictionary) -> Dictionary:
 	var ez := chk_str(cmd, "zone", ZONES)
 	if ez == "" and type == "fire_isolate":
@@ -122,6 +126,10 @@ func _fire_cmd(type: String, cmd: Dictionary) -> Dictionary:
 		"fire_isolate":
 			f["isolated"] = cmd["value"]
 			return ok()
+	if f["vented"]:
+		return no("that zone is already vented")
+	if float(f["level"]) <= 0.0:
+		return no("no fire in that zone")
 	if not evacuated and not bool(cmd.get("co_order", false)):
 		return no("venting needs a finished evacuation or the captain's order (D-FIRE-003)")
 	f["vented"] = true
@@ -147,7 +155,7 @@ func _life_support() -> void:
 		var other := "b" if active_system == "a" else "a"
 		if _sys_ok(other):
 			active_system = other
-			cycle_left = int(float(rt.tune("environment", "cycle_h")) * float(rt.tune("fuel", "ticks_per_hour")))
+			cycle_left = _h_to_ticks("cycle_h")
 			rt.event("env_switch", {"system": other, "reason": "duty cycle or failure (D-ENVS-003)"})
 		elif cycle_left <= 0:
 			cycle_left = 0
@@ -173,7 +181,7 @@ func _life_support() -> void:
 func _gravity() -> void:
 	gravity_sync = rt.pf(LS) >= float(rt.tune("environment", "gravity_pf"))
 	if gravity_sync:
-		gravity_left = int(float(rt.tune("environment", "gravity_h")) * float(rt.tune("fuel", "ticks_per_hour")))
+		gravity_left = _h_to_ticks("gravity_h")
 	elif gravity_left > 0:
 		gravity_left -= 1
 

@@ -7,7 +7,6 @@ extends ScenarioBase
 ## online and cool for hold_ticks in a row. Lost on breach, on ejection of the core (the cooling problem is not
 ## solved) or when the time runs out.
 
-var _rt: Variant = null
 var _stable: int = 0
 
 
@@ -20,10 +19,6 @@ func setup(runtime: Variant) -> void:
 	runtime.setpoints["impulse_main"] = float(runtime.tune("coolant_leak", "impulse_setting"))
 	runtime.cmd({"type": "damage", "target": "coolant_core", "amount": float(runtime.tune("coolant_leak", "leak_damage"))})
 	runtime.event("coolant_leak", {"loop": "coolant_core"})
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("coolant_leak", "time_limit")) - tick) if _rt != null else -1
 
 
 func update(runtime: Variant) -> void:

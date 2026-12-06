@@ -51,7 +51,7 @@ func _make(seed_value: int) -> ShipRuntime:
 
 
 func _measure(rt: ShipRuntime) -> Dictionary:
-	var comps: Dictionary = rt.snapshot()["components"]
+	var comps: Dictionary = rt.components()
 	var sim_comps: Dictionary = rt.sim._comps
 	var cap := 0.0
 	var by_prod := {}
@@ -122,11 +122,11 @@ func _mode_case(mode: String, warp: float, core_mw: float) -> void:
 	for t in SETTLE_TICKS / 10:
 		for k in 10:
 			rt.step()
-			for e: Dictionary in rt.snapshot()["ship"].get("events", []):
+			for e: Dictionary in rt.ship_events:
 				var key := "%s %s" % [e.get("type", ""), e.get("reason", e.get("text", ""))]
-				if not seen.has(key) and seen.size() < 8 and not ["tick"].has(key):
+				if not seen.has(key) and seen.size() < 8:
 					seen[key] = int(e.get("tick", 0))
-		var w: float = float(rt.snapshot()["ship"]["propulsion"]["warp"])
+		var w: float = rt.propulsion.warp
 		max_warp = maxf(max_warp, w)
 		if absf(w - warp) < 0.05:
 			if first_warp < 0:
@@ -178,25 +178,18 @@ func _alert_at_warp_case(mode: String) -> void:
 	rt.dispose()
 
 
-func _round_dict(d: Dictionary) -> Dictionary:
-	var o := {}
-	for k: String in d:
-		o[k] = snappedf(float(d[k]), 0.1)
-	return o
-
-
 func _cond(rt: ShipRuntime, key: String) -> bool:
 	match key:
 		"coolant_repaired":
-			return float(rt.snapshot()["components"]["coolant_core"]["integrity"]) >= 100.0
+			return float(rt.components()["coolant_core"]["integrity"]) >= 100.0
 		"heated":
 			return rt.warp.stage == "heated"
 		"idle":
 			return rt.warp.stage == "idle"
 		"standby":
-			return rt.snapshot()["components"]["warp_core"]["state"] == "standby"
+			return rt.components()["warp_core"]["state"] == "standby"
 		"online20":
-			return rt.snapshot()["components"]["warp_core"]["state"] == "online" and rt.warp.step_number() >= 3
+			return rt.components()["warp_core"]["state"] == "online" and rt.warp.step_number() >= 3
 	return false
 
 
@@ -229,7 +222,7 @@ func _scenario(id: String, play: String) -> void:
 		if m["shed"].size() > max_shed:
 			max_shed = m["shed"].size()
 			max_shed_tick = tick
-		status = str(rt.snapshot()["ship"]["scenario"].get("status", "running"))
+		status = rt.scenario.status
 		if status != "running":
 			break
 	_out("%-24s %-5s ends %-8s t=%4d | least headroom at t=%4d: %s | most shed %d at t=%d" % [id, play, status, tick, worst_tick, _fmt(worst), max_shed, max_shed_tick])

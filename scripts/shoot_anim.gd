@@ -4,6 +4,7 @@ extends SceneTree
 ## Arguments: --size=desktop|phone --out=<dir>.
 
 const F := preload("res://tests/ui/anim_fixtures.gd")
+const Common := preload("res://scripts/shoot_common.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const SHIP := "res://ships/1701d.json"
 const STATES := ["cold", "running", "warp96", "coolant_leak", "injector_fault", "containment_fault", "breach_contained", "reduced_motion", "degraded"]
@@ -16,17 +17,10 @@ var _topo: Array[Dictionary] = []
 
 
 func _initialize() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--size="):
-			_size = a.trim_prefix("--size=")
-		elif a.begins_with("--out="):
-			_out = a.trim_prefix("--out=")
+	var args: Dictionary = Common.parse_args(_out)
+	_size = args["size"]
+	_out = args["out"]
 	_run.call_deferred()
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await process_frame
 
 
 func _run() -> void:
@@ -49,11 +43,11 @@ func _run() -> void:
 	main.load_settings = false
 	main.resize_delay = 0.0
 	root.add_child(main)
-	await _frames(4)
+	await Common.frames(self, 4)
 	var failures := 0
 	for view: String in VIEWS:
 		main.show_panel(view)
-		await _frames(4)
+		await Common.frames(self, 4)
 		for st: String in STATES:
 			if (st == "degraded" or st == "containment_fault") and view != "core_cutaway":
 				continue
@@ -68,39 +62,23 @@ func _run() -> void:
 			if view == "core_cutaway":
 				(panel.view as CoreView).perf.degraded = st == "degraded"
 				(panel.view as CoreView).apply(snap)
-			await _frames(4)
+			await Common.frames(self, 4)
 			var path := "%s/%s_%s_%s.png" % [_out, view, st, _size]
-			failures += _save(path)
+			failures += Common.save(self, "shoot_anim", path)
 			if view == "flow_map":
 				# the map is fitted to the width and scrolls vertically: also shoot the bottom half
 				(panel.map as FlowMap).set_pan(Vector2(0, -100000))
-				await _frames(3)
-				failures += _save("%s/%s_%s_%s_bottom.png" % [_out, view, st, _size])
+				await Common.frames(self, 3)
+				failures += Common.save(self, "shoot_anim", "%s/%s_%s_%s_bottom.png" % [_out, view, st, _size])
 				(panel.map as FlowMap).set_pan(Vector2.ZERO)
 			elif _size == "phone":
 				# the readout column scrolls on a short window: also shoot its end
 				panel._scroll.scroll_vertical = 100000
-				await _frames(3)
-				failures += _save("%s/%s_%s_%s_scrolled.png" % [_out, view, st, _size])
+				await Common.frames(self, 3)
+				failures += Common.save(self, "shoot_anim", "%s/%s_%s_%s_scrolled.png" % [_out, view, st, _size])
 				panel._scroll.scroll_vertical = 0
 	UiSettings.set_reduced_motion(false)
 	quit(1 if failures > 0 else 0)
-
-
-func _save(path: String) -> int:
-	if root.get_viewport().get_texture().get_image().save_png(path) != OK:
-		push_error("shoot_anim: cannot save " + path)
-		return 1
-	return 0
-
-
-func _merge(a: Dictionary, b: Dictionary) -> Dictionary:
-	for k: Variant in b:
-		if a.has(k) and typeof(a[k]) == TYPE_DICTIONARY and typeof(b[k]) == TYPE_DICTIONARY:
-			a[k] = _merge(a[k], b[k])
-		else:
-			a[k] = b[k]
-	return a
 
 
 ## The base snapshot of the paused real runtime with the flows and core of one named state written over it.
@@ -179,13 +157,13 @@ func _state(base: Dictionary, st: String) -> Dictionary:
 			warp = F.warp({"stage": "breach", "breach": "contained", "cap": 0.0})
 	snap["ship"] = snap.get("ship", {}).duplicate(true)
 	snap["ship"]["warp"] = warp
-	snap["ship"]["propulsion"] = _merge(snap["ship"].get("propulsion", {}), prop)
+	snap["ship"]["propulsion"] = Common.merge(snap["ship"].get("propulsion", {}), prop)
 	var nac: Dictionary = snap["ship"].get("nacelles", {})
 	for side in ["port", "stbd"]:
-		nac[side] = _merge(nac.get(side, {}), {"attached": true, "plasma_flow": plasma, "coil_heat": 0.2})
+		nac[side] = Common.merge(nac.get(side, {}), {"attached": true, "plasma_flow": plasma, "coil_heat": 0.2})
 	snap["ship"]["nacelles"] = nac
 	var cool: Dictionary = snap["ship"].get("coolant", {})
 	for loop in ["coolant_core", "coolant_eps"]:
-		cool[loop] = _merge(cool.get(loop, {}), F.loop())
+		cool[loop] = Common.merge(cool.get(loop, {}), F.loop())
 	snap["ship"]["coolant"] = cool
-	return _merge(snap, over)
+	return Common.merge(snap, over)

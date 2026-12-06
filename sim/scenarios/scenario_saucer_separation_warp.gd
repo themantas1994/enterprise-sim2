@@ -8,7 +8,6 @@ extends ScenarioBase
 ## ratio on both sides. Lost when the ship is destroyed (nacelle loss at warp, saucer breakup, auto-destruct) or the time
 ## runs out; a separation started after dropping out of warp does not win.
 
-var _rt: Variant = null
 
 
 func prepare(data: Dictionary) -> void:
@@ -25,10 +24,6 @@ func setup(runtime: Variant) -> void:
 	runtime.send({"type": "core_set_mode", "value": "warp"})
 	runtime.propulsion.warp = float(runtime.tune("saucer_separation_warp", "warp"))
 	runtime.propulsion.warp_target = runtime.propulsion.warp
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("saucer_separation_warp", "time_limit")) - tick) if _rt != null else -1
 
 
 func facts() -> Dictionary:

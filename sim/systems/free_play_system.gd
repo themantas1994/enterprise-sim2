@@ -85,7 +85,7 @@ func _decide() -> void:
 	var u_gap: float = g.randf()
 	fp_state = g.state
 	var fam: String = FAMILIES[mini(int(u_family * FAMILIES.size()), FAMILIES.size() - 1)]
-	next_fault_ticks = int(_t("min_gap")) + int(-log(1.0 - u_gap) * _t("mean_gap"))
+	next_fault_ticks = int(_t("min_gap")) + int(-log(maxf(1.0 - u_gap, 1e-12)) * _t("mean_gap"))
 	var cands := _candidates(fam)
 	if cands.is_empty():
 		next_fault_ticks = int(_t("retry_ticks"))
@@ -103,6 +103,12 @@ func raise_fault(fam: String, target: String) -> void:
 		"warned_tick": rt.sim.tick, "resolved": false, "applied": false, "escalated": false, "due": rt.sim.tick + lead,
 	}
 	faults.append(f)
+	var i := 0
+	while faults.size() > 20 and i < faults.size():  # keep the list bounded: drop the oldest resolved faults
+		if faults[i]["resolved"]:
+			faults.remove_at(i)
+		else:
+			i += 1
 	last_warning = _text(fam, target)
 	rt.event("free_play_warning", {"id": f["id"], "family": fam, "target": target, "lead_ticks": lead, "text": last_warning})
 
@@ -221,13 +227,11 @@ func _apply(f: Dictionary) -> void:
 
 func sections() -> Dictionary:
 	var out: Array = []
-	for f: Dictionary in faults:
+	for f: Dictionary in faults.slice(-20):
 		out.append({
 			"id": f["id"], "family": f["family"], "target": f["target"], "raised_tick": f["raised_tick"],
 			"warned_tick": f["warned_tick"], "resolved": f["resolved"],
 		})
-	while out.size() > 20:
-		out.pop_front()
 	return {"freeplay": {
 		"active": active, "seed": seed_in, "faults_raised": faults_raised, "active_faults": out,
 		"next_fault_ticks": next_fault_ticks if active and not _busy() else -1,

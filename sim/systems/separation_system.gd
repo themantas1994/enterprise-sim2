@@ -130,18 +130,8 @@ func _side(producers: Array, essential: Array) -> Dictionary:
 	# delivered share of each field grid of the hull (SIF, IDF, shields)
 	for k: String in ["sif", "idf", "shield"]:
 		var ids: Array = essential.filter(func(i: String) -> bool: return i.begins_with(k + "_grid"))
-		out[k] = _delivered(ids)
+		out[k] = rt.pf_of(ids)
 	return out
-
-
-func _delivered(ids: Array) -> float:
-	var want := 0.0
-	var got := 0.0
-	for id: String in ids:
-		var c: Dictionary = rt.comp(id)
-		want += float(c.get("demand", 0.0)) * float(c.get("allocation", 1.0))
-		got += float(c.get("power", 0.0))
-	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
 
 
 ## Both ships hold their fields: SIF, IDF and shield power delivered on each side at or above `ratio`.

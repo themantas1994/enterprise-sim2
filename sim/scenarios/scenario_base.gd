@@ -15,6 +15,7 @@ var brief: String = ""
 var status: String = RUNNING
 var reason: String = ""
 var tick: int = 0
+var _rt: Variant = null  # set by the scenario's setup(); not persisted (ShipSystem.vars_save skips it by name)
 
 
 ## Adjusts the flattened ship data of this run before the state is built (start states of reactors and so on). Called on
@@ -43,7 +44,7 @@ func update(_runtime: Variant) -> void:
 
 ## Ticks left until the scenario ends by itself, or -1 when it has no timer.
 func time_left() -> int:
-	return -1
+	return maxi(0, int(_rt.tune(id, "time_limit")) - tick) if _rt != null else -1
 
 
 func win(why: String) -> void:

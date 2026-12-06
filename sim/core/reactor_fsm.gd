@@ -23,7 +23,6 @@ extends RefCounted
 const STATES := ["cold", "startup", "standby", "online", "overload", "containment_failing", "breach", "ejected"]
 const EJECT_ALLOWED := ["online", "overload", "containment_failing"]
 const SHUTDOWN_ALLOWED := ["startup", "standby", "online", "overload"]
-const COMMANDS := ["reactor_start", "reactor_online", "reactor_shutdown", "reactor_eject"]
 
 
 static func provides_power(c: Dictionary) -> bool:

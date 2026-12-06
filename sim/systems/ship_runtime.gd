@@ -47,6 +47,7 @@ extends RefCounted
 ##   a group's output scales with its engines whose integrity is above 0 (ids impulse_main_eng_N, impulse_saucer_G_eng_N, spare_chamber_N).
 ## snapshot().ship also has nacelles, deflector, tractor, rcs, separation, computer, weapons, environment and `log`.
 
+const EMPTY := {}  # shared read-only result for a missing def or component
 const DEFAULT_SHIP := "res://ships/1701d.json"
 const SAVE_VERSION := 1
 const ALERTS := ["green", "yellow", "red"]
@@ -178,7 +179,7 @@ func dispose() -> void:
 # ---- helpers for the systems --------------------------------------------------------------------------------
 
 func tune(group: String, key: String) -> Variant:
-	var g: Variant = data["systems"].get(group, {})
+	var g: Variant = data["systems"].get(group)
 	if typeof(g) != TYPE_DICTIONARY or not g.has(key):
 		missing_tunes.append("%s.%s" % [group, key])
 		return 0.0
@@ -186,11 +187,13 @@ func tune(group: String, key: String) -> Variant:
 
 
 func def(id: String) -> Dictionary:
-	return _defs.get(id, {})
+	var d: Variant = _defs.get(id)
+	return d if d != null else EMPTY
 
 
 func comp(id: String) -> Dictionary:
-	return _snap["components"].get(id, {})
+	var c: Variant = _snap["components"].get(id)
+	return c if c != null else EMPTY
 
 
 ## Delivered fraction of a consumer's wanted power (1 when it wants nothing).
@@ -202,6 +205,23 @@ func pf(id: String) -> float:
 	if want <= 1e-9:
 		return 1.0
 	return clampf(c["power"] / want, 0.0, 1.0)
+
+
+## Delivered share of the wanted power over the components `ids` (1 when nothing is wanted).
+func pf_of(ids: Array) -> float:
+	var want := 0.0
+	var got := 0.0
+	for id: String in ids:
+		var c := comp(id)
+		want += float(c.get("demand", 0.0)) * float(c.get("allocation", 1.0))
+		got += float(c.get("power", 0.0))
+	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
+
+
+## pf_of over every consumer of the ship.
+func pf_consumers() -> float:
+	var comps := components()
+	return pf_of(comps.keys().filter(func(id: String) -> bool: return comps[id]["kind"] == "consumer"))
 
 
 func components() -> Dictionary:
@@ -302,7 +322,7 @@ func snapshot() -> Dictionary:
 		var bad := sim.snapshot()
 		bad["ship"] = {"valid": false, "errors": errors.duplicate(), "scenario": {}}
 		return bad
-	var s := _snap.duplicate(true)
+	var s := sim.snapshot()  # a fresh copy: _snap is not mutated after step, so the same content
 	var detail := {}
 	var ship := {
 		"alert": modes.alert if modes != null else "green",
@@ -474,10 +494,6 @@ static func from_save(d: Dictionary, ship_data_raw: Dictionary = {}) -> ShipRunt
 	return r
 
 
-static func _is_int_str(v: Variant) -> bool:
-	return typeof(v) == TYPE_STRING and String(v).is_valid_int()
-
-
 ## "" when the header fits this ship data, else the reason.
 static func _header_error(d: Dictionary, raw_data: Dictionary) -> String:
 	var v: Variant = d.get("version")
@@ -492,7 +508,7 @@ static func _header_error(d: Dictionary, raw_data: Dictionary) -> String:
 	if typeof(d.get("data_hash")) != TYPE_STRING or d["data_hash"] != str(raw_data.hash()):
 		return "the ship data changed since the save"
 	for k: String in ["seed", "rng_seed", "rng_state"]:
-		if not _is_int_str(d.get(k)):
+		if not Sim.is_int_string(d.get(k)):
 			return "damaged save: " + k
 	var t: Variant = d.get("tick")
 	if typeof(t) != TYPE_INT and typeof(t) != TYPE_FLOAT:

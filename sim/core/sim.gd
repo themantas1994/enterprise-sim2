@@ -156,7 +156,7 @@ func save() -> Dictionary:
 static func from_save(d: Dictionary) -> Sim:
 	if not _is_num(d.get("version")) or float(d["version"]) != float(SAVE_VERSION):
 		return null
-	if not _is_int_string(d.get("seed")) or not _is_int_string(d.get("rng_state")):
+	if not is_int_string(d.get("seed")) or not is_int_string(d.get("rng_state")):
 		return null
 	if not _is_num(d.get("tick")) or not is_finite(float(d["tick"])):
 		return null
@@ -191,7 +191,7 @@ static func _is_num(v: Variant) -> bool:
 	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
 
 
-static func _is_int_string(v: Variant) -> bool:
+static func is_int_string(v: Variant) -> bool:
 	return typeof(v) == TYPE_STRING and String(v).is_valid_int()
 
 
@@ -290,7 +290,7 @@ func _cmd_set(type: String, cmd: Dictionary) -> String:
 	if c.is_empty():
 		return "target must be an existing " + kind
 	var v: Variant = cmd.get("value", null)
-	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT or is_nan(float(v)) or is_inf(float(v)):
+	if not _is_num(v) or not is_finite(float(v)):
 		return "value must be a finite number"
 	var f := float(v)
 	match type:
@@ -320,12 +320,12 @@ func _cmd_component(type: String, cmd: Dictionary) -> String:
 	match type:
 		"damage":
 			var a: Variant = cmd.get("amount", null)
-			if typeof(a) != TYPE_INT and typeof(a) != TYPE_FLOAT or is_nan(float(a)) or is_inf(float(a)) or float(a) <= 0.0:
+			if not _is_num(a) or not is_finite(float(a)) or float(a) <= 0.0:
 				return "amount must be a finite number > 0"
 			Thermal.damage(c, float(a))
 		"add_heat":
 			var h: Variant = cmd.get("amount", null)
-			if typeof(h) != TYPE_INT and typeof(h) != TYPE_FLOAT or is_nan(float(h)) or is_inf(float(h)) or absf(float(h)) > LIMIT:
+			if not _is_num(h) or not is_finite(float(h)) or absf(float(h)) > LIMIT:
 				return "amount must be a finite number within +-1e9"
 			c["temp"] = maxf(c["ambient"], c["temp"] + float(h))
 		"repair":

@@ -6,7 +6,6 @@ extends ScenarioBase
 ## D-BORG-004, estimate); the saucer reactors and auxiliary fusion are out of its reach. Survive
 ## until the timer ends. Lost when the shields and the power supply both collapse for hold ticks.
 
-var _rt: Variant = null
 var _drain: float = 0.0
 var _collapsed: int = 0
 
@@ -18,10 +17,6 @@ func setup(runtime: Variant) -> void:
 	brief = "A Borg cube has locked a tractor beam on the ship. Rotate shield frequency and modulation faster than it adapts, bring the backup reactors online, and keep the ship alive until the timer ends."
 	runtime.send({"type": "set_alert", "value": "red"})
 	runtime.shields.set_levels(float(runtime.tune("borg_drain", "initial_level")))
-
-
-func time_left() -> int:
-	return maxi(0, int(_rt.tune("borg_drain", "time_limit")) - tick) if _rt != null else -1
 
 
 func update(runtime: Variant) -> void:
@@ -36,14 +31,7 @@ func update(runtime: Variant) -> void:
 			_drain = maxf(0.0, _drain - rate)
 	runtime.set_scale("warp_core", "borg", 1.0 - _drain)
 	runtime.set_scale("impulse_main", "borg", 1.0 - _drain)
-	var wanted := 0.0
-	var got := 0.0
-	for cid: String in runtime.components():
-		var c: Dictionary = runtime.components()[cid]
-		if c["kind"] == "consumer":
-			wanted += c["demand"] * c["allocation"]
-			got += c["power"]
-	var supply := got / wanted if wanted > 1e-9 else 1.0
+	var supply: float = runtime.pf_consumers()
 	if strength < float(runtime.tune("borg_drain", "collapse_strength")) and supply < float(runtime.tune("borg_drain", "collapse_supply")):
 		_collapsed += 1
 	else:

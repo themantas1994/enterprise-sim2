@@ -151,17 +151,6 @@ func match_of() -> float:
 	return clampf(1.0 - dist / float(rt.tune("shields", "match_width")), 0.0, 1.0)
 
 
-## Delivered share of the wanted power over both hull grids (1 when nothing is wanted).
-func _pf_total() -> float:
-	var want := 0.0
-	var got := 0.0
-	for id: String in GRIDS:
-		var c: Dictionary = rt.comp(id)
-		want += float(c.get("demand", 0.0)) * float(c.get("allocation", 1.0))
-		got += float(c.get("power", 0.0))
-	return 1.0 if want <= 1e-9 else clampf(got / want, 0.0, 1.0)
-
-
 func update(_snap: Dictionary) -> void:
 	var mode: String = rt.modes.eff_mode()
 	if mode != prev_mode and (mode == "yellow_alert" or mode == "red_alert"):
@@ -171,7 +160,7 @@ func update(_snap: Dictionary) -> void:
 	var lvl := float(rt.tune("shields", "cruise_level"))  # displayed level
 	var draw := 1.0  # share of rated power drawn: nominal cruise graviton load (D-SHLD-011)
 	if mode == "yellow_alert" or mode == "red_alert":
-		lvl = maxf(alert_level, float(rt.tune("shields", "alert_level")))
+		lvl = alert_level  # never below the tuned alert level (shield_set_level enforces it)
 		draw = lvl
 	if mode == "red_alert":
 		n = int(rt.tune("shields", "max_gens"))
@@ -205,7 +194,7 @@ func update(_snap: Dictionary) -> void:
 				want[1] += gen_mw * float(rt.tune("shields", "yellow_standby_level"))
 	rt.set_demand(GRIDS[0], want[0])
 	rt.set_demand(GRIDS[1], want[1])
-	var pf := _pf_total()
+	var pf: float = rt.pf_of(GRIDS)
 	output_level = lvl * pf * float(active.size()) / float(rt.tune("shields", "max_gens"))
 	capacity = clampf(eff_gens / float(n), 0.0, 1.0) if n > 0 else 1.0  # lowered: nothing is asked of the generators
 	var norm := lvl / float(rt.tune("shields", "alert_level"))
