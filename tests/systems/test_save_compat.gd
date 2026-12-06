@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Save compatibility (ADR 0007): a real version-1 save made on main at 14bc813 migrates, current saves load,
+## Save compatibility (ADR 0004): a real version-1 save made on main at 14bc813 migrates, current saves load,
 ## source notes cannot break a save, unsupported formats are told apart from corruption, and a refused save
 ## never replaces the running ship.
 

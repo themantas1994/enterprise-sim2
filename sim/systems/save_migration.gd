@@ -1,6 +1,6 @@
 class_name SaveMigration
 extends RefCounted
-## Brings a version-1 ship save up to the current format (ADR 0004 section 1, amended by ADR 0007).
+## Brings a version-1 ship save up to the current format (ADR 0004 section 1, amended by ADR 0004).
 ##
 ## Version 1 stored `data_hash`, the hash of the whole raw ship file (source notes included), and required every
 ## system block to have exactly the variables of the code that wrote it. Two kinds of version-1 save exist:
