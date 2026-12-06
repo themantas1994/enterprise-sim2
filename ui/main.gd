@@ -32,7 +32,7 @@ var _notice_until := -1
 var _last_tick := -1
 var _last_level := ""
 var _rebuild_queued := false
-var _rebuild_token := 0
+var _resize_timer: Timer
 var _restore_gen := 0
 var _building := false
 var _pending_state := {}   # the state a scroll restore is still waiting to apply
@@ -54,6 +54,10 @@ func _ready() -> void:
 	if host != null:
 		host.snapshot_ready.connect(_on_snapshot)
 		host.scenario_changed.connect(_on_scenario_changed)
+	_resize_timer = Timer.new()
+	_resize_timer.one_shot = true
+	_resize_timer.timeout.connect(queue_rebuild)
+	add_child(_resize_timer)
 	get_viewport().size_changed.connect(_on_size_changed)
 	UiSettings.bus.changed.connect(_on_setting)
 	_build_ui({})
@@ -61,6 +65,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if host != null:
+		if host.snapshot_ready.is_connected(_on_snapshot):
+			host.snapshot_ready.disconnect(_on_snapshot)
+		if host.scenario_changed.is_connected(_on_scenario_changed):
+			host.scenario_changed.disconnect(_on_scenario_changed)
+	var vp := get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_size_changed):
+		vp.size_changed.disconnect(_on_size_changed)
 	if UiSettings.bus.changed.is_connected(_on_setting):
 		UiSettings.bus.changed.disconnect(_on_setting)
 
@@ -71,17 +83,11 @@ func _on_setting(key: String) -> void:
 
 
 func _on_size_changed() -> void:
+	UiScale.invalidate()
 	if resize_delay <= 0.0:
 		queue_rebuild()
 		return
-	_rebuild_token += 1
-	_delayed_rebuild(_rebuild_token)
-
-
-func _delayed_rebuild(token: int) -> void:
-	await get_tree().create_timer(resize_delay).timeout
-	if token == _rebuild_token and is_inside_tree():
-		queue_rebuild()
+	_resize_timer.start(resize_delay)   # restarts: only the last change of a burst rebuilds
 
 
 func _on_scenario_changed() -> void:
@@ -124,6 +130,7 @@ func capture_state() -> Dictionary:
 
 
 func _build_ui(state: Dictionary) -> void:
+	UiScale.invalidate()
 	if _ui != null:
 		remove_child(_ui)
 		_ui.queue_free()

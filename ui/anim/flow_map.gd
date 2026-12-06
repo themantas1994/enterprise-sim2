@@ -56,6 +56,8 @@ var _lines := {}                   # id -> FlowLine (conduit ids, coolant loop i
 var _layer_of := {}                # line id -> layer
 var _pts := {}                     # line id -> PackedVector2Array (the rounded route)
 var _icons := {}                   # line id -> Node2D
+var _drips: Array[Node2D] = []     # the drip node of every icon
+var _drip_moving := false
 var _nodes := {}                   # node id -> {panel, style, label, value, rect, kind, tone}
 var _models := {}                  # line id -> last model
 var _snap: Dictionary = {}
@@ -184,6 +186,7 @@ func _clear() -> void:
 	_layer_of.clear()
 	_pts.clear()
 	_icons.clear()
+	_drips.clear()
 	_nodes.clear()
 	_models.clear()
 	_conduit.clear()
@@ -255,6 +258,7 @@ func _add_line(id: String, kind: String, layer: String, route: Variant, width: f
 	var icon := FlowIcons.make(_midpoint(pts))
 	_content.add_child(icon)
 	_icons[id] = icon
+	_drips.append(icon.get_node("drip") as Node2D)
 
 
 static func _midpoint(pts: PackedVector2Array) -> Vector2:
@@ -440,6 +444,11 @@ func _comp(id: String) -> Dictionary:
 	return c if typeof(c) == TYPE_DICTIONARY else {}
 
 
+static func _set_font_color(l: Label, c: Color) -> void:
+	if not l.has_theme_color_override("font_color") or l.get_theme_color("font_color") != c:
+		l.add_theme_color_override("font_color", c)
+
+
 func _update_nodes() -> void:
 	for id: String in _nodes:
 		var n: Dictionary = _nodes[id]
@@ -459,14 +468,14 @@ func _update_nodes() -> void:
 					if m["state"] == FlowModel.S_OVERLOAD:
 						tone = TngTokens.RED
 						text_color = TngTokens.TEXT
-				(v as Label).add_theme_color_override("font_color", TngTokens.TEXT if hollow else text_color)
+				_set_font_color(v, TngTokens.TEXT if hollow else text_color)
 			"junction":
 				(n["label"] as Label).text = "%s\n%d %s" % [n["name"], roundi(FlowModel.node_flow(_snap, _topo, id, _dirs)), _unit()]
 			_:
 				if id == "warp_core":
 					(n["label"] as Label).text = "%s\n%d %s" % [n["name"], roundi(absf(float(_comp(id).get("power", 0.0)))), _unit()]
 		var label: Label = n["label"]
-		label.add_theme_color_override("font_color", TngTokens.TEXT if hollow else text_color)
+		_set_font_color(label, TngTokens.TEXT if hollow else text_color)
 		if hollow:
 			style.bg_color = Color(0, 0, 0, 0)
 			style.border_color = tone
@@ -486,10 +495,12 @@ func _process(delta: float) -> void:
 	var p := clock.phase
 	for f: FlowLine in _lines.values():
 		f.set_phase(p)
-	for id: String in _icons:
-		var drip := (_icons[id] as Node2D).get_node_or_null("drip") as Node2D
-		if drip != null and drip.visible:
-			drip.position.y = (fmod(p * 2.0, 1.0) * 10.0 - 4.0) if clock.is_moving() else 0.0
+	var moving := clock.is_moving()
+	if moving or _drip_moving:      # one more pass after the clock stops puts the drops back at rest
+		var y := (fmod(p * 2.0, 1.0) * 10.0 - 4.0) if moving else 0.0
+		for drip in _drips:
+			drip.position.y = y
+	_drip_moving = moving
 
 
 # ---------------------------------------------------------------- selection and the details card

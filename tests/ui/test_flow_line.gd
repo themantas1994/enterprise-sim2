@@ -133,7 +133,7 @@ func test_phase_is_script_driven() -> void:
 	c.hold = true
 	c.set_phase(0.22)
 	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
-	assert_float(float(_param(l, "phase"))).is_equal(0.22)
+	assert_float(float(_param(l, "offset"))).is_equal_approx(0.66, 0.0001)   # speed 3 periods x phase 0.22
 	var a := [_param(l, "phase"), _param(l, "speed_k"), _param(l, "state"), _param(l, "still")]
 	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
 	assert_array([_param(l, "phase"), _param(l, "speed_k"), _param(l, "state"), _param(l, "still")]).is_equal(a)
@@ -196,5 +196,5 @@ func test_set_phase_only_moves_the_phase() -> void:
 	l.apply({"dir": 1, "rate": 0.5, "state": "ok"}, c)
 	var k: Variant = _param(l, "speed_k")
 	l.set_phase(0.6)
-	assert_float(float(_param(l, "phase"))).is_equal(0.6)
+	assert_float(float(_param(l, "offset"))).is_equal_approx(0.8, 0.0001)   # speed 3 periods x phase 0.6
 	assert_float(float(_param(l, "speed_k"))).is_equal(float(k))

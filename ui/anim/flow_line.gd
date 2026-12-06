@@ -177,7 +177,6 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 	_mat.set_shader_parameter("state", _state)
 	_mat.set_shader_parameter("speed_k", speed)
 	_mat.set_shader_parameter("still", _still)
-	_mat.set_shader_parameter("phase", clock.phase)
 	_advance(clock.phase)
 	if _sparks != null:
 		_moving = clock.is_moving()
@@ -186,19 +185,17 @@ func apply(model: Dictionary, clock: AnimClock) -> void:
 
 ## Only the animation phase (a view that animates every frame calls this instead of apply).
 func set_phase(p: float) -> void:
-	_mat.set_shader_parameter("phase", p)
 	_advance(p)
 	if _sparks != null:
 		_sparks.set_phase(p, not _still and _moving)
 
 
 func _advance(p: float) -> void:
-	if _last_phase < 0.0:
-		_offset = fposmod(_speed * p, 1.0)
-	else:
-		_offset = fposmod(_offset + _speed * fposmod(p - _last_phase, 1.0), 1.0)
+	var off := fposmod(_speed * p, 1.0) if _last_phase < 0.0 else fposmod(_offset + _speed * fposmod(p - _last_phase, 1.0), 1.0)
 	_last_phase = p
-	_mat.set_shader_parameter("offset", _offset)
+	if off != _offset:
+		_offset = off
+		_mat.set_shader_parameter("offset", _offset)
 
 
 ## 0 ok, 1 overload, 2 dead, 3 leak, 4 isolated.

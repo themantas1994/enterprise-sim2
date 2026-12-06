@@ -100,9 +100,13 @@ static func _changed(key: String) -> void:
 	bus.changed.emit(key)
 
 
-static func set_master_volume(v: float) -> void:
+## `save` false applies the volume live without writing the file (a slider drag; the caller saves when it is let go).
+static func set_master_volume(v: float, save: bool = true) -> void:
 	master_volume = clampf(v, 0.0, 1.0)
-	_changed("master_volume")
+	if save:
+		_changed("master_volume")
+	else:
+		bus.changed.emit("master_volume")
 
 
 static func set_muted(v: bool) -> void:

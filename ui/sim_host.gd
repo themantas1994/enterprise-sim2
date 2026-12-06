@@ -244,7 +244,7 @@ func _slot_fail(message: String) -> bool:
 ## Writes runtime.save() as JSON text to <slot>.json.tmp and renames it over <slot>.json.
 func save_slot(slot: String) -> bool:
 	if not valid_slot(slot):
-		return _slot_fail("invalid slot slot")
+		return _slot_fail("invalid slot name")
 	if _runtime == null or not _runtime.has_method("save"):
 		return _slot_fail("no ship running")
 	var d: Variant = _runtime.call("save")
@@ -278,7 +278,7 @@ func save_slot(slot: String) -> bool:
 ## Reads <slot>.json and swaps the runtime for ShipRuntime.from_save(...) only when that is non-null.
 func load_slot(slot: String) -> bool:
 	if not valid_slot(slot):
-		return _slot_fail("invalid slot slot")
+		return _slot_fail("invalid slot name")
 	var found := resolve_slot(slot)
 	var path := slot_path(found if found != "" else slot)
 	if not FileAccess.file_exists(path):

@@ -73,12 +73,14 @@ static func level_color(level: String) -> Color:
 
 
 ## Antonio (ENG-FONT-001..005). Falls back to the engine default font when the file cannot be loaded.
+static var _font: Font
+
+
 static func font() -> Font:
-	if ResourceLoader.exists(FONT_PATH):
-		var f: Variant = load(FONT_PATH)
-		if f is Font:
-			return f
-	return ThemeDB.fallback_font
+	if _font == null:
+		var f: Variant = load(FONT_PATH) if ResourceLoader.exists(FONT_PATH) else null
+		_font = f if f is Font else ThemeDB.fallback_font
+	return _font
 
 
 ## Draws a status marker whose shape encodes the level: circle = ok, ring = off, triangle = caution,

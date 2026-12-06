@@ -19,7 +19,11 @@ func is_clipped() -> bool:
 
 
 func set_pair(label_text: String, text: String, status_level: String = UiStatus.INFO) -> void:
-	label = label_text.to_upper()
-	value_text = text.to_upper()
+	var lab := label_text.to_upper()
+	var val := text.to_upper()
+	if lab == label and val == value_text and status_level == level:
+		return
+	label = lab
+	value_text = val
 	level = status_level
 	queue_redraw()

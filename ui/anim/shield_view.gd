@@ -46,6 +46,8 @@ func compute(snap_data: Dictionary, prev: Dictionary) -> Dictionary:
 
 func apply(snap_data: Dictionary, prev: Dictionary = {}) -> void:
 	super.apply(snap_data, prev)
+	if _stale:
+		return      # hidden: no ripple or spark for a snapshot nobody sees
 	var facings: Dictionary = _m.get("facings", {})
 	for f: String in facings:
 		var r := float(facings[f]["ripple"])
@@ -123,17 +125,6 @@ func _place_sparks() -> void:
 
 
 # ---------------------------------------------------------------- painting
-
-func _tone(state: String) -> Color:
-	match state:
-		"normal":
-			return TngTokens.PALE_BLUE
-		"stressed":
-			return TngTokens.AMBER
-		"failed", "lost":
-			return TngTokens.RED
-	return TngTokens.DIM
-
 
 func paint(m: Dictionary, phase: float) -> void:
 	var facings: Dictionary = m.get("facings", {})
@@ -247,7 +238,7 @@ func _draw_text(m: Dictionary, g: Dictionary) -> void:
 	var x: float = float(g["zone"]) + UiScale.dp(14.0)
 	var y := UiScale.dp(6.0)
 	var state := str(m["state"])
-	var tone := _tone(state)
+	var tone := AnimDraw.tone(state)
 	var level := {"normal": "ok", "stressed": "caution", "failed": "alarm", "lost": "alarm"}.get(state, "off") as String
 	TngTokens.draw_marker(self, level, Vector2(x + UiScale.dp(7.0), y + th * 0.5), UiScale.dp(7.0), tone)
 	var title := {"idle": "SHIELDS DOWN", "normal": "SHIELDS UP", "stressed": "SHIELDS STRAINED", "failed": "SHIELD FACING FAILED", "lost": "SHIELDS LOST"}.get(state, "SHIELDS") as String

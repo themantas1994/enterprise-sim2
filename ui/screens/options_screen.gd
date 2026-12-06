@@ -5,6 +5,7 @@ extends ScreenBase
 ## (a rebuild of the whole UI while a finger is on the slider would drop it).
 
 var _volume: PanelSlider
+var _dragging_volume := false
 var _text: PanelSlider
 var _toggles := {}
 var _dragging_text := false
@@ -24,8 +25,12 @@ func _build_body() -> void:
 	_volume.setup_display("Master volume", 100.0, 0, "%")
 	_volume.set_value_no_signal(UiSettings.master_volume)
 	_volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_volume.value_changed.connect(func(v: float) -> void: UiSettings.set_master_volume(v))
-	_volume.drag_ended.connect(func(_c: bool) -> void: UiAudio.touch())
+	_volume.drag_started.connect(func() -> void: _dragging_volume = true)
+	_volume.value_changed.connect(func(v: float) -> void: UiSettings.set_master_volume(v, not _dragging_volume))
+	_volume.drag_ended.connect(func(_c: bool) -> void:
+		_dragging_volume = false
+		UiSettings.set_master_volume(_volume.value)
+		UiAudio.touch())
 	col.add_child(_volume)
 	var r1 := row()
 	_toggle(r1, "muted", "Mute", func() -> void: UiSettings.set_muted(not UiSettings.muted), func() -> bool: return UiSettings.muted)

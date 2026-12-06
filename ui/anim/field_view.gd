@@ -27,17 +27,6 @@ func _on_setting(key: String) -> void:
 	super._on_setting(key)
 
 
-func _tone(state: String) -> Color:
-	match state:
-		"normal":
-			return TngTokens.PALE_BLUE
-		"stressed":
-			return TngTokens.AMBER
-		"failed", "lost":
-			return TngTokens.RED
-	return TngTokens.DIM
-
-
 func _outline(pts: PackedVector2Array, color: Color, w: float, style: String) -> void:
 	match style:
 		"solid":
@@ -60,7 +49,7 @@ func paint(m: Dictionary, phase: float) -> void:
 	if m.is_empty():
 		return
 	var state := str(m["state"])
-	var tone := _tone(state)
+	var tone := AnimDraw.tone(state)
 	var zone := minf(size.x * 0.5, size.y * 1.3)
 	var r := maxf(8.0, minf(zone * 0.5, size.y * 0.5) - UiScale.dp(8.0))
 	var c := Vector2(zone * 0.5, size.y * 0.5)

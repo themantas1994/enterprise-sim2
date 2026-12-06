@@ -6,6 +6,8 @@ extends PanelButton
 
 const MAX_GROW_DP := 300.0
 
+var _grown_for: Array = []
+
 
 func _metrics(h: float) -> Dictionary:
 	var radius := minf(h * 0.5, UiScale.dp(28.0))
@@ -58,8 +60,11 @@ func _grow_to_fit() -> void:
 
 
 func set_caption(main: String, sub: String = "") -> void:
+	var key := [main.to_upper(), sub.to_upper(), UiScale.text_factor(), UiScale.density()]
 	super.set_caption(main, sub)
-	_grow_to_fit()
+	if key != _grown_for:      # a new caption, or the text size / density changed under the same one
+		_grown_for = key
+		_grow_to_fit()
 
 
 ## Fill colour of the pill: by level, an off toggle keeps the normal colour, a disabled button is darker.

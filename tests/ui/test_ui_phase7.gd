@@ -1064,3 +1064,13 @@ func test_slider_captions_are_whole_and_neighbours_keep_a_gap_at_text_1_6() -> v
 	UiSettings.text_scale = 1.0
 	assert_int(seen).is_greater(10)
 	assert_array(problems).override_failure_message("\n".join(PackedStringArray(problems.slice(0, 40)))).is_empty()
+
+
+func test_button_regrows_for_a_bigger_text_size_with_the_same_caption() -> void:
+	var b := TngButton.new()
+	b.set_caption("A REASONABLY LONG CAPTION", "AND A SUB CAPTION")
+	var before := b.custom_minimum_size
+	UiSettings.set_text_scale(1.6)
+	b.set_caption("A REASONABLY LONG CAPTION", "AND A SUB CAPTION")
+	assert_bool(b.custom_minimum_size.y > before.y or b.custom_minimum_size.x > before.x).is_true()
+	b.free()

@@ -8,7 +8,6 @@ extends RefCounted
 ## (D-FUEL-002, D-FUEL-003). Tuning constants: ledger rows D-ANIM-075 to D-ANIM-079.
 
 const PODS := 30                       # D-FUEL-001
-const POD_M3 := 100.0                  # D-FUEL-002
 const TOTAL_M3 := 3000.0               # D-FUEL-003
 const FEED_ID := "antimatter_containment"
 const CONTAIN_OK := 0.75               # D-ANIM-075: a cell whose field is below this is weak (flicker and hatching)

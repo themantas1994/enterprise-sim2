@@ -8,7 +8,6 @@ shader_type canvas_item;
 // speed and phase into `offset` so that a change of speed does not make the dashes jump.
 // still: reduced motion. A solid line with direction chevrons instead of moving dashes (shape carries the meaning).
 
-uniform float phase = 0.0;                // the clock phase (kept for readers; the dash position is `offset`)
 uniform float offset = 0.0;               // dash pattern shift in periods, advanced by script from speed and phase
 uniform float speed_k = 0.0;
 uniform int state = 0;

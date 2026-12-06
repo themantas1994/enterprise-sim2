@@ -22,6 +22,11 @@ static func text(v: Variant, fallback: String = "") -> String:
 	return str(v) if typeof(v) == TYPE_STRING else fallback
 
 
+## The host's current snapshot, {} without a host.
+static func snap_of(host: Node) -> Dictionary:
+	return host.snapshot if host != null else {}
+
+
 ## `snap.ship.<name>` (ADR 0003 section 2).
 static func section(snap: Dictionary, name: String) -> Dictionary:
 	return dict(dict(snap.get("ship", {})).get(name, {}))

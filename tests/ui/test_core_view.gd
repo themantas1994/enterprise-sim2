@@ -207,16 +207,16 @@ func test_stopped_particles_are_hidden() -> void:
 	var v := _view()
 	v.clock.hold = true
 	v.apply(F.snap())
-	assert_bool(v._particles.visible).is_true()
+	assert_bool(v._flame.visible).is_true()
 	v.apply(_warp({"stage": "cold", "step": 0}))
-	assert_bool(v._particles.visible).is_false()
+	assert_bool(v._flame.visible).is_false()
 	v.apply(F.snap())
 	v.perf.degraded = true
 	v.apply(F.snap())
-	assert_bool(v._particles.visible).is_false()
+	assert_bool(v._flame.visible).is_false()
 	v.perf.reset()
 	UiSettings.set_reduced_motion(true)
-	assert_bool(v._particles.visible).is_false()
+	assert_bool(v._flame.visible).is_false()
 
 
 func test_plasma_exit_follows_output_not_glow() -> void:

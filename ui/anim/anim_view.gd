@@ -37,6 +37,7 @@ var _prev: Dictionary = {}
 var _m: Dictionary = {}
 var _particles: Array[CPUParticles2D] = []
 var _was_frozen := false
+var _stale := false                      # a snapshot arrived while hidden: the model is recomputed when shown or read
 
 
 func _init() -> void:
@@ -68,17 +69,29 @@ func apply(snap: Dictionary, prev: Dictionary = {}) -> void:
 	var before: Dictionary = prev if not prev.is_empty() else _snap
 	_snap = snap
 	_prev = before
+	if not is_visible_in_tree():
+		_stale = true
+		return
+	_stale = false
 	_m = compute(snap, before)
 	refresh_particles()
 	queue_redraw()
 
 
 func model() -> Dictionary:
+	if _stale:
+		_stale = false
+		_m = compute(_snap, _prev)
 	return _m
 
 
 func degraded() -> bool:
 	return perf.degraded
+
+
+## No flicker or motion: reduced motion or a slow device.
+func _calm() -> bool:
+	return UiSettings.reduced_motion or perf.degraded
 
 
 ## Particles currently emitting (0 when stopped), for tests and the budget check.
@@ -165,6 +178,10 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		if _stale and is_visible_in_tree():
+			_stale = false
+			_m = compute(_snap, _prev)
+			queue_redraw()
 		refresh_particles()
 
 
