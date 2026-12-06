@@ -34,15 +34,11 @@ func _exit_tree() -> void:
 
 
 func _snap() -> Dictionary:
-	return host.snapshot if host != null else {}
+	return StripUtil.snap_of(host)
 
 
 func ship(section: String) -> Dictionary:
-	var sh: Variant = _snap().get("ship", {})
-	if typeof(sh) != TYPE_DICTIONARY:
-		return {}
-	var s: Variant = (sh as Dictionary).get(section, {})
-	return s if typeof(s) == TYPE_DICTIONARY else {}
+	return StripUtil.section(_snap(), section)
 
 
 func title_text() -> String:

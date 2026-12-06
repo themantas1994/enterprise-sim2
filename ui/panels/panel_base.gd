@@ -139,7 +139,7 @@ func _refresh_ids() -> void:
 
 
 func _snap() -> Dictionary:
-	return host.snapshot if host != null else {}
+	return StripUtil.snap_of(host)
 
 
 func tick_now() -> int:
@@ -148,8 +148,7 @@ func tick_now() -> int:
 
 ## One section of the snapshot's `ship` entry (warp, shields, fuel, coolant, propulsion, damage_control, ...).
 func ship(section: String) -> Dictionary:
-	var s: Variant = _snap().get("ship", {}).get(section, {})
-	return s if typeof(s) == TYPE_DICTIONARY else {}
+	return StripUtil.section(_snap(), section)
 
 
 ## Extra fields of one of this panel's ids (levels of tanks and pods, ...).

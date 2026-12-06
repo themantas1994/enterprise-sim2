@@ -1,5 +1,5 @@
 class_name CoreView
-extends Control
+extends AnimView
 ## The animated warp core cutaway (Phase 8, design G1; ADR 0005). Reads snapshots only (`apply(snap)`, or `host.snapshot_ready` when
 ## `host` is set); FlowModel.core turns a snapshot into the view model, this node draws it: injector tabs and streams that converge
 ## on a reaction chamber (core_reaction.gdshader), two stacks of dilithium frame pills lit outward from the chamber, an annular
@@ -11,8 +11,6 @@ extends Control
 const SHIP_PATH := "res://ships/1701d.json"
 const REACTION := preload("res://ui/anim/core_reaction.gdshader")
 
-const PARTICLES_FULL := 24               # ADR 0005 decision 2
-const PARTICLES_COMPACT := 10
 const COMPACT_HEIGHT_DP := 160.0
 const FULL_MIN_DP := Vector2(300.0, 280.0)
 const FLICKER_STEPS := 5.0               # injector-fault tab flicker cycles per loop
@@ -34,34 +32,20 @@ const COMPACT_RECT := Rect2(-340, -150, 680, 300)     # the core art turned on i
 const LIT_FAR := Color("c98a3a")
 const LIT_NEAR := Color("ffe7a3")
 
-var host: Node:
-	set(value):
-		_disconnect_host()
-		host = value
-		if host != null and host.has_signal("snapshot_ready"):
-			host.snapshot_ready.connect(_on_snapshot)
-			var s: Variant = host.get("snapshot")
-			if typeof(s) == TYPE_DICTIONARY and not s.is_empty():
-				apply(s)
-var clock := AnimClock.new()
-var perf := PerfGuard.new()
-var unit := ""
-var compact := false:
-	set(value):
-		compact = value
-		if _root != null:
-			_apply_mode()
+## Redrawing and the particle budget are done by the core's own layout (`_apply_mode`).
+func _refresh_particle_budget() -> void:
+	if _root != null:
+		_apply_mode()
+
 
 static var _topo: Array[Dictionary] = []
 
-var _snap: Dictionary = {}
-var _m: Dictionary = {}
 var _root: Node2D
 var _core_art: Node2D
 var _side_art: Node2D
 var _chamber: ColorRect
 var _mat: ShaderMaterial
-var _particles: CPUParticles2D
+var _flame: CPUParticles2D
 var _pills: Array = []                 # {panel, style, rank}
 var _matter_tabs: Array = []           # {panel, style}
 var _anti_tabs: Array = []
@@ -81,12 +65,9 @@ var _hold_by_lost := false
 var _lines: Array[FlowLine] = []       # every FlowLine of the view, for the per-frame phase push
 var _pushed_phase := -1.0              # phase and motion of the last _push_phase (-1 = push again)
 var _pushed_moving := false
-var _was_frozen := false
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip_contents = true
 	_build()
 	resized.connect(_layout)
 	_apply_mode()
@@ -99,24 +80,8 @@ func _on_setting(key: String) -> void:
 		apply(_snap)
 
 
-func _disconnect_host() -> void:
-	if host != null and is_instance_valid(host) and host.has_signal("snapshot_ready") and host.snapshot_ready.is_connected(_on_snapshot):
-		host.snapshot_ready.disconnect(_on_snapshot)
-
-
-func _enter_tree() -> void:
-	if not UiSettings.bus.changed.is_connected(_on_setting):
-		UiSettings.bus.changed.connect(_on_setting)
-
-
-func _exit_tree() -> void:
-	_disconnect_host()
-	if UiSettings.bus.changed.is_connected(_on_setting):
-		UiSettings.bus.changed.disconnect(_on_setting)
-
-
-func _on_snapshot(snap: Dictionary, _prev: Dictionary) -> void:
-	apply(snap)
+func compute(snap: Dictionary, _prev_snap: Dictionary) -> Dictionary:
+	return FlowModel.core(snap)
 
 
 # ---------------------------------------------------------------- queries (tests and panels)
@@ -157,11 +122,11 @@ func leak_icon_kind() -> String:
 
 
 func particles_emitting() -> bool:
-	return _particles.emitting
+	return _flame.emitting
 
 
 func particle_count() -> int:
-	return _particles.amount if _particles.emitting else 0
+	return _flame.amount if _flame.emitting else 0
 
 
 func field_alpha() -> float:
@@ -171,10 +136,6 @@ func field_alpha() -> float:
 ## Shader state of the plasma exit (0 ok, 2 dead): it follows the applied output, not the chamber glow.
 func beam_state() -> int:
 	return _beam.shader_state()
-
-
-func degraded() -> bool:
-	return perf.degraded
 
 
 ## Phase 9 A2 (tests and panels): the heat overlay and its model.
@@ -254,8 +215,8 @@ func _build() -> void:
 			var a := TAU * float(i) / 48.0
 			pts.append(Vector2(cos(a), sin(a)) * r)
 		_rings.append(_line(FlowLine.KIND_FIELD, pts, 3.0, _core_art))
-	_particles = _make_particles()
-	_core_art.add_child(_particles)
+	_flame = _make_particles()
+	_core_art.add_child(_flame)
 	_heat_overlay = CoreHeatOverlay.new()
 	_heat_overlay.name = "heat_overlay"
 	_root.add_child(_heat_overlay)
@@ -367,14 +328,14 @@ func _apply_mode() -> void:
 	custom_minimum_size = Vector2(UiScale.dp(FULL_MIN_DP.x), UiScale.dp(COMPACT_HEIGHT_DP if compact else FULL_MIN_DP.y))
 	if compact:
 		custom_minimum_size.x = UiScale.dp(FULL_MIN_DP.x)
-	_particles.amount = PARTICLES_COMPACT if compact else PARTICLES_FULL
+	_flame.amount = PARTICLES_COMPACT if compact else PARTICLES_FULL
 	if _heat_overlay != null:
 		_heat_overlay.set_model(_heat, compact)
 	_layout()
 	_refresh_particles()
 
 
-func apply(snap: Dictionary) -> void:
+func apply(snap: Dictionary, _prev_snap: Dictionary = {}) -> void:
 	_snap = snap
 	_m = FlowModel.core(snap)
 	var view := view_state()
@@ -503,12 +464,12 @@ func _refresh_particles() -> void:
 		and view != FlowModel.V_EJECTED and not perf.degraded and not UiSettings.reduced_motion and is_visible_in_tree()
 	var frozen := clock.hold
 	# Stopped emitters are hidden too: with a held clock (screenshots) live particles would never fade out.
-	_particles.visible = want
-	_particles.speed_scale = 0.0 if frozen else 1.0
-	if want != _particles.emitting or (want and frozen != _was_frozen):
-		_particles.emitting = want
+	_flame.visible = want
+	_flame.speed_scale = 0.0 if frozen else 1.0
+	if want != _flame.emitting or (want and frozen != _was_frozen):
+		_flame.emitting = want
 		if want:
-			_particles.restart()      # with a held clock this re-runs the seeded preprocess: a repeatable still
+			_flame.restart()      # with a held clock this re-runs the seeded preprocess: a repeatable still
 	_was_frozen = frozen
 
 
@@ -555,7 +516,7 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_ENTER_TREE:
-			if _particles != null:
+			if _flame != null:
 				if what == NOTIFICATION_ENTER_TREE:
 					_layout()
 				_refresh_particles()
