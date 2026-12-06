@@ -95,4 +95,32 @@ run_tests() { GODOT_HOME="$fake" FAKE_MODE="$1" scripts/run_tests.sh res://tests
 run_tests pass || { echo "run_tests.sh failed a complete passing run" >&2; exit 1; }
 if run_tests empty; then echo "run_tests.sh passed a run that discovered no case" >&2; exit 1; fi
 if run_tests fail; then echo "run_tests.sh hid a failing test" >&2; exit 1; fi
+# the Antonio notice and the full OFL text must be inside an artifact (also inside a zip entry); anything less fails
+fonts=ui/themes/tng/fonts
+cat "$fonts/OFL.txt" "$fonts/FONT-NOTICE.txt" > "$t/with.bin"
+python3 -I scripts/check_font_license.py "$t/with.bin" >/dev/null
+head -c 500 "$fonts/OFL.txt" > "$t/partial.bin"
+if python3 -I scripts/check_font_license.py "$t/partial.bin" >/dev/null 2>&1; then echo "font check accepted a partial licence" >&2; exit 1; fi
+python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED); z.writestr("assets/game.pck", open(sys.argv[2], "rb").read() + open(sys.argv[3], "rb").read())' "$t/ok.apk" "$fonts/OFL.txt" "$fonts/FONT-NOTICE.txt"
+python3 -I scripts/check_font_license.py "$t/ok.apk" >/dev/null
+python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED).writestr("assets/game.pck", b"no licence")' "$t/bad.apk"
+if python3 -I scripts/check_font_license.py "$t/bad.apk" >/dev/null 2>&1; then echo "font check accepted an apk without the licence" >&2; exit 1; fi
+
+# release signing preflight: names what is missing, accepts a good keystore (temporary one, never stored)
+if command -v keytool >/dev/null; then
+  export KS_PW="selftest-$RANDOM$RANDOM"
+  keytool -genkeypair -keystore "$t/rel.keystore" -alias relkey -keyalg RSA -keysize 2048 -validity 2 -storepass:env KS_PW -keypass:env KS_PW -dname "CN=Selftest" >/dev/null 2>&1
+  good="$(base64 -w0 "$t/rel.keystore")"
+  signing() { env KEYSTORE_B64="$1" GODOT_ANDROID_KEYSTORE_RELEASE_USER="$2" GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$3" scripts/check_release_signing.sh; }
+  signing "$good" relkey "$KS_PW" >/dev/null 2>&1 || { echo "signing preflight rejected a good keystore" >&2; exit 1; }
+  for bad in "|relkey|$KS_PW" "$good||$KS_PW" "$good|relkey|" "$good|nokey|$KS_PW" "$good|relkey|wrong" "not base64!|relkey|$KS_PW"; do
+    IFS='|' read -r b u p <<< "$bad"
+    if signing "$b" "$u" "$p" >/dev/null 2>&1; then echo "signing preflight accepted: ${bad//$KS_PW/***}" >&2; exit 1; fi
+  done
+  out="$(signing "" "" "" 2>&1 || true)"
+  for name in ANDROID_RELEASE_KEYSTORE_BASE64 ANDROID_RELEASE_KEYSTORE_USER ANDROID_RELEASE_KEYSTORE_PASSWORD; do
+    printf '%s' "$out" | grep -q "$name" || { echo "signing preflight does not name $name" >&2; exit 1; }
+  done
+  unset KS_PW
+fi
 echo "selftest: OK"
