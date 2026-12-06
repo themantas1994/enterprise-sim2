@@ -56,16 +56,19 @@ func required_gens(wd: float) -> int:
 	return g
 
 
-## Share of its demand the navigational deflector gets (1 when it wants nothing). A low allocation or a starved grid lowers it;
-## at warp that builds warp stress (PropulsionSystem, D-OVRD-003). Unlike `pf`, the allocation counts as a shortfall here.
+## Share of the deflection the ship needs at its speed that the deflector delivers. At warp the need is what the generators
+## the speed requires would draw (D-NAVD-011), whatever the player ordered and however many generators survive, so losing them
+## all gives 0 and losing some gives a share; at rest it is the demand (0 when the deflector is switched off). Low allocation or
+## a starved grid lower it; at warp that builds warp stress (PropulsionSystem, D-OVRD-003).
 func protection() -> float:
 	var c: Dictionary = rt.comp(NAV)
 	if c.is_empty():
 		return 0.0
-	var d: float = c["demand"]
-	if d <= 1e-9:
-		return 1.0
-	return clampf(float(c["power"]) / d, 0.0, 1.0)
+	var wd: float = maxf(rt.propulsion.warp, rt.propulsion.warp_target)
+	if wd <= 0.0:
+		return rt.delivered(NAV)
+	var need := float(required_gens(wd)) * float(rt.tune("propulsion", "nav_gen_mw")) * curve(wd)
+	return clampf(float(c["power"]) / need, 0.0, 1.0)
 
 
 func gens_alive() -> int:

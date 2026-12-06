@@ -6,7 +6,7 @@ extends ShipSystem
 ## Nacelle power grows with the cube of the warp factor (game-sized, estimate). The shield coupling loss (up to 32% at
 ## maximum shield output, D-SHLD-020) is compensated by software (D3, ShieldSystem.compensation_ok) and applies only
 ## while compensation is off or failing. Warp collapses when the nacelles get less than half their
-## power, when the core leaves warp mode or goes down, or when the SIF ladder demands it.
+## power (measured against what each needs, so a zero allocation counts) or one gets next to none, when the core leaves warp mode or goes down, or when the SIF ladder demands it.
 ## Navigational deflector demand comes from DeflectorSystem.nav_mw (27 MW at impulse, D-NAVD-006; 80% of each running
 ## generator at warp, D-NAVD-008, 2 generators above warp 8 and 3 above 9.2, D-NAVD-011).
 ## D4: while the core carries the load at warp (core online in warp mode, warp above 0, and its setpoint times the capacity
@@ -29,12 +29,13 @@ extends ShipSystem
 ## Commands: set_warp {value}, set_impulse {value}, warp_overdrive_set {value bool}, warp_override_set {value bool}.
 
 const NAC := ["warp_nacelle_port", "warp_nacelle_stbd"]
+const NAC_DEAD := 0.05   # shortcut: a fixed share, not a ship-file tuning value (it would change every save signature); move it there with the next ship data change
 
 var warp: float = 0.0
 var warp_target: float = 0.0
 var impulse: float = 0.0
 var impulse_target: float = 0.0
-var nac_pf: float = 1.0
+var nac_pf: float = 1.0   # mean delivered share of the nacelles, against what each needs
 var high_warp_left: float = 0.0
 var impulse_main_state: String = "active"
 var coupling_loss_pct: float = 0.0
@@ -63,6 +64,15 @@ func nacelles_ok() -> bool:
 		if not rt.alive(id):
 			return false
 	return rt.nacelles.usable()
+
+
+## A nacelle that gets next to nothing of what it needs (no allocation, a cut feed) ends warp even when the other one is
+## fed: the mean alone would let half the field through.
+func _nacelle_dead() -> bool:
+	for id: String in NAC:
+		if rt.delivered(id) < NAC_DEAD:
+			return true
+	return false
 
 
 func speed_c() -> float:
@@ -152,7 +162,7 @@ func update(_snap: Dictionary) -> void:
 			force_downwarp("warp nacelle lost")
 		elif rt.fuel.warp_fuel_factor() <= 0.0:
 			force_downwarp("warp fuel exhausted")
-		elif rt.sim.tick >= 3 and nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")):  # no delivered power is known in the first ticks
+		elif rt.sim.tick >= 3 and (nac_pf < float(rt.tune("propulsion", "nac_collapse_pf")) or _nacelle_dead()):  # no delivered power is known in the first ticks
 			force_downwarp("nacelles below half power")
 	if warp > sustained:
 		high_warp_left -= 1.0
@@ -168,7 +178,9 @@ func update(_snap: Dictionary) -> void:
 		impulse = 0.0
 	# the fields limit the acceleration (D-SIF-014, D-SIF-015), not the speed: with a weak field the speed changes
 	# only at a share of the normal slew rate and with none it holds (D-SIF-026)
-	impulse = move_toward(impulse, impulse_target, float(rt.tune("propulsion", "impulse_slew")) * rt.sif_idf.accel_ratio())
+	# and so does the power the drive gets: without it there is no thrust and the speed holds (inertia), as with no field
+	var drive: float = rt.delivered("impulse_drive") if rt.sim.tick >= 3 else 1.0   # no delivered power is known in the first ticks
+	impulse = move_toward(impulse, impulse_target, float(rt.tune("propulsion", "impulse_slew")) * rt.sif_idf.accel_ratio() * drive)
 	# demands
 	var wd := maxf(warp, warp_target)
 	var raw_loss: float = float(rt.tune("shields", "warp_coupling_loss")) * rt.shields.output_level
@@ -177,10 +189,10 @@ func update(_snap: Dictionary) -> void:
 	var nac_mw := float(rt.tune("propulsion", "nac_idle_mw"))
 	if wd > 0.0:
 		nac_mw += float(rt.tune("propulsion", "nac_mw_max")) * pow(wd / float(rt.tune("propulsion", "warp_max")), float(rt.tune("propulsion", "nac_exponent"))) / coupling
-	var pf_sum := 0.0
+	var pf_sum := 0.0   # each nacelle against its own requirement: a zero allocation or a severed feed counts as no power
 	for id: String in NAC:
 		rt.set_demand(id, nac_mw)
-		pf_sum += rt.pf(id)
+		pf_sum += rt.delivered(id)
 	nac_pf = pf_sum / float(NAC.size())
 	var nav_mw: float = rt.deflector.nav_mw(wd)
 	rt.set_demand("nav_deflector", nav_mw)

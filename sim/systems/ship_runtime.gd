@@ -205,6 +205,18 @@ func pf(id: String) -> float:
 	return clampf(c["power"] / want, 0.0, 1.0)
 
 
+## Share of the full demand of `id` that its grid delivers. Unlike `pf`, a low allocation counts as a shortfall (the part
+## still needs what it needs); 1 only when it needs nothing.
+func delivered(id: String) -> float:
+	var c := comp(id)
+	if c.is_empty():
+		return 0.0
+	var d: float = c["demand"]
+	if d <= 1e-9:
+		return 1.0
+	return clampf(c["power"] / d, 0.0, 1.0)
+
+
 func components() -> Dictionary:
 	return _snap["components"]
 
