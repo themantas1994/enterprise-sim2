@@ -3,17 +3,15 @@ extends GdUnitTestSuite
 
 const F := preload("res://tests/ui/anim_fixtures.gd")
 const R := preload("res://tests/ui/test_reactor_model.gd")
-const SET_PATH := "user://test_reactor_view_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _view() -> ReactorView:

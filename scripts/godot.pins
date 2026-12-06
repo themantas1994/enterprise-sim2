@@ -1,0 +1,8 @@
+# shellcheck shell=bash
+# Godot version and download checksums; sourced by scripts/pins.env, hashed for the CI cache key.
+GODOT_VERSION=4.7.2
+# Expected SHA512 of the two downloads, copied from the official SHA512-SUMS.txt of release 4.7.2-stable
+# (ENG-CI-009). They are pinned here on purpose: the checksum file next to a download is not trusted.
+# When bumping GODOT_VERSION, update both values from the new official SHA512-SUMS.txt and review the diff.
+GODOT_EDITOR_SHA512=9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+GODOT_TEMPLATES_SHA512=ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079

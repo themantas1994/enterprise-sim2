@@ -1,17 +1,15 @@
 extends GdUnitTestSuite
 ## Phase 9 L1 (A7): DeflectorView, the animated beam strip of the Deflector panel.
 
-const SET_PATH := "user://test_deflector_view_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _view(compact: bool = true) -> DeflectorView:

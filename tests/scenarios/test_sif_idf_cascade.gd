@@ -16,10 +16,6 @@ func after_test() -> void:
 	_rt.dispose()
 
 
-func _sc() -> Dictionary:
-	return _rt.snapshot()["ship"]["scenario"]
-
-
 ## One panel round: every damaged generator gets an idle team.
 func _repair_round() -> void:
 	var dc: Dictionary = _rt.snapshot()["ship"]["damage_control"]
@@ -40,20 +36,20 @@ func _repair_round() -> void:
 
 func test_facts_start_clean_and_the_first_generator_breaks() -> void:
 	H.run(_rt, 50)
-	var f: Dictionary = _sc()["facts"]
+	var f: Dictionary = H.scenario(_rt)["facts"]
 	assert_int(f["sif_lost"]).is_equal(0)
 	assert_int(f["ladder"]).is_equal(0)
 	H.run(_rt, 200)
-	assert_int(_sc()["facts"]["sif_lost"]).is_equal(1)
-	assert_int(_sc()["time_left"]).is_between(1400, 1500)
+	assert_int(H.scenario(_rt)["facts"]["sif_lost"]).is_equal(1)
+	assert_int(H.scenario(_rt)["time_left"]).is_between(1400, 1500)
 
 
 func test_lose_by_doing_nothing_all_five_generators_fail() -> void:
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1700)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 1700)
 	assert_int(n).is_less(1700)
-	assert_str(_sc()["status"]).is_equal("lost")
-	assert_int(_sc()["facts"]["ladder"]).is_equal(3)
-	assert_int(_sc()["facts"]["sif_lost"]).is_equal(5)
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
+	assert_int(H.scenario(_rt)["facts"]["ladder"]).is_equal(3)
+	assert_int(H.scenario(_rt)["facts"]["sif_lost"]).is_equal(5)
 
 
 func test_win_by_repairing_the_generators_with_damage_control_teams() -> void:
@@ -62,20 +58,20 @@ func test_win_by_repairing_the_generators_with_damage_control_teams() -> void:
 		if i % 10 == 0:
 			_repair_round()
 		_rt.step()
-		seen_max = maxi(seen_max, int(_sc()["facts"]["sif_lost"]))
-		if _sc()["status"] != "running":
+		seen_max = maxi(seen_max, int(H.scenario(_rt)["facts"]["sif_lost"]))
+		if H.scenario(_rt)["status"] != "running":
 			break
-	assert_str(_sc()["status"]).is_equal("won")
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
 	assert_int(seen_max).is_between(1, 4)
 	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_false()
 
 
 func test_win_by_finding_the_later_faults_with_a_level_1_diagnostic() -> void:
 	assert_bool(H.accepted(_rt, {"type": "diag_run", "level": 1, "target": "sif_grid"})).is_true()
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1800)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 1800)
 	assert_int(n).is_less(1800)
-	assert_str(_sc()["status"]).is_equal("won")
-	assert_int(_sc()["facts"]["sif_lost"]).is_less(5)
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
+	assert_int(H.scenario(_rt)["facts"]["sif_lost"]).is_less(5)
 	# Phase 7: the Red Alert Level 3 on the warp core runs after this diagnostic and replaces `diag.last`, so the faults the
 	# Level 1 found are read from the log
 	var found: Array = _rt.snapshot()["ship"]["log"].filter(func(e: Dictionary) -> bool: return e["kind"] == "fault_found")

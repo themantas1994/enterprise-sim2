@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 ## it never calls SimHost.send. Pattern: test_ui_scenarios.gd.
 
 const HostScript := preload("res://ui/sim_host.gd")
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const SHIP := "res://ships/1701d.json"
 
 var _host: Node
@@ -37,10 +38,7 @@ func after_test() -> void:
 
 
 func _press(name: String) -> void:
-	var b := _main.find_child(name, true, false)
-	assert_object(b).override_failure_message("no control named " + name).is_not_null()
-	if b != null:
-		b.pressed.emit()
+	U.press(self, _main, name)
 
 
 func _panel() -> PanelBase:
@@ -48,19 +46,15 @@ func _panel() -> PanelBase:
 
 
 func _go(tab: String) -> void:
-	_press("tab_" + tab)
-	_host.step_once()
+	U.go(self, _main, _host, tab)
 
 
 func _start(id: String) -> void:
-	_press("tab_menu")
-	_press("scenario_" + id)
-	_host.step_once()
+	U.start(self, _main, _host, id)
 
 
 func _run(ticks: int) -> void:
-	for i in ticks:
-		_host.step_once()
+	U.run(_host, ticks)
 
 
 func _sc() -> Dictionary:
@@ -79,11 +73,7 @@ func _run_until_over(limit: int) -> void:
 
 
 func _set_slider(name: String, v: float) -> void:
-	var s := _main.find_child(name, true, false) as PanelSlider
-	assert_object(s).override_failure_message("no slider " + name).is_not_null()
-	if s != null:
-		s.value = v
-		_panel().flush_controls()
+	U.set_slider(self, _main, name, v)
 
 
 func test_the_injectors_button_closes_and_opens_both_nacelles_at_warp_0() -> void:

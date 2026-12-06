@@ -44,15 +44,9 @@ func _mount(panel_id: String, size_key: String) -> Array:
 	return [panel, hr[1], hr[0], vp]
 
 
-func _walk(n: Node, out: Array) -> void:
-	out.append(n)
-	for c in n.get_children():
-		_walk(c, out)
-
-
 func _touch_targets(root: Node) -> Array:
 	var all: Array = []
-	_walk(root, all)
+	F.walk(root, all)
 	return all.filter(func(n: Node) -> bool: return n is Control and (n is BaseButton or n is Range or n.is_in_group("touch_target")) and (n as Control).is_visible_in_tree())
 
 
@@ -86,7 +80,7 @@ func test_a_button_press_sends_a_command_through_the_host() -> void:
 			panel.select(id)
 			await get_tree().process_frame
 			var all: Array = []
-			_walk(panel, all)
+			F.walk(panel, all)
 			for n in all:
 				if n is PanelButton and not panel._schematic.nodes.values().has(n) and n.is_visible_in_tree():
 					n.pressed.emit()
@@ -106,7 +100,7 @@ func test_msd_alert_buttons_and_situation_monitor() -> void:
 	var m := await _mount("msd", "desktop")
 	var rt = m[1]
 	var all: Array = []
-	_walk(m[0], all)
+	F.walk(m[0], all)
 	var red: PanelButton
 	for n in all:
 		if n is PanelButton and n.caption == "RED ALERT":
@@ -131,7 +125,7 @@ func test_damage_control_assigns_a_team_and_never_repairs_directly() -> void:
 		"queue": [{"id": "eps_trunk_b", "integrity": 40.0, "state": "ok", "repairable": true, "team": "", "eta": 120}, {"id": "decoy_zz", "integrity": 0.0, "state": "destroyed", "repairable": true, "team": "", "eta": 10}]}}
 	m[2].step_once()
 	var all: Array = []
-	_walk(panel, all)
+	F.walk(panel, all)
 	var rows: Array = all.filter(func(n: Node) -> bool: return n is PanelButton and str(n.name).begins_with("row_"))
 	var row_names := rows.map(func(n: Node) -> String: return str(n.name))
 	assert_array(row_names).contains(["row_eps_trunk_b"])
@@ -483,7 +477,7 @@ func test_station_menu_lists_panels_and_scenarios_and_shows_status() -> void:
 	hr[0].step_once()
 	await get_tree().process_frame
 	var all: Array = []
-	_walk(menu, all)
+	F.walk(menu, all)
 	var texts := all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
 	assert_array(texts).contains(["LOST", "00:12"])
 	var reasons := all.filter(func(n: Node) -> bool: return n is StatusStrip and n.show_reason).map(func(n: StatusStrip) -> String: return n.reason_text())

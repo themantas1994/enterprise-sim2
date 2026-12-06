@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## presses buttons of the screens (station menu, quick tabs, panel controls); it never calls SimHost.send.
 
 const HostScript := preload("res://ui/sim_host.gd")
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const SHIP := "res://ships/1701d.json"
 
 var _host: Node
@@ -36,14 +37,11 @@ func after_test() -> void:
 
 
 func _press(name: String) -> void:
-	var b := _main.find_child(name, true, false)
-	assert_object(b).override_failure_message("no control named " + name).is_not_null()
-	b.pressed.emit()
+	U.press(self, _main, name)
 
 
 func _run(ticks: int) -> void:
-	for i in ticks:
-		_host.step_once()
+	U.run(_host, ticks)
 
 
 func _sc() -> Dictionary:

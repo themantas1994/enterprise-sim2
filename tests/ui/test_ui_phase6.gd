@@ -163,15 +163,9 @@ func _mount(panel_id: String, size_key: String) -> Array:
 	return [panel, hr[1], hr[0], vp]
 
 
-func _walk(n: Node, out: Array) -> void:
-	out.append(n)
-	for c in n.get_children():
-		_walk(c, out)
-
-
 func _touch_targets(root: Node) -> Array:
 	var all: Array = []
-	_walk(root, all)
+	F.walk(root, all)
 	return all.filter(func(n: Node) -> bool: return n is Control and (n is BaseButton or n is Range or n.is_in_group("touch_target")) and (n as Control).is_visible_in_tree())
 
 
@@ -552,7 +546,7 @@ func test_no_button_caption_is_cut_on_the_new_panels() -> void:
 		for pid: String in NEW_PANELS:
 			var m := await _mount(pid, size_key)
 			var all: Array = []
-			_walk(m[0], all)
+			F.walk(m[0], all)
 			for n: Node in all:
 				if n is PanelButton and n.is_visible_in_tree():
 					assert_bool(n.is_truncated()).override_failure_message("%s @ %s: '%s' '%s'" % [pid, size_key, n.caption, n.sub_caption]).is_false()

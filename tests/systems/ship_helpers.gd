@@ -29,6 +29,11 @@ static func comp(rt: ShipRuntime, id: String) -> Dictionary:
 	return rt.snapshot()["components"][id]
 
 
+## The scenario section of the snapshot (status, id, timer).
+static func scenario(rt: ShipRuntime) -> Dictionary:
+	return rt.snapshot()["ship"]["scenario"]
+
+
 static func accepted(rt: ShipRuntime, cmd: Dictionary) -> bool:
 	return rt.send(cmd)["accepted"]
 

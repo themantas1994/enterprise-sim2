@@ -5,7 +5,7 @@ extends GdUnitTestSuite
 const HostScript := preload("res://ui/sim_host.gd")
 const F := preload("res://tests/ui/anim_fixtures.gd")
 const SHIP := "res://ships/1701d.json"
-const SET_PATH := "user://test_p8_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const SAVE_DIR := "user://test_p8_saves"
 const SIZES := {"desktop": [Vector2i(1280, 720), 1.0, 1.0], "landscape": [Vector2i(1440, 720), 2.5, 1.5], "portrait": [Vector2i(720, 1440), 2.5, 1.5]}
 const NEW_PANELS := ["core_cutaway", "flow_map"]
@@ -15,14 +15,12 @@ var _vp: SubViewport
 
 func before_test() -> void:
 	_vp = null
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
 	UiScale.clear_override()
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 	var d := DirAccess.open(SAVE_DIR)
 	if d != null:
 		for f in d.get_files():
@@ -31,60 +29,26 @@ func after_test() -> void:
 
 
 func _real_host() -> Node:
-	var host: Node = HostScript.new()
-	host.auto_start = false
-	host.paused = true
-	host.save_dir = SAVE_DIR
-	assert_bool(host.start(SHIP, 7)).is_true()
-	add_child(host)
-	return auto_free(host)
+	return U.real_host(self, SAVE_DIR)
 
 
 func _size(key: String) -> void:
-	var cfg: Array = SIZES[key]
-	UiScale.set_override(cfg[1], cfg[2])
-	if _vp == null:
-		_vp = SubViewport.new()
-		_vp.disable_3d = true
-		add_child(_vp)
-		auto_free(_vp)
-	_vp.size = cfg[0]
+	_vp = U.size_vp(self, _vp, SIZES, key)
 
 
 func _frames(n: int = 4) -> void:
-	for i in n:
-		await get_tree().process_frame
+	await U.frames(self, n)
 
 
 func _main(host: Node) -> Control:
-	var main: Control = (load("res://ui/main.tscn") as PackedScene).instantiate()
-	main.host = host
-	main.load_settings = false
-	main.resize_delay = 0.0
-	_vp.add_child(main)
-	return main
-
-
-func _walk(n: Node, out: Array) -> void:
-	out.append(n)
-	for c in n.get_children():
-		_walk(c, out)
-
-
-func _in_scroll_h(c: Node) -> bool:
-	var p := c.get_parent()
-	while p != null:
-		if p is ScrollContainer and (p as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			return true
-		p = p.get_parent()
-	return false
+	return U.main_in(_vp, host)
 
 
 ## Cut captions, readouts cut by an ellipsis, buttons below 48 dp and anything pushed past the right edge (the Phase 7 sweep).
 func _problems(main: Control, label: String, vp_w: float) -> Array:
 	var out: Array = []
 	var all: Array = []
-	_walk(main._node, all)
+	U.walk(main._node, all)
 	var min_px := UiScale.dp(48.0) - 0.5
 	for n in all:
 		if not (n is Control and (n as Control).is_visible_in_tree()):
@@ -99,7 +63,7 @@ func _problems(main: Control, label: String, vp_w: float) -> Array:
 		if c is BaseButton or c.is_in_group("touch_target"):
 			if c.size.x < min_px or c.size.y < min_px:
 				out.append("%s small %s %s" % [label, c.get_path(), c.size])
-		if c.get_global_rect().end.x > vp_w + 1.0 and not _in_scroll_h(c):
+		if c.get_global_rect().end.x > vp_w + 1.0 and not U.in_scroll_h(c):
 			out.append("%s overflows right %s %s" % [label, c.get_path(), c.get_global_rect()])
 	return out
 

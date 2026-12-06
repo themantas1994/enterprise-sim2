@@ -1,18 +1,16 @@
 extends GdUnitTestSuite
 ## Phase 9 L1 (A9): PodView, the animated antimatter pod containment strip of the Fuel panel.
 
-const SET_PATH := "user://test_pod_view_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const DEAD := {"state": "destroyed", "integrity": 0.0}
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _view(compact: bool = true) -> PodView:

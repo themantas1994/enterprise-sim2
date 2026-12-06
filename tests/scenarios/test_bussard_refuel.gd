@@ -16,13 +16,9 @@ func after_test() -> void:
 	_rt.dispose()
 
 
-func _sc() -> Dictionary:
-	return _rt.snapshot()["ship"]["scenario"]
-
-
 func test_starts_with_a_nearly_empty_main_tank() -> void:
 	H.run(_rt, 10)
-	var f: Dictionary = _sc()["facts"]
+	var f: Dictionary = H.scenario(_rt)["facts"]
 	assert_float(f["deuterium_main_m3"]).is_between(100.0, 120.0)
 	assert_bool(f["deflector_ok"]).is_true()
 	assert_bool(f["bussard_on"]).is_false()
@@ -33,10 +29,10 @@ func test_win_by_collecting_at_warp() -> void:
 	H.run(_rt, 5)
 	assert_bool(H.accepted(_rt, {"type": "set_warp", "value": 4.0})).is_true()
 	assert_bool(H.accepted(_rt, {"type": "bussard_set", "value": true})).is_true()
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 3000)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 3000)
 	assert_int(n).is_less(3000)
-	assert_str(_sc()["status"]).is_equal("won")
-	assert_float(_sc()["facts"]["deuterium_main_m3"]).is_greater_equal(300.0)
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
+	assert_float(H.scenario(_rt)["facts"]["deuterium_main_m3"]).is_greater_equal(300.0)
 
 
 func test_lose_without_the_deflector_the_tank_runs_dry() -> void:
@@ -44,10 +40,10 @@ func test_lose_without_the_deflector_the_tank_runs_dry() -> void:
 	assert_bool(H.accepted(_rt, {"type": "deflector_set", "gens": 0})).is_true()
 	H.run(_rt, 5)
 	assert_bool(H.accepted(_rt, {"type": "bussard_set", "value": true})).is_false()
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 3000)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 3000)
 	assert_int(n).is_less(3000)
-	assert_str(_sc()["status"]).is_equal("lost")
-	assert_str(_sc()["reason"]).contains("empty")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["reason"]).contains("empty")
 
 
 func test_same_seed_same_run() -> void:

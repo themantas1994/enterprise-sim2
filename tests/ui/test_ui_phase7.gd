@@ -7,7 +7,7 @@ const P6 := preload("res://tests/ui/phase6_fixtures.gd")
 const FakeRuntime := preload("res://tests/ui/fake_runtime.gd")
 const HostScript := preload("res://ui/sim_host.gd")
 const SHIP := "res://ships/1701d.json"
-const SET_PATH := "user://test_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 const SAVE_DIR := "user://test_saves"
 ## [viewport px, density, px per unit]: 1280x720 desktop, 864x432 dp phone landscape, 432x864 dp portrait.
 const SIZES := {"desktop": [Vector2i(1280, 720), 1.0, 1.0], "landscape": [Vector2i(1440, 720), 2.5, 1.5], "portrait": [Vector2i(720, 1440), 2.5, 1.5]}
@@ -17,17 +17,15 @@ var _vp: SubViewport
 
 func before_test() -> void:
 	_vp = null
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 	UiAudio.reset_log()
 	UiAudio.platform_feature = "android"
 
 
 func after_test() -> void:
 	UiScale.clear_override()
-	UiSettings.isolate()
+	U.release(self)
 	UiAudio.platform_feature = "android"
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
 	_clean_saves()
 
 
@@ -50,45 +48,19 @@ func _fake_host() -> Array:
 
 
 func _real_host() -> Node:
-	var host: Node = HostScript.new()
-	host.auto_start = false
-	host.paused = true
-	host.save_dir = SAVE_DIR
-	assert_bool(host.start(SHIP, 7)).is_true()
-	add_child(host)
-	return auto_free(host)
+	return U.real_host(self, SAVE_DIR)
 
 
 func _size(key: String) -> void:
-	var cfg: Array = SIZES[key]
-	UiScale.set_override(cfg[1], cfg[2])
-	if _vp == null:
-		_vp = SubViewport.new()
-		_vp.disable_3d = true
-		add_child(_vp)
-		auto_free(_vp)
-	_vp.size = cfg[0]
+	_vp = U.size_vp(self, _vp, SIZES, key)
 
 
 func _frames(n: int = 4) -> void:
-	for i in n:
-		await get_tree().process_frame
+	await U.frames(self, n)
 
 
 func _main(host: Node) -> Control:
-	var main: Control = (load("res://ui/main.tscn") as PackedScene).instantiate()
-	main.host = host
-	main.load_settings = false
-	main.resize_delay = 0.0
-	_vp.add_child(main)
-	return main
-
-
-func _walk(n: Node, out: Array) -> void:
-	out.append(n)
-	for c in n.get_children():
-		_walk(c, out)
-
+	return U.main_in(_vp, host)
 
 # --- settings ------------------------------------------------------------------------------
 
@@ -114,20 +86,20 @@ func test_settings_defaults_roundtrip_and_clamping() -> void:
 	assert_bool(UiSettings.reduced_motion).is_true()
 	assert_bool(UiSettings.alert_shapes).is_false()
 	assert_float(UiSettings.text_scale).is_equal_approx(1.3, 0.0001)
-	assert_bool(FileAccess.file_exists(SET_PATH + ".tmp")).is_false()
+	assert_bool(FileAccess.file_exists(U.settings_path(self) + ".tmp")).is_false()
 
 
 func test_missing_or_corrupt_settings_file_falls_back_to_defaults() -> void:
 	UiSettings.set_muted(true)
-	DirAccess.remove_absolute(SET_PATH)
+	DirAccess.remove_absolute(U.settings_path(self))
 	assert_bool(UiSettings.load_file()).is_false()
 	assert_bool(UiSettings.muted).is_false()
-	var f := FileAccess.open(SET_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(U.settings_path(self), FileAccess.WRITE)
 	f.store_string("this is [not a config\n{{{")
 	f.close()
 	UiSettings.load_file()
 	assert_float(UiSettings.master_volume).is_equal(0.7)
-	f = FileAccess.open(SET_PATH, FileAccess.WRITE)
+	f = FileAccess.open(U.settings_path(self), FileAccess.WRITE)
 	f.store_string("[ui]\nmaster_volume=\"loud\"\nmuted=3\ntext_scale=99.0\nalert_shapes=false\n")
 	f.close()
 	assert_bool(UiSettings.load_file()).is_true()
@@ -322,7 +294,7 @@ func test_status_strip_shows_no_bare_dash_without_a_scenario() -> void:
 	_vp.add_child(strip)
 	await _frames(2)
 	var all: Array = []
-	_walk(strip, all)
+	U.walk(strip, all)
 	var texts: Array = all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
 	assert_array(texts).contains(["NO SCENARIO"])
 	assert_bool(texts.has("-")).is_false()
@@ -345,7 +317,7 @@ func test_engineering_log_shows_free_play_facts_and_faults() -> void:
 	hr[0].step_once()
 	await _frames()
 	var all: Array = []
-	_walk(panel, all)
+	U.walk(panel, all)
 	var texts: Array = all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
 	assert_array(texts).contains(["ACTIVE", "5", "1 RAISED, 0 RESOLVED", "FAULT OPEN", "COOLANT LEAK IN 30 S", "COOLANT LEAK COOLANT CORE"])
 	panel.queue_free()
@@ -467,7 +439,7 @@ func test_free_play_button_uses_the_seed_field_and_rejects_a_bad_seed() -> void:
 	assert_bool(host.snapshot["ship"]["freeplay"]["active"]).is_true()
 	assert_int(int(host.snapshot["ship"]["freeplay"]["seed"])).is_equal(1234)
 	var all: Array = []
-	_walk(menu, all)
+	U.walk(menu, all)
 	var texts: Array = all.filter(func(n: Node) -> bool: return n is Readout).map(func(n: Readout) -> String: return n.value_text)
 	assert_array(texts).contains(["FREE PLAY"])
 	main.queue_free()
@@ -580,7 +552,7 @@ func test_text_size_change_rebuilds_the_ui_and_keeps_the_panel() -> void:
 func _problems(main: Control, label: String, vp_w: float) -> Array:
 	var out: Array = []
 	var all: Array = []
-	_walk(main._node, all)
+	U.walk(main._node, all)
 	var min_px := UiScale.dp(48.0) - 0.5
 	for n in all:
 		if not (n is Control and (n as Control).is_visible_in_tree()):
@@ -595,18 +567,9 @@ func _problems(main: Control, label: String, vp_w: float) -> Array:
 		if c is BaseButton or c is Range or c is LineEdit or c.is_in_group("touch_target"):
 			if c.size.x < min_px or c.size.y < min_px:
 				out.append("%s small %s %s" % [label, c.get_path(), c.size])
-		if c.get_global_rect().end.x > vp_w + 1.0 and not _in_scroll_h(c):
+		if c.get_global_rect().end.x > vp_w + 1.0 and not U.in_scroll_h(c):
 			out.append("%s overflows right %s %s" % [label, c.get_path(), c.get_global_rect()])
 	return out
-
-
-func _in_scroll_h(c: Node) -> bool:
-	var p := c.get_parent()
-	while p != null:
-		if p is ScrollContainer and (p as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
-			return true
-		p = p.get_parent()
-	return false
 
 
 func test_every_screen_fits_at_all_sizes_and_text_scales() -> void:
@@ -718,7 +681,10 @@ func test_resize_rebuilds_are_debounced_and_scroll_restore_is_single() -> void:
 		_vp.size = Vector2i(w, 720)
 		await _frames(2)
 	assert_int(main.rebuilds).is_equal(before)   # still waiting for the size to settle
-	await get_tree().create_timer(0.5).timeout
+	var waited := 0   # poll frames until the 0.2 s debounce fires; the cap only bounds a hang
+	while main.rebuilds == before and waited < 20000:
+		await _frames(1)
+		waited += 1
 	await _frames(4)
 	assert_int(main.rebuilds).is_equal(before + 1)
 	# two rebuilds in a row: the older scroll restore is cancelled, the newer one wins
@@ -901,7 +867,7 @@ func test_station_menu_reason_wraps_and_priority_row_is_legible() -> void:
 	hr[0].step_once()
 	await _frames(2)
 	var all: Array = []
-	_walk(main._node, all)
+	U.walk(main._node, all)
 	var strips := all.filter(func(n: Node) -> bool: return n is StatusStrip and n.show_reason)
 	assert_int(strips.size()).is_equal(1)
 	var reason: Label = strips[0]._reason
@@ -915,7 +881,7 @@ func test_station_menu_reason_wraps_and_priority_row_is_legible() -> void:
 	await _frames(3)
 	var prio := p.find_child("*", true, false)
 	var buttons: Array = []
-	_walk(p, buttons)
+	U.walk(p, buttons)
 	var caps := buttons.filter(func(n: Node) -> bool: return n is PanelButton and n.caption.begins_with("PRIORITY")).map(func(n: PanelButton) -> String: return n.caption)
 	if not caps.is_empty():
 		assert_array(caps).contains(["PRIORITY - 1", "PRIORITY + 1"])
@@ -1016,7 +982,7 @@ func _press_load_twice(screen: Node, slot: String) -> void:
 func _slider_problems(main: Control, label: String) -> Array:
 	var out: Array = []
 	var all: Array = []
-	_walk(main._node, all)
+	U.walk(main._node, all)
 	var sliders := all.filter(func(n: Node) -> bool: return n is PanelSlider and (n as Control).is_visible_in_tree())
 	var min_gap := UiScale.dp(10.0)
 	for s: PanelSlider in sliders:

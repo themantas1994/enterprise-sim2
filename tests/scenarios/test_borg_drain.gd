@@ -16,10 +16,6 @@ func after_test() -> void:
 	_rt.dispose()
 
 
-func _sc() -> Dictionary:
-	return _rt.snapshot()["ship"]["scenario"]
-
-
 func _rotate_and_run(rt: ShipRuntime, period: int, ticks: int) -> void:
 	var k := 0
 	for t in ticks:
@@ -38,30 +34,30 @@ func test_starts_at_red_alert_with_shields_up_and_a_timer() -> void:
 	assert_str(s["ship"]["alert"]).is_equal("red")
 	assert_float(s["ship"]["shields"]["strength"]).is_greater(0.8)
 	assert_bool(s["ship"]["shields"]["borg"]["active"]).is_false()
-	assert_int(_sc()["time_left"]).is_between(1400, 1500)
+	assert_int(H.scenario(_rt)["time_left"]).is_between(1400, 1500)
 	H.run(_rt, 40)
 	assert_bool(_rt.snapshot()["ship"]["shields"]["borg"]["active"]).is_true()
 
 
 func test_win_by_rotating_frequency_and_modulation() -> void:
 	_rotate_and_run(_rt, 20, 1600)
-	assert_str(_sc()["status"]).is_equal("won")
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
 	assert_float(_rt.snapshot()["ship"]["shields"]["strength"]).is_greater(0.3)
-	assert_str(_sc()["reason"]).contains("shields held")
-	assert_int(_sc()["time_left"]).is_equal(0)
+	assert_str(H.scenario(_rt)["reason"]).contains("shields held")
+	assert_int(H.scenario(_rt)["time_left"]).is_equal(0)
 
 
 func test_lose_by_keeping_one_setting() -> void:
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 1600)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 1600)
 	assert_int(n).is_less(1600)
-	assert_str(_sc()["status"]).is_equal("lost")
-	assert_str(_sc()["reason"]).contains("collapsed")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["reason"]).contains("collapsed")
 	assert_float(_rt.snapshot()["ship"]["shields"]["strength"]).is_less(0.05)
 
 
 func test_rotating_too_slowly_is_not_enough() -> void:
 	_rotate_and_run(_rt, 90, 1600)
-	assert_str(_sc()["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
 
 
 func test_power_is_drained_while_the_shields_are_down_and_the_backup_sources_are_out_of_reach() -> void:

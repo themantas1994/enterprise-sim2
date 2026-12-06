@@ -2,17 +2,15 @@ extends GdUnitTestSuite
 ## Phase 9 A5: FieldView builds, applies every state, has no particles and never sends a command.
 
 const F := preload("res://tests/ui/anim_fixtures.gd")
-const SET_PATH := "user://test_field_view_settings.cfg"
+const U := preload("res://tests/ui/ui_fixtures.gd")
 
 
 func before_test() -> void:
-	UiSettings.isolate(SET_PATH)
+	U.isolate(self)
 
 
 func after_test() -> void:
-	UiSettings.isolate()
-	DirAccess.remove_absolute(SET_PATH)
-	DirAccess.remove_absolute(SET_PATH + ".tmp")
+	U.release(self)
 
 
 func _view(compact: bool = true) -> FieldView:

@@ -16,10 +16,6 @@ func after_test() -> void:
 	_rt.dispose()
 
 
-func _sc() -> Dictionary:
-	return _rt.snapshot()["ship"]["scenario"]
-
-
 func test_starts_dark_on_auxiliary_power() -> void:
 	H.run(_rt, 20)
 	assert_str(H.comp(_rt, "warp_core")["state"]).is_equal("cold")
@@ -27,16 +23,16 @@ func test_starts_dark_on_auxiliary_power() -> void:
 	assert_float(H.comp(_rt, "aux_fusion_1")["power"]).is_greater(50.0)
 	assert_str(H.comp(_rt, "life_support")["state"]).is_equal("ok")
 	assert_str(H.comp(_rt, "warp_core_aux")["state"]).is_equal("ok")
-	assert_bool(_sc()["facts"]["aux_ok"]).is_true()
-	assert_int(_sc()["facts"]["step"]).is_equal(0)
-	assert_str(_sc()["status"]).is_equal("running")
+	assert_bool(H.scenario(_rt)["facts"]["aux_ok"]).is_true()
+	assert_int(H.scenario(_rt)["facts"]["step"]).is_equal(0)
+	assert_str(H.scenario(_rt)["status"]).is_equal("running")
 
 
 func _win_sequence() -> void:
 	H.run(_rt, 5)
 	assert_bool(H.accepted(_rt, {"type": "reactor_start", "target": "warp_core"})).is_true()  # step 1
 	H.run_until(_rt, func() -> bool: return _rt.warp.stage == "heated", 400)
-	assert_int(_sc()["facts"]["step"]).is_equal(1)
+	assert_int(H.scenario(_rt)["facts"]["step"]).is_equal(1)
 	assert_bool(H.accepted(_rt, {"type": "core_inject"})).is_true()  # step 2
 	H.run_until(_rt, func() -> bool: return _rt.warp.stage == "idle", 400)
 	assert_bool(H.accepted(_rt, {"type": "core_pressurize"})).is_true()  # step 3
@@ -49,26 +45,26 @@ func _win_sequence() -> void:
 
 func test_win_by_the_three_start_up_steps_and_warp_1() -> void:
 	_win_sequence()
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 600)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 600)
 	assert_int(n).is_less(600)
-	assert_str(_sc()["status"]).is_equal("won")
+	assert_str(H.scenario(_rt)["status"]).is_equal("won")
 	assert_float(_rt.snapshot()["ship"]["propulsion"]["warp"]).is_greater_equal(1.0)
 
 
 func test_lose_by_doing_nothing_the_auxiliary_deuterium_runs_out() -> void:
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 2400)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 2400)
 	assert_int(n).is_less(2400)
-	assert_str(_sc()["status"]).is_equal("lost")
-	assert_str(_sc()["reason"]).contains("auxiliary")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["reason"]).contains("auxiliary")
 
 
 func test_lose_when_the_start_stalls_without_auxiliary_power_for_the_core() -> void:
 	H.run(_rt, 5)
 	_rt.send({"type": "reactor_start", "target": "warp_core"})
 	_rt.send({"type": "cut_conduit", "target": "ld_warp_core_aux"})
-	var n := H.run_until(_rt, func() -> bool: return _sc()["status"] != "running", 2400)
+	var n := H.run_until(_rt, func() -> bool: return H.scenario(_rt)["status"] != "running", 2400)
 	assert_int(n).is_less(2400)
-	assert_str(_sc()["status"]).is_equal("lost")
+	assert_str(H.scenario(_rt)["status"]).is_equal("lost")
 
 
 func test_same_seed_same_run() -> void:
