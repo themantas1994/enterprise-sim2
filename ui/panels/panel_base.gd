@@ -374,9 +374,7 @@ func sync_slider(key: String, value: float) -> void:
 	var s: PanelSlider = _ctl.get(key)
 	if s == null or _debounce.has(key) or _dragging.get(key, false):
 		return
-	_updating = true
 	s.set_value_no_signal(value)
-	_updating = false
 	s.queue_redraw()
 
 
@@ -515,14 +513,18 @@ func _build_groups(snap: Dictionary) -> Array:
 	return out
 
 
+static var _numbered_re: RegEx
+
+
 func _entries(id_list: Array) -> Array:
 	var entries: Array = []
 	if not _collapse_numbered():
 		for id: String in id_list:
 			entries.append({"key": id, "ids": [id]})
 		return entries
-	var re := RegEx.new()
-	re.compile("^(.*)_\\d+$")
+	if _numbered_re == null:
+		_numbered_re = RegEx.create_from_string("^(.*)_\\d+$")
+	var re := _numbered_re
 	var groups := {}
 	var order: Array = []
 	for id: String in id_list:
@@ -718,7 +720,7 @@ func _send_inspector(cmd: Dictionary) -> void:
 
 
 func _on_alloc_changed(v: float) -> void:
-	if _updating or selected == "":
+	if selected == "":
 		return
 	_send_inspector({"type": "set_allocation", "target": selected, "value": v})
 
@@ -744,9 +746,7 @@ func _update_inspector(_snap_data: Dictionary) -> void:
 	if _ins.has("countdown"):
 		(_ins["countdown"] as Readout).set_pair("Countdown", UiStatus.clock(float(c.get("countdown", 0.0))), UiStatus.CAUTION if float(c.get("countdown", 0.0)) > 0.0 else UiStatus.INFO)
 	if _ins.has("alloc"):
-		_updating = true
 		(_ins["alloc"] as PanelSlider).set_value_no_signal(float(c.get("allocation", 1.0)))
-		_updating = false
 		(_ins["alloc"] as PanelSlider).queue_redraw()
 		var pr := str(int(c.get("priority", 0)))
 		(_ins["prio"] as Readout).set_pair("Priority", pr, UiStatus.INFO)

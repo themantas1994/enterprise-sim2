@@ -17,17 +17,13 @@ func compute(snap: Dictionary, prev: Dictionary) -> Dictionary:
 	return WeaponsModel.view(snap, prev, {"reduced": UiSettings.reduced_motion, "degraded": perf.degraded, "hidden": not is_visible_in_tree()})
 
 
-func _calm() -> bool:
-	return UiSettings.reduced_motion or perf.degraded
-
-
 func paint(m: Dictionary, phase: float) -> void:
 	if size.x < 8.0 or size.y < 8.0:
 		return
 	var mg := UiScale.dp(6.0)
 	var lw := maxf(1.5, UiScale.dp(2.0))
 	var dash := UiScale.dp(5.0)
-	var fh := float(StripDraw.fs())
+	var fh := float(AnimDraw.fs())
 	var base := TngTokens.PEACH
 	var dim := TngTokens.DIM
 	var alarm := TngTokens.RED
@@ -41,7 +37,7 @@ func paint(m: Dictionary, phase: float) -> void:
 	# ---- phasers
 	var lx1 := size.x * SPLIT - mg
 	var ph: Dictionary = m.get("phasers", {})
-	StripDraw.text(self, Vector2(mg, mg + fh), "PHASERS %s" % str(ph.get("standby", "cold")).to_upper(), txt)
+	AnimDraw.text_base(self, Vector2(mg, mg + fh), "PHASERS %s" % str(ph.get("standby", "cold")).to_upper(), txt)
 	var frame := Rect2(mg, mg + fh + mg * 0.6, lx1 - mg, size.y * 0.40)
 	match str(ph.get("outline", "dashed")):
 		"dashed":
@@ -72,16 +68,16 @@ func paint(m: Dictionary, phase: float) -> void:
 	for q in 3:
 		var qx := bar.position.x + bar.size.x * float(q + 1) / 4.0
 		draw_line(Vector2(qx, bar.position.y), Vector2(qx, bar.end.y), TngTokens.BLACK, lw)
-	StripDraw.text(self, Vector2(mg, size.y - mg), "CHARGE %d%%  ARRAYS %d/12" % [roundi(charge * 100.0), int(ph.get("arrays_on", 0))], txt)
+	AnimDraw.text_base(self, Vector2(mg, size.y - mg), "CHARGE %d%%  ARRAYS %d/12" % [roundi(charge * 100.0), int(ph.get("arrays_on", 0))], txt)
 
 	# ---- torpedoes
 	var rx0 := size.x * SPLIT + mg
 	var rx1 := size.x - mg
-	StripDraw.text(self, Vector2(rx0, mg + fh), "TORPEDOES", txt)
-	StripDraw.text(self, Vector2(rx1, mg + fh), "STOCK %d" % int(m.get("stock", 0)), txt, HORIZONTAL_ALIGNMENT_RIGHT)
+	AnimDraw.text_base(self, Vector2(rx0, mg + fh), "TORPEDOES", txt)
+	AnimDraw.text_base(self, Vector2(rx1, mg + fh), "STOCK %d" % int(m.get("stock", 0)), txt, HORIZONTAL_ALIGNMENT_RIGHT)
 	var rows_top := mg + fh + mg
 	var rh := (size.y - rows_top - mg) / 3.0
-	var label_w := StripDraw.text_w("SAU") + mg
+	var label_w := AnimDraw.text_w("SAU") + mg
 	var icon_r := minf(rh * 0.28, UiScale.dp(9.0))
 	var arc_r := icon_r
 	var ticks_x0 := rx0 + label_w
@@ -93,7 +89,7 @@ func paint(m: Dictionary, phase: float) -> void:
 		var cy := rows_top + rh * (float(row) + 0.5)
 		row += 1
 		var status := str(l["status"])
-		StripDraw.text(self, Vector2(rx0, cy + fh * 0.35), str(LAUNCHER_LABEL.get(l["id"], "")), alarm if status == "lost" else txt)
+		AnimDraw.text_base(self, Vector2(rx0, cy + fh * 0.35), str(LAUNCHER_LABEL.get(l["id"], "")), alarm if status == "lost" else txt)
 		var mark_h := minf(rh * 0.5, UiScale.dp(18.0))
 		if status == "ok":
 			for t in 10:

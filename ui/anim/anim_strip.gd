@@ -10,7 +10,6 @@ extends VBoxContainer
 ##   func _local_state() -> Dictionary: return _strip.state()
 ##   func _set_local_state(d: Dictionary) -> void: _strip.restore(d)
 
-const HEIGHT_DP := 160.0       # the default of AnimView.strip_height_dp
 
 var view: AnimView
 var toggle: Node

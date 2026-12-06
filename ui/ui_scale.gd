@@ -10,36 +10,51 @@ const MIN_TOUCH_DP := 48.0
 
 static var _density_override := -1.0
 static var _ppu_override := -1.0
+## Cached density and px_per_unit (-1 = not computed); `invalidate()` drops them when the window may have changed.
+static var _density_cache := -1.0
+static var _ppu_cache := -1.0
 
 
 static func set_override(density_value: float, px_per_unit_value: float) -> void:
 	_density_override = density_value
 	_ppu_override = px_per_unit_value
+	invalidate()
 
 
 static func clear_override() -> void:
 	_density_override = -1.0
 	_ppu_override = -1.0
+	invalidate()
 	view_w_dp = 0.0
 	compact = false
+
+
+static func invalidate() -> void:
+	_density_cache = -1.0
+	_ppu_cache = -1.0
 
 
 static func density() -> float:
 	if _density_override > 0.0:
 		return _density_override
-	return maxf(1.0, float(DisplayServer.screen_get_dpi()) / 160.0)
+	if _density_cache < 0.0:
+		_density_cache = maxf(1.0, float(DisplayServer.screen_get_dpi()) / 160.0)
+	return _density_cache
 
 
 ## Screen pixels per layout unit of the root viewport (1.0 when no stretch scaling applies).
 static func px_per_unit() -> float:
 	if _ppu_override > 0.0:
 		return _ppu_override
+	if _ppu_cache > 0.0:
+		return _ppu_cache
 	var loop := Engine.get_main_loop()
 	if loop is SceneTree:
 		var root: Window = (loop as SceneTree).root
 		var vis := root.get_visible_rect().size
 		if vis.x > 0.0 and root.size.x > 0:
-			return maxf(0.1, float(root.size.x) / vis.x)
+			_ppu_cache = maxf(0.1, float(root.size.x) / vis.x)
+			return _ppu_cache
 	return 1.0
 
 

@@ -78,6 +78,9 @@ var _captions := {}                    # name -> Label
 var _heat_overlay: CoreHeatOverlay        # Phase 9 A2: temperature arc, overload ring, breach countdown, coolant level and heat ticks
 var _heat := {}
 var _hold_by_lost := false
+var _lines: Array[FlowLine] = []       # every FlowLine of the view, for the per-frame phase push
+var _pushed_phase := -1.0              # phase and motion of the last _push_phase (-1 = push again)
+var _pushed_moving := false
 var _was_frozen := false
 
 
@@ -266,6 +269,7 @@ func _build() -> void:
 		_jackets.append(_line(FlowLine.KIND_COOLANT, [Vector2(x, -280), Vector2(x, 280)], 4.0, _side_art))
 	for y: float in [-230.0, -150.0, 150.0, 230.0]:
 		_jackets.append(_line(FlowLine.KIND_COOLANT, [Vector2(-190, y), Vector2(-100, y)], 3.0, _side_art))
+	_lines.assign([_matter_line, _anti_line, _beam] + _rings + _jackets + _trunks.values())
 	_leak_icon = FlowIcons.make(Vector2(-206, 0))       # drop for a leaking loop, valve for an isolated one
 	_side_art.add_child(_leak_icon)
 	# screen-space captions: hub boxes and injector counts
@@ -420,6 +424,7 @@ func apply(snap: Dictionary) -> void:
 	for id: String in _hubs:
 		((_hubs[id] as Dictionary)["label"] as Label).text = hub_text(id)
 	_refresh_particles()
+	_pushed_phase = -1.0      # the model changed: the still picture needs one push
 	_push_phase()
 	if not compact:
 		_layout()      # hub boxes are as wide as their text
@@ -510,15 +515,20 @@ func _refresh_particles() -> void:
 ## Phase only: called every frame while animating.
 func _push_phase() -> void:
 	var p := clock.phase
-	_heat_overlay.set_phase(p, clock.is_moving())
+	var moving := clock.is_moving()
+	if not moving and not _pushed_moving and p == _pushed_phase:
+		return      # a still picture that is already pushed
+	_pushed_phase = p
+	_pushed_moving = moving
+	_heat_overlay.set_phase(p, moving)
 	_mat.set_shader_parameter("phase", p)
-	for l: FlowLine in [_matter_line, _anti_line, _beam] + _rings + _jackets + _trunks.values():
+	for l in _lines:
 		l.set_phase(p)
 	# the first tab of a part-lit row (a lost injector) flickers while moving; it stays a hollow outline in the still picture
 	for tabs: Array in [_matter_tabs, _anti_tabs]:
 		for t: Dictionary in tabs:
 			(t["panel"] as Panel).modulate.a = 1.0
-	var flick := clock.is_moving() and not perf.degraded and view_state() != FlowModel.V_LOST
+	var flick := moving and not perf.degraded and view_state() != FlowModel.V_LOST
 	if flick:
 		var am := anti_tabs_lit()
 		if float(_m.get("anti", 0.0)) > 0.0 and am < 3:

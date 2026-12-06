@@ -10,7 +10,6 @@ var screen_title := ""
 
 var col: VBoxContainer
 var scroll: ScrollContainer
-var _pending_scroll := 0
 
 
 func _ready() -> void:

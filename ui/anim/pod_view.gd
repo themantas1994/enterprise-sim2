@@ -16,17 +16,13 @@ func compute(snap: Dictionary, prev: Dictionary) -> Dictionary:
 	return PodModel.view(snap, prev, {"reduced": UiSettings.reduced_motion, "degraded": perf.degraded, "hidden": not is_visible_in_tree()})
 
 
-func _calm() -> bool:
-	return UiSettings.reduced_motion or perf.degraded
-
-
 func paint(m: Dictionary, phase: float) -> void:
 	if size.x < 8.0 or size.y < 8.0:
 		return
 	var mg := UiScale.dp(6.0)
 	var lw := maxf(1.5, UiScale.dp(2.0))
 	var dash := UiScale.dp(4.0)
-	var fh := float(StripDraw.fs())
+	var fh := float(AnimDraw.fs())
 	var base := TngTokens.PALE_BLUE
 	var warn := TngTokens.AMBER
 	var alarm := TngTokens.RED
@@ -41,13 +37,13 @@ func paint(m: Dictionary, phase: float) -> void:
 	for p: Dictionary in pods:
 		if str(p["state"]) == "contained" or str(p["state"]) == "weak":
 			held += 1
-	StripDraw.text(self, Vector2(mg, mg + fh), "PODS %d/%d%s" % [held, pods.size(), "" if bool(m.get("from_components", false)) else " FIELD ONLY"], txt)
+	AnimDraw.text_base(self, Vector2(mg, mg + fh), "PODS %d/%d%s" % [held, pods.size(), "" if bool(m.get("from_components", false)) else " FIELD ONLY"], txt)
 	var field_txt := "FIELD %d%%" % roundi(float(m.get("containment", 0.0)) * 100.0)
 	if bool(m.get("falling", false)):
 		field_txt += " FALLING"
 	if bool(m.get("ejected", false)):
 		field_txt = "EJECTED"
-	StripDraw.text(self, Vector2(size.x - mg, mg + fh), field_txt, alarm if state == "lost" or state == "failed" else (warn if state == "stressed" else txt), HORIZONTAL_ALIGNMENT_RIGHT)
+	AnimDraw.text_base(self, Vector2(size.x - mg, mg + fh), field_txt, alarm if state == "lost" or state == "failed" else (warn if state == "stressed" else txt), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# ---- grid
 	var feed_y := size.y - mg - fh - mg * 0.8
@@ -107,5 +103,5 @@ func paint(m: Dictionary, phase: float) -> void:
 		feed_txt += "%.1f %s" % [float(feed.get("mw", 0.0)), unit]
 	else:
 		feed_txt += "OFF"
-	StripDraw.text(self, Vector2(mg, size.y - mg), feed_txt.strip_edges(), txt)
-	StripDraw.text(self, Vector2(size.x - mg, size.y - mg), "AM %d M3" % roundi(float(m.get("antimatter_m3", 0.0))), txt, HORIZONTAL_ALIGNMENT_RIGHT)
+	AnimDraw.text_base(self, Vector2(mg, size.y - mg), feed_txt.strip_edges(), txt)
+	AnimDraw.text_base(self, Vector2(size.x - mg, size.y - mg), "AM %d M3" % roundi(float(m.get("antimatter_m3", 0.0))), txt, HORIZONTAL_ALIGNMENT_RIGHT)

@@ -69,10 +69,6 @@ func spare_states() -> Array:
 
 # ---------------------------------------------------------------- drawing
 
-func _font() -> Font:
-	return TngTokens.font()
-
-
 static func _level_color(level: String) -> Color:
 	match level:
 		"stressed":
@@ -106,7 +102,7 @@ func _paint_group(g: Dictionary, x0: float, phase: float, moving: bool) -> float
 	var glow := float(g["glow"])
 	var engines: Array = g["engines"]
 	var width := float(engines.size()) * (ENGINE.x + ENGINE_GAP) - ENGINE_GAP
-	draw_string(_font(), Vector2(x0, 14.0), str(g["label"]), HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 120.0), FONT, TngTokens.TEXT)
+	draw_string(TngTokens.font(), Vector2(x0, 14.0), str(g["label"]), HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 120.0), FONT, TngTokens.TEXT)
 	for i in engines.size():
 		var e: Dictionary = engines[i]
 		var ex := x0 + float(i) * (ENGINE.x + ENGINE_GAP)
@@ -128,13 +124,13 @@ func _paint_group(g: Dictionary, x0: float, phase: float, moving: bool) -> float
 		for i in engines.size():
 			if bool((engines[i] as Dictionary)["ok"]):
 				_dashed_rect(Rect2(x0 + float(i) * (ENGINE.x + ENGINE_GAP), TOP, ENGINE.x, ENGINE.y).grow(7.0), TngTokens.RED, shift)
-		draw_string(_font(), Vector2(x0 + width - 14.0, TOP - 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, 20.0, FONT + 4, TngTokens.RED)
+		draw_string(TngTokens.font(), Vector2(x0 + width - 14.0, TOP - 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, 20.0, FONT + 4, TngTokens.RED)
 	var word := "%d/%d  %d MW" % [int(g["working"]), int(g["total"]), roundi(float(g["output_mw"]))]
 	if level == "failed" or level == "lost":
 		word = level.to_upper()
 	elif level == "idle":
 		word = str(g["state"]).to_upper()
-	draw_string(_font(), Vector2(x0, TOP + ENGINE.y + 26.0), word, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 120.0), FONT, col)
+	draw_string(TngTokens.font(), Vector2(x0, TOP + ENGINE.y + 26.0), word, HORIZONTAL_ALIGNMENT_LEFT, maxf(width, 120.0), FONT, col)
 	return x0 + width
 
 
@@ -189,7 +185,7 @@ func _hatch(r: Rect2, color: Color) -> void:
 
 func _paint_bottom(m: Dictionary, phase: float, moving: bool) -> void:
 	var y := TOP + ENGINE.y + 62.0
-	draw_string(_font(), Vector2(0.0, y - 6.0), "SPARE CHAMBER MODULES", HORIZONTAL_ALIGNMENT_LEFT, 230.0, FONT, TngTokens.TEXT)
+	draw_string(TngTokens.font(), Vector2(0.0, y - 6.0), "SPARE CHAMBER MODULES", HORIZONTAL_ALIGNMENT_LEFT, 230.0, FONT, TngTokens.TEXT)
 	var i := 0
 	for sp: Dictionary in m.get("spares", []):
 		var r := Rect2(240.0 + float(i) * 34.0, y - 22.0, 26.0, 26.0)
@@ -203,7 +199,7 @@ func _paint_bottom(m: Dictionary, phase: float, moving: bool) -> void:
 			_:
 				draw_rect(r, TngTokens.DIM, false, 3.0)
 		i += 1
-	draw_string(_font(), Vector2(420.0, y - 6.0), "AUX FUSION", HORIZONTAL_ALIGNMENT_LEFT, 110.0, FONT, TngTokens.TEXT)
+	draw_string(TngTokens.font(), Vector2(420.0, y - 6.0), "AUX FUSION", HORIZONTAL_ALIGNMENT_LEFT, 110.0, FONT, TngTokens.TEXT)
 	var j := 0
 	for a: Dictionary in m.get("aux", []):
 		var c := Vector2(556.0 + float(j) * 44.0, y - 9.0)
@@ -218,4 +214,4 @@ func _paint_bottom(m: Dictionary, phase: float, moving: bool) -> void:
 				draw_arc(c, 11.0, 0.0, TAU, 16, TngTokens.DIM, 3.0)
 		j += 1
 	if float(m.get("total_mw", 0.0)) > 0.0:
-		draw_string(_font(), Vector2(640.0, y - 6.0), "%d MW" % roundi(float(m["total_mw"])), HORIZONTAL_ALIGNMENT_LEFT, 120.0, FONT, TngTokens.TEXT)
+		draw_string(TngTokens.font(), Vector2(640.0, y - 6.0), "%d MW" % roundi(float(m["total_mw"])), HORIZONTAL_ALIGNMENT_LEFT, 120.0, FONT, TngTokens.TEXT)

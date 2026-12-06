@@ -21,15 +21,23 @@ func is_clipped() -> bool:
 
 
 func set_segments(on_count: int, total_count: int, status_level: String, text: String = "", label_text: String = "") -> void:
-	on = clampi(on_count, 0, maxi(total_count, 0))
-	total = maxi(total_count, 1)
+	var on_new := clampi(on_count, 0, maxi(total_count, 0))
+	var total_new := maxi(total_count, 1)
+	var text_new := text if text != "" else "%d/%d" % [on_new, total_new]
+	var label_new := label_text.to_upper() if label_text != "" else label
+	if on_new == on and total_new == total and status_level == level and text_new == value_text and label_new == label:
+		return
+	on = on_new
+	total = total_new
 	level = status_level
-	value_text = text if text != "" else "%d/%d" % [on, total]
-	if label_text != "":
-		label = label_text.to_upper()
+	value_text = text_new
+	label = label_new
 	queue_redraw()
 
 
 func set_label(text: String) -> void:
-	label = text.to_upper()
+	var lab := text.to_upper()
+	if lab == label:
+		return
+	label = lab
 	queue_redraw()

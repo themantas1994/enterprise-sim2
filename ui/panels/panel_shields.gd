@@ -34,10 +34,8 @@ func _weights_cmd(_v: float) -> Dictionary:
 func rotate_now() -> void:
 	var f := (_ctl["freq"] as PanelSlider)
 	var m := (_ctl["mod"] as PanelSlider)
-	_updating = true
 	f.set_value_no_signal(float(int(f.value + ROTATE_FREQ) % (FREQ_RANGE + 1)))
 	m.set_value_no_signal(float(int(m.value + ROTATE_MOD) % (FREQ_RANGE + 1)))
-	_updating = false
 	_debounce.erase("freq")
 	_debounce.erase("mod")
 	send_ctl("rotate", _freq_mod_cmd(0.0))

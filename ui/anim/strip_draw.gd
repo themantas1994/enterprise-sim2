@@ -2,25 +2,7 @@ class_name StripDraw
 extends RefCounted
 ## Drawing helpers of the Phase 9 strip views (deflector, weapons, pods): dashed outlines, hatching, chevrons, text in the theme font.
 ## Everything draws onto the CanvasItem passed in (call from `_draw`). Shape carries state (dashed, hollow, hatched, chevron), never colour
-## alone. Text is never smaller than TngTokens.min_font() (16 dp, Antonio).
-
-
-static func fs() -> int:
-	return TngTokens.min_font()
-
-
-## `pos` is the baseline anchor: the left end for LEFT, the right end for RIGHT and the middle for CENTER.
-static func text(item: CanvasItem, pos: Vector2, s: String, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	var x := pos.x
-	if align == HORIZONTAL_ALIGNMENT_RIGHT:
-		x -= text_w(s)
-	elif align == HORIZONTAL_ALIGNMENT_CENTER:
-		x -= text_w(s) * 0.5
-	item.draw_string(TngTokens.font(), Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs(), color)
-
-
-static func text_w(s: String) -> float:
-	return TngTokens.font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs()).x
+## alone. Text lives in AnimDraw (text_base, text_w, fs).
 
 
 static func dashed_rect(item: CanvasItem, r: Rect2, color: Color, width: float, dash: float) -> void:

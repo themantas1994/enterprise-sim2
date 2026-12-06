@@ -11,8 +11,34 @@ static func text(item: CanvasItem, pos: Vector2, s: String, color: Color, align:
 	return f.get_height(fs)
 
 
+static func fs() -> int:
+	return TngTokens.min_font()
+
+
+## Like `text`, but `pos.y` is the baseline; `pos.x` is the left end for LEFT, the right end for RIGHT and the middle for CENTER.
+static func text_base(item: CanvasItem, pos: Vector2, s: String, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	var x := pos.x
+	if align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x -= text_w(s)
+	elif align == HORIZONTAL_ALIGNMENT_CENTER:
+		x -= text_w(s) * 0.5
+	item.draw_string(TngTokens.font(), Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs(), color)
+
+
 static func text_w(s: String) -> float:
 	return TngTokens.font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, TngTokens.min_font()).x
+
+
+## Colour of a module state ("normal", "stressed", "failed"/"lost"; anything else is dim).
+static func tone(state: String) -> Color:
+	match state:
+		"normal":
+			return TngTokens.PALE_BLUE
+		"stressed":
+			return TngTokens.AMBER
+		"failed", "lost":
+			return TngTokens.RED
+	return TngTokens.DIM
 
 
 static func text_h() -> float:

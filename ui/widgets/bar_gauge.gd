@@ -19,15 +19,22 @@ func is_clipped() -> bool:
 
 
 func set_label(text: String) -> void:
-	label = text.to_upper()
+	var lab := text.to_upper()
+	if lab == label:
+		return
+	label = lab
 	queue_redraw()
 
 
 func set_reading(v: float, max_v: float, status_level: String, text: String = "") -> void:
+	var max_new := maxf(max_v, 0.000001)
+	var text_new := text if text != "" else str(snappedf(v, 0.1))
+	if v == value and max_new == max_value and status_level == level and text_new == value_text:
+		return
 	value = v
-	max_value = maxf(max_v, 0.000001)
+	max_value = max_new
 	level = status_level
-	value_text = text if text != "" else str(snappedf(v, 0.1))
+	value_text = text_new
 	queue_redraw()
 
 

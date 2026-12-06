@@ -58,8 +58,10 @@ func _grow_to_fit() -> void:
 
 
 func set_caption(main: String, sub: String = "") -> void:
+	var old := caption + "\n" + sub_caption
 	super.set_caption(main, sub)
-	_grow_to_fit()
+	if caption + "\n" + sub_caption != old:
+		_grow_to_fit()
 
 
 ## Fill colour of the pill: by level, an off toggle keeps the normal colour, a disabled button is darker.

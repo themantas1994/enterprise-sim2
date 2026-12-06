@@ -50,10 +50,6 @@ func _layout() -> void:
 	_stream.initial_velocity_max = dist / PARTICLE_LIFE * 1.1
 
 
-func _calm() -> bool:
-	return UiSettings.reduced_motion or perf.degraded
-
-
 func paint(m: Dictionary, phase: float) -> void:
 	if size.x < 8.0 or size.y < 8.0:
 		return
@@ -157,10 +153,10 @@ func paint(m: Dictionary, phase: float) -> void:
 	var x0 := left_w + mg
 	var x1 := size.x - mg
 	var w := x1 - x0
-	var top := mg + StripDraw.fs()
+	var top := mg + AnimDraw.fs()
 	var out := float(m.get("out", 0.0))
 	var arrow := "" if int(m.get("trend", 0)) == 0 else (" UP" if int(m.get("trend", 0)) > 0 else " DOWN")
-	StripDraw.text(self, Vector2(x0, top), "OUT %d%%%s" % [roundi(out), arrow], TngTokens.TEXT)
+	AnimDraw.text_base(self, Vector2(x0, top), "OUT %d%%%s" % [roundi(out), arrow], TngTokens.TEXT)
 	var bar := Rect2(x0, top + mg, w, maxf(10.0, UiScale.dp(14.0)))
 	draw_rect(bar, dim, false, lw)
 	if str(m.get("state", "")) == "idle" or out <= 0.0:
@@ -172,7 +168,7 @@ func paint(m: Dictionary, phase: float) -> void:
 			StripDraw.hatch(self, fill, TngTokens.BLACK, UiScale.dp(5.0), lw)
 	var lx := x0 + w * float(m.get("limit", 55.0)) / 100.0
 	draw_line(Vector2(lx, bar.position.y - 4.0), Vector2(lx, bar.end.y + 4.0), warn, lw * 1.5)
-	StripDraw.text(self, Vector2(x1, top), "BLIND %d%%" % roundi(float(m.get("limit", 55.0))), warn, HORIZONTAL_ALIGNMENT_RIGHT)
+	AnimDraw.text_base(self, Vector2(x1, top), "BLIND %d%%" % roundi(float(m.get("limit", 55.0))), warn, HORIZONTAL_ALIGNMENT_RIGHT)
 	var sens: Array = m.get("sensors", [])
 	var sy2 := bar.end.y + mg + UiScale.dp(12.0)
 	var sr := UiScale.dp(9.0)
@@ -193,7 +189,7 @@ func paint(m: Dictionary, phase: float) -> void:
 				StripDraw.cross(self, sc, sr * 0.55, alarm, lw)
 			_:
 				StripDraw.dashed_arc(self, sc, sr, 0.0, TAU, dim, lw, 5)
-		StripDraw.text(self, Vector2(sc.x, sc.y + sr + StripDraw.fs()), str(SENSOR_LABEL.get(s["id"], "")), TngTokens.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		AnimDraw.text_base(self, Vector2(sc.x, sc.y + sr + AnimDraw.fs()), str(SENSOR_LABEL.get(s["id"], "")), TngTokens.TEXT, HORIZONTAL_ALIGNMENT_CENTER)
 	var warp_txt := "WARP %.1f" % float(m.get("warp", 0.0))
-	StripDraw.text(self, Vector2(x0, size.y - mg), "GEN %d/3 %s" % [int(m.get("gens_on", 0)), str(m.get("mode", "wide")).to_upper()], TngTokens.TEXT)
-	StripDraw.text(self, Vector2(x1, size.y - mg), warp_txt, TngTokens.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	AnimDraw.text_base(self, Vector2(x0, size.y - mg), "GEN %d/3 %s" % [int(m.get("gens_on", 0)), str(m.get("mode", "wide")).to_upper()], TngTokens.TEXT)
+	AnimDraw.text_base(self, Vector2(x1, size.y - mg), warp_txt, TngTokens.TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
