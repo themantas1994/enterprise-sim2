@@ -23,9 +23,9 @@ func _ready() -> void:
 	name = "sandbox_bar"
 	add_theme_constant_override("h_separation", int(UiScale.dp(6.0)))
 	add_theme_constant_override("v_separation", int(UiScale.dp(4.0)))
-	_pause = _button("sb_pause", 120.0)
+	_pause = _button("sb_pause", 150.0)
 	_pause.pressed.connect(toggle_pause)
-	_step = _button("sb_step", 100.0)
+	_step = _button("sb_step", 110.0)
 	_step.pressed.connect(step_one)
 	for n: int in SPEEDS:
 		var b := _button("sb_speed_%d" % n, 70.0)
@@ -87,10 +87,10 @@ func _refresh() -> void:
 	visible = shown()
 	if not visible:
 		return
-	_pause.set_caption("RESUME" if host.paused else "PAUSE", "paused" if host.paused else "running")
+	_pause.set_caption("RESUME" if host.paused else "PAUSE")
 	_pause.set_level(UiStatus.CAUTION if host.paused else UiStatus.OK)
 	_pause.set_toggle_state(host.paused)
-	_step.set_caption("STEP", "one tick" if host.paused else "pause first")
+	_step.set_caption("STEP")
 	_step.set_level(UiStatus.INFO if host.paused else UiStatus.OFF)
 	for n: int in _speeds:
 		var b: PanelButton = _speeds[n]

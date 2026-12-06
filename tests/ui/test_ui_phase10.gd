@@ -74,7 +74,7 @@ func _run_to(host: Node, tick: int, delta: float) -> void:
 func test_pause_holds_the_ship_and_one_step_is_exactly_one_tick() -> void:
 	var host := _host()
 	host.start_free_play(7, "warp_ready", "quiet")
-	host.advance(0.3)
+	host.advance(0.35)
 	assert_int(int(host.snapshot["tick"])).is_equal(3)
 	host.set_paused(true)
 	assert_int(host.advance(5.0)).is_equal(0)
@@ -170,7 +170,7 @@ func test_restart_repeats_the_configuration_mode_and_seed_and_a_loaded_run_remem
 func test_the_trend_store_samples_marks_commands_and_faults_and_starts_over_on_a_load() -> void:
 	var host := _host()
 	host.start_free_play(7, "warp_ready", "manual")
-	host.advance(5.0)
+	_run_to(host, 50, 0.1)
 	var s: Dictionary = host.trends.series("warp_core")
 	assert_int(s["ticks"].size()).is_equal(10)   # one sample per 5 ticks
 	assert_int(s["power"].size()).is_equal(10)

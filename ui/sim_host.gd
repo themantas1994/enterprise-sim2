@@ -267,6 +267,9 @@ func send(cmd: Dictionary) -> Dictionary:
 	var result: Variant = _runtime.call("send", cmd)
 	if typeof(result) != TYPE_DICTIONARY:
 		return {}
+	if result.get("accepted", false) and str(cmd.get("type", "")).begins_with("sandbox_"):
+		snapshot = _runtime.call("snapshot")   # a sandbox option changed: show it now, also while paused
+		snapshot_ready.emit(snapshot, prev)
 	if result.get("accepted", false):
 		trends.mark(int(snapshot.get("tick", 0)), "command", "%s %s" % [str(cmd.get("type", "")), str(cmd.get("target", cmd.get("kind", "")))])
 	return result
