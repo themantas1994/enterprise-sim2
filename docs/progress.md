@@ -953,3 +953,21 @@ Paulo supplied "Enterprise D Warp Core Overdrive: Expected Behaviour, Limits and
 | speed knee | the overdrive stress gain triples linearly from 9.8 (Farpoint) to 9.975 | D-OVRD-009 |
 
 Tests: `tests/systems/test_warp_stress.gd` (17 cases: each step, the override, every failure mode and its repair, the knee, the guard, the core hit) and 5 in `tests/ui/test_bugfix_panels.gd`. Not done: the animated deflector and core views do not show the new states; the computer does not yet pick a gentler speed than 9.2 for a deflector-caused stress.
+
+
+## Phase 10: engineering sandbox (2026-12-06)
+
+Paulo's brief: make Free Play the main experience: choose the start, run the equipment, change the conditions, watch the systems respond. Design: ADR 0009.
+
+### Built
+- Sim: `start_free_play(seed, config, fault_mode)` with `cruise`, `cold_aux`, `warp_ready` and `seeded`, `quiet`, `manual`; player commands `sandbox_fault` (cut EPS conduit,
+  coolant leak, injector fault, through the existing free-play mechanics) and `sandbox_fault_mode`. `ships/1701d.json` is unchanged, so `ship_sig` and every older save still match;
+  `FreePlaySystem.load_state` defaults the two new variables for saves that lack them.
+- Host and shell: `SimHost` clock (pause, `step_paused`, 1x/2x/4x with the fixed 0.1 s step, a per-frame wall budget, `effective_speed`), `TrendStore`, selection and `station_requested`;
+  `SandboxBar`, `SandboxScreen` (tab "Sandbox", station-menu button), confirmation on reset and on starting over a running run.
+- Selection: `FlowModel.relations`, halos on the flow map (feeds, loads, idle routes), `SelectionDock` (flow map panel with commands, station inspectors without), `TrendGraph`.
+- Nacelles: grid power per nacelle and the warp limit (purge, throttleback, falling stress) in `NacelleModel`, the view and the panel.
+
+### Notes
+- Station panels (MSD, EPS and the rest) get the dock text and trends, not map halos: only the flow map draws the grid.
+- Verification results are in the section below once the full run is done.

@@ -233,6 +233,79 @@ static func topology(ship: Dictionary) -> Array[Dictionary]:
 	return out
 
 
+## What surrounds a selected conduit or node (Phase 10): {carrying, up, down, standby}, each an Array of conduit ids except
+## `carrying` (bool: the selection itself moves power now). `up` are the conduits that bring power to the selection and
+## `down` those that take it on, followed along the inferred flow directions (`directions`); `standby` are the usable
+## conduits touching the selection that carry nothing now: the routes the solver could use if the flow had to change.
+## A cut or destroyed conduit is never usable. An id that is not in `topo` is a node; an unknown node has no neighbours.
+static func relations(snap: Dictionary, topo: Array[Dictionary], id: String, dirs: Dictionary = {}) -> Dictionary:
+	var comps := _dict(snap.get("components", {}))
+	if dirs.is_empty():
+		dirs = directions(snap, topo)
+	var by_id := {}
+	for t in topo:
+		by_id[t["id"]] = t
+	var start_up: Array[String] = []     # nodes whose incoming flow is "upstream of the selection"
+	var start_down: Array[String] = []
+	var touching: Array[String] = []     # nodes the selection touches (standby routes are looked for there)
+	var carrying := false
+	if by_id.has(id):
+		var t: Dictionary = by_id[id]
+		var d := int(dirs.get(id, 0))
+		carrying = _carries(comps, id)
+		start_up.append(t["to"] if d < 0 else t["from"])
+		start_down.append(t["from"] if d < 0 else t["to"])
+		touching.assign([t["from"], t["to"]])
+	else:
+		start_up.append(id)
+		start_down.append(id)
+		touching.append(id)
+		for t in topo:
+			if (t["from"] == id or t["to"] == id) and _carries(comps, t["id"]):
+				carrying = true
+	var up := _walk(comps, topo, dirs, start_up, true, id)
+	var down := _walk(comps, topo, dirs, start_down, false, id)
+	var standby: Array[String] = []
+	for t in topo:
+		if t["id"] != id and (touching.has(t["from"]) or touching.has(t["to"])) and _usable(comps, t["id"]) and not _carries(comps, t["id"]):
+			standby.append(t["id"])
+	return {"carrying": carrying, "up": up, "down": down, "standby": standby}
+
+
+static func _usable(comps: Dictionary, id: String) -> bool:
+	var c := _dict(comps.get(id, {}))
+	return not c.is_empty() and not DEAD_STATES.has(str(c.get("state", "")))
+
+
+static func _carries(comps: Dictionary, id: String) -> bool:
+	return _usable(comps, id) and absf(float(_dict(comps.get(id, {})).get("power", 0.0))) > POWER_EPS
+
+
+## Conduits found walking from the nodes in `frontier` against (`upstream`) or along the flow, over carrying conduits only.
+static func _walk(comps: Dictionary, topo: Array[Dictionary], dirs: Dictionary, frontier: Array[String], upstream: bool, skip: String) -> Array[String]:
+	var found: Array[String] = []
+	var seen := {}
+	var queue: Array[String] = frontier.duplicate()
+	while not queue.is_empty():
+		var n: String = queue.pop_front()
+		if seen.has(n):
+			continue
+		seen[n] = true
+		for t in topo:
+			var cid: String = t["id"]
+			var d := int(dirs.get(cid, 0))
+			if cid == skip or found.has(cid) or d == 0 or not _carries(comps, cid):
+				continue
+			# a conduit "enters" n when it flows into it and "leaves" n when it flows out of it
+			var enters: bool = (t["to"] == n and d > 0) or (t["from"] == n and d < 0)
+			var leaves: bool = (t["from"] == n and d > 0) or (t["to"] == n and d < 0)
+			if (upstream and enters) or (not upstream and leaves):
+				found.append(cid)
+				var far: String = (t["from"] if d > 0 else t["to"]) if upstream else (t["to"] if d > 0 else t["from"])
+				queue.append(far)
+	return found
+
+
 ## Power leaving junction `id` in the ship's power unit (Paulo, Q7b C): the sum of the power in the conduits that leave it, by
 ## the inferred flow direction (`directions`). Hubs and nodes have no rating, so this is not a percentage.
 static func node_flow(snap: Dictionary, topo: Array[Dictionary], id: String, dirs: Dictionary = {}) -> float:

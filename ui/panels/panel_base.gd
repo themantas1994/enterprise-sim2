@@ -47,6 +47,7 @@ var _ro := {}                       # extra readouts, by key
 var _gg := {}                       # extra gauges and segmented bars, by key
 var _portrait := false               # laid out for a tall window: the inspector goes below the controls
 var _vals := {}                     # value slider key -> slider (never sends by itself)
+var _dock: SelectionDock            # Phase 10: feeds, loads, trend and the way to the owning station, under the inspector
 
 
 func _ready() -> void:
@@ -325,7 +326,18 @@ func _build() -> void:
 	im.add_theme_constant_override("margin_right", int(UiScale.dp(12.0)))
 	im.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	im.add_child(_ins_body)
-	rscroll.add_child(im)
+	var rcol := VBoxContainer.new()
+	rcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rcol.add_theme_constant_override("separation", int(UiScale.dp(8.0)))
+	rcol.add_child(im)
+	_dock = SelectionDock.new()
+	_dock.name = "dock"
+	_dock.host = host
+	_dock.kit = kit
+	_dock.with_commands = false   # the inspector above already has the conduit, allocation and priority controls
+	_dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rcol.add_child(_dock)
+	rscroll.add_child(rcol)
 
 
 # --- controls ---------------------------------------------------------------------
@@ -631,6 +643,10 @@ func select(id: String) -> void:
 		return
 	selected = id
 	_arm_tick = -1000
+	if host != null and host.has_method("select"):
+		host.select(id)
+	if _dock != null:
+		_dock.show_id(id)
 	_on_snapshot(_snap(), {})
 
 

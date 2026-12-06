@@ -10,6 +10,7 @@ const RESIZE_DELAY := 0.12   # s to wait after the last size_changed before rebu
 const NOTICE_TICKS := 80   # how long an event notice replaces the alert text (8 s)
 const SCREEN_OPTIONS := "options"
 const SCREEN_SAVES := "saves"
+const SCREEN_SANDBOX := "sandbox"
 
 var host: Node
 var kit: WidgetKit
@@ -54,6 +55,7 @@ func _ready() -> void:
 	if host != null:
 		host.snapshot_ready.connect(_on_snapshot)
 		host.scenario_changed.connect(_on_scenario_changed)
+		host.station_requested.connect(show_panel)
 	get_viewport().size_changed.connect(_on_size_changed)
 	UiSettings.bus.changed.connect(_on_setting)
 	_build_ui({})
@@ -176,6 +178,10 @@ func _build_ui(state: Dictionary) -> void:
 		col.add_child(_tab_scroll)
 	_tabs = HBoxContainer.new()
 	_tab_scroll.add_child(_tabs)
+	var bar := SandboxBar.new()   # the Phase 10 clock: only visible while free play runs or the game is paused
+	bar.host = host
+	bar.kit = kit
+	col.add_child(bar)
 	_body = Control.new()
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -253,6 +259,7 @@ func _build_tabs() -> void:
 	_add_tab("tab_menu", "Stations", show_menu, h)
 	_add_tab("tab_saves", "Save and load", show_saves, h)
 	_add_tab("tab_options", "Options", show_options, h)
+	_add_tab("tab_sandbox", "Sandbox", show_sandbox, h)
 	for pid in pids:
 		var p := pid
 		_add_tab("tab_" + p, host.panel_title(p), func() -> void: show_panel(p), h)
@@ -282,7 +289,7 @@ func _tab_sig() -> String:
 	var ids: Array[String] = []
 	for c in _tabs.get_children():
 		var n := str(c.name)
-		if n.begins_with("tab_") and n not in ["tab_menu", "tab_saves", "tab_options"]:
+		if n.begins_with("tab_") and n not in ["tab_menu", "tab_saves", "tab_options", "tab_sandbox"]:
 			ids.append(n.substr(4))
 	return str(ids)
 
@@ -303,6 +310,10 @@ func show_options() -> void:
 	_open(SCREEN_OPTIONS)
 
 
+func show_sandbox() -> void:
+	_open(SCREEN_SANDBOX)
+
+
 func current() -> String:
 	return _current
 
@@ -318,12 +329,18 @@ func _open(id: String) -> void:
 			m.host = host
 			m.kit = kit
 			m.panel_requested.connect(show_panel)
+			m.sandbox_requested.connect(show_sandbox)
 			node = m
 		SCREEN_OPTIONS:
 			var o := OptionsScreen.new()
 			o.host = host
 			o.kit = kit
 			node = o
+		SCREEN_SANDBOX:
+			var sb := SandboxScreen.new()
+			sb.host = host
+			sb.kit = kit
+			node = sb
 		SCREEN_SAVES:
 			var s := SaveLoadScreen.new()
 			s.host = host

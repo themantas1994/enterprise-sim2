@@ -1,11 +1,13 @@
 extends AnimPanel
 ## Flow map panel (Phase 8): layer buttons (EPS, coolant, plasma), the FlowMap and its read-only details card. The map reads the
-## ship file for its topology and snapshots for its states; tapping a line or node only selects it. No command path.
+## ship file for its topology and snapshots for its states. Tapping a line or node selects it (Phase 10: the map halos its feeds,
+## loads and idle routes, and the SelectionDock beside it shows the trend and the controls; commands go through the dock).
 
 const SHIP_PATH := "res://ships/1701d.json"
-const LEGEND := "DASHES MOVE WITH THE FLOW (ARROWS WHEN STILL). RED LINE WITH AMBER HATCHING: OVERLOAD. HOLLOW LINE WITH A CROSS: OFFLINE. DROP: LEAK. DOTS WITH A SQUARE: ISOLATED."
+const LEGEND := "DASHES MOVE WITH THE FLOW (ARROWS WHEN STILL). RED LINE WITH AMBER HATCHING: OVERLOAD. HOLLOW LINE WITH A CROSS: OFFLINE. DROP: LEAK. DOTS WITH A SQUARE: ISOLATED. THICK BLUE HALO: FEEDS THE SELECTION. THICK PEACH HALO: THE LOADS BEHIND IT. THIN LAVENDER HALO: AN IDLE ROUTE THAT COULD TAKE OVER."
 
 var map: FlowMap
+var dock: SelectionDock
 var _buttons := {}
 var _pending_state := {}
 
@@ -34,6 +36,13 @@ func _build() -> void:
 	map.build(ShipData.read_file(SHIP_PATH), FlowMap.load_layout(FlowMap.LAYOUT_PATH))
 	var side := VBoxContainer.new()
 	side.add_child(map.card)
+	dock = SelectionDock.new()
+	dock.name = "dock"
+	dock.host = host
+	dock.kit = kit
+	dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_child(dock)
+	map.component_selected.connect(dock.show_id)
 	var legend := Label.new()
 	legend.text = LEGEND
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
