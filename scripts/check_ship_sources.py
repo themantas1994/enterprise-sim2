@@ -5,8 +5,13 @@ Convention (provisional until the first ship file exists): a ship value is a JSO
 "value" key. It must also have a "source" key holding a non-empty string (a ledger id such as D-WARP-004,
 or "estimate"). Objects without a "value" key are containers and are walked recursively.
 
-A source is "estimate" or one or more ledger ids separated by commas. Every cited id must exist in the ledger
-and be a `verified` row (estimate rows are cited as "estimate", not by id).
+A source is "estimate" or one or more ledger ids separated by commas ("D-WARP-004, estimate"). Every item must be
+"estimate" or shaped like a ledger id (an empty item, as in "," or "D-X-001,,estimate", is an error), and with a ledger
+every cited id must exist there and be a `verified` row (estimate rows are cited as "estimate", not by id).
+
+A number outside a value object is a tunable without provenance and is an error. Structural fields stay bare: ids,
+names, conduit ends, panel layouts and the other strings, and true/false flags (`reactor`). A bare number that is
+structural by design would need an entry in STRUCTURAL_NUMBER_KEYS (none today).
 
 Usage: python3 -I scripts/check_ship_sources.py [dir, default ships] [ledger, default docs/sources.md; "-" skips
 the ledger check]. Exit 1 on any violation, 2 on a missing directory or ledger.
@@ -18,6 +23,8 @@ import sys
 from pathlib import Path
 
 ROW = re.compile(r"^\| ((?:D|ENG)-[A-Z0-9]+-\d{3}) \|")
+LEDGER_ID = re.compile(r"(?:D|ENG)-[A-Z0-9]+-\d{3}")
+STRUCTURAL_NUMBER_KEYS = frozenset()
 
 
 def load_ledger(path):
@@ -31,26 +38,37 @@ def load_ledger(path):
     return out
 
 
-def walk(node, path, errors, ledger):
+def check_source(src, path, errors, ledger):
+    for tok in (t.strip() for t in src.split(",")):
+        if not tok:
+            errors.append(f"{path}: source '{src}' has an empty item")
+        elif tok == "estimate":
+            continue
+        elif not LEDGER_ID.fullmatch(tok):
+            errors.append(f"{path}: source item '{tok}' is neither 'estimate' nor a ledger id")
+        elif ledger is not None:
+            if tok not in ledger:
+                errors.append(f"{path}: source '{tok}' is not a ledger id")
+            elif ledger[tok] != "verified":
+                errors.append(f"{path}: source '{tok}' is '{ledger[tok]}' in the ledger, not verified")
+
+
+def walk(node, path, errors, ledger, key=""):
     if isinstance(node, dict):
         if "value" in node:
             src = node.get("source")
             if not isinstance(src, str) or not src.strip():
                 errors.append(f"{path}: value without a non-empty 'source'")
-            elif ledger is not None:
-                for tok in re.split(r"[,\s]+", src.strip()):
-                    if not tok or tok == "estimate":
-                        continue
-                    if tok not in ledger:
-                        errors.append(f"{path}: source '{tok}' is not a ledger id")
-                    elif ledger[tok] != "verified":
-                        errors.append(f"{path}: source '{tok}' is '{ledger[tok]}' in the ledger, not verified")
+            else:
+                check_source(src, path, errors, ledger)
         else:
             for k, v in node.items():
-                walk(v, f"{path}.{k}", errors, ledger)
+                walk(v, f"{path}.{k}", errors, ledger, k)
     elif isinstance(node, list):
         for i, v in enumerate(node):
-            walk(v, f"{path}[{i}]", errors, ledger)
+            walk(v, f"{path}[{i}]", errors, ledger, key)
+    elif isinstance(node, (int, float)) and not isinstance(node, bool) and key not in STRUCTURAL_NUMBER_KEYS:
+        errors.append(f"{path}: bare number {node!r} (a value needs {{\"value\", \"source\"}})")
 
 
 def main() -> int:

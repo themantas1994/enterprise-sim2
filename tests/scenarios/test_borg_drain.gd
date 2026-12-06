@@ -92,3 +92,26 @@ func test_status_stays_final_and_same_seed_same_run() -> void:
 	assert_str(H.fingerprint(third)).is_not_equal(H.fingerprint(_rt))
 	third.dispose()
 	assert_array(_rt.missing_tunes).is_empty()
+
+
+## The in-game self-destruct destroys the ship while the shields are rotated well enough to win the timer.
+func _start_self_destruct() -> void:
+	assert_bool(_rt.send({"type": "autodestruct_start", "by": "captain", "seconds": 60})["accepted"]).is_true()
+	assert_bool(_rt.send({"type": "autodestruct_confirm", "by": "xo"})["accepted"]).is_true()
+
+
+func test_a_destroyed_ship_loses_the_scenario_even_if_the_shields_keep_rotating() -> void:
+	_start_self_destruct()
+	_rotate_and_run(_rt, 20, 1700)
+	assert_bool(_rt.snapshot()["ship"]["destroyed"]).is_true()
+	assert_str(_sc()["status"]).is_equal("lost")
+	assert_str(_sc()["reason"]).contains("autodestruct")
+	assert_int(_rt.tick).is_less(1000)   # lost when the ship was destroyed, not when the timer ran out
+
+
+func test_a_final_win_is_not_overturned_by_a_later_destruction() -> void:
+	_rotate_and_run(_rt, 20, 1600)
+	assert_str(_sc()["status"]).is_equal("won")
+	_rt.destroy_ship("late")
+	H.run(_rt, 3)
+	assert_str(_sc()["status"]).is_equal("won")

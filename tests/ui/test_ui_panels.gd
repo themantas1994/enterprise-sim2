@@ -167,6 +167,61 @@ func test_reactor_eject_needs_a_second_press() -> void:
 	assert_dict(rt.commands[0]).is_equal({"type": "reactor_eject", "target": "warp_core"})
 
 
+## Ticks restart with every run: a confirmation armed at tick 55 must not make the first press of a fresh run fire.
+func _armed_eject_at_55() -> Array:
+	var m := await _mount("warp_core", "desktop")
+	for i in 55:
+		m[2].step_once()
+	var eject := (m[0] as PanelBase).find_child("ctl_eject", true, false) as PanelButton
+	eject.pressed.emit()
+	assert_str(eject.caption).contains("CONFIRM")
+	m.append(eject)
+	return m
+
+
+func _assert_fresh_run_needs_two_presses(m: Array) -> void:
+	var eject: PanelButton = m[4]
+	assert_str(eject.caption).is_equal("EJECT")
+	eject.pressed.emit()
+	assert_int(m[1].commands.size()).is_equal(0)
+	assert_str(eject.caption).contains("CONFIRM")
+
+
+func test_a_new_scenario_clears_an_armed_eject() -> void:
+	var m := await _armed_eject_at_55()
+	m[1].tick = 5
+	m[2].start_scenario("any")
+	_assert_fresh_run_needs_two_presses(m)
+
+
+func test_a_new_run_clears_every_armed_confirm_button() -> void:
+	var m := await _mount("nacelles", "desktop")
+	var panel: PanelBase = m[0]
+	var key := "release_port"
+	(panel.find_child("ctl_" + key, true, false) as PanelButton).pressed.emit()
+	assert_bool(panel.is_armed(key)).is_true()
+	m[1].tick = 0
+	m[2].use_runtime(FakeRuntime.new(F.components()), F.MAP, "MW")   # what loading a save does
+	assert_bool(panel.is_armed(key)).is_false()
+
+
+func test_a_rebuild_within_the_same_run_keeps_a_valid_eject_confirmation() -> void:
+	var m := await _armed_eject_at_55()
+	var state: Dictionary = (m[0] as PanelBase).capture_state()
+	var vp: SubViewport = m[3]
+	(m[0] as PanelBase).queue_free()
+	var panel: PanelBase = (load("res://ui/panels/panel_warp_core.tscn") as PackedScene).instantiate()
+	panel.host = m[2]
+	vp.add_child(panel)
+	for i in 3:
+		await get_tree().process_frame
+	panel.restore_state(state)
+	var eject := panel.find_child("ctl_eject", true, false) as PanelButton
+	assert_str(eject.caption).contains("CONFIRM")
+	eject.pressed.emit()
+	assert_dict(m[1].commands[0]).is_equal({"type": "reactor_eject", "target": "warp_core"})
+
+
 func test_a_rejection_is_shown_on_the_control_that_sent_it() -> void:
 	var m := await _mount("shields", "desktop")
 	var panel: PanelBase = m[0]

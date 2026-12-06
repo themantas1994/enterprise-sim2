@@ -62,7 +62,7 @@ func _ready() -> void:
 	_build()
 	if host != null:
 		host.snapshot_ready.connect(_on_snapshot)
-		host.scenario_changed.connect(_refresh_ids)
+		host.scenario_changed.connect(_on_run_changed)
 		_on_snapshot(host.snapshot, host.prev)
 
 
@@ -128,6 +128,18 @@ func restore_scroll(d: Dictionary) -> void:
 
 
 # --- reading -----------------------------------------------------------------
+
+## A new scenario, Free Play or a loaded save is a different run: its ticks restart, so a confirmation armed in the
+## old run must not survive (a resize or rebuild within the same run never reaches this and keeps its confirms).
+func _on_run_changed() -> void:
+	_refresh_ids()
+	var was := _armed.keys()
+	_armed.clear()
+	_arm_tick = -1000
+	for key: String in was:
+		_show_base(key)
+	_on_snapshot(_snap(), {})
+
 
 func _refresh_ids() -> void:
 	ids.clear()
@@ -772,7 +784,13 @@ func add_confirm_button(key: String, caption: String, make: Callable, sub: Strin
 
 
 func _is_armed(key: String) -> bool:
-	return _armed.has(key) and tick_now() - int(_armed[key]) <= CONFIRM_TICKS
+	return _armed.has(key) and _within(int(_armed[key]), CONFIRM_TICKS)
+
+
+## True while `since` (a tick of this run) is at most `ticks` ago; a tick in the future belongs to another run.
+func _within(since: int, ticks: int) -> bool:
+	var dt := tick_now() - since
+	return dt >= 0 and dt <= ticks
 
 
 func is_armed(key: String) -> bool:

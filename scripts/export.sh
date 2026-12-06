@@ -59,6 +59,14 @@ mkdir -p "$(dirname "$out")"
 run_export "$preset" "$out"
 test -s "$out" || { echo "export produced no file: $out" >&2; exit 1; }
 
+# The Antonio font travels with its copyright notice and the full OFL 1.1 text: packed in the executable (include_filter of the
+# presets, proved by scripts/check_font_license.py) and, on desktop, also as readable files next to it.
+if [ "$platform" != android ]; then
+  mkdir -p "$(dirname "$out")/licenses"
+  cp ui/themes/tng/fonts/OFL.txt "$(dirname "$out")/licenses/Antonio-OFL.txt"
+  cp ui/themes/tng/fonts/FONT-NOTICE.txt "$(dirname "$out")/licenses/Antonio-NOTICE.txt"
+fi
+
 if [ "$platform" = android ] && [ "$mode" = release ]; then
   scripts/install_android_build_template.sh
   aab="build/android/enterprise-sim2-release.aab"
