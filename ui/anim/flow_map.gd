@@ -52,6 +52,8 @@ var _feeder := {}                  # consumer id -> feeding conduit id
 var _conduit := {}                 # conduit id -> {id, from, to}
 var _content: Control
 var _hilite: Line2D
+var _related := {}                # line id -> Line2D halo of the Phase 10 selection (upstream, downstream, idle route)
+var _rel_role := {}               # line id -> "up", "down" or "standby" while selected
 var _lines := {}                   # id -> FlowLine (conduit ids, coolant loop ids, plasma_port, plasma_stbd)
 var _layer_of := {}                # line id -> layer
 var _pts := {}                     # line id -> PackedVector2Array (the rounded route)
@@ -181,6 +183,8 @@ func _clear() -> void:
 		_content.free()
 		_content = null
 	_lines.clear()
+	_related.clear()
+	_rel_role.clear()
 	_layer_of.clear()
 	_pts.clear()
 	_icons.clear()
@@ -392,6 +396,7 @@ func apply(snap: Dictionary) -> void:
 	_update_visibility()
 	_update_icons()
 	_update_nodes()
+	_update_related()
 	_refresh_card()
 
 
@@ -500,6 +505,8 @@ func select_id(id: String) -> void:
 	selected = id
 	_update_selection_look()
 	_refresh_card()
+	if host != null and is_instance_valid(host) and host.has_method("select"):
+		host.select(id)
 	if id != "":
 		component_selected.emit(id)
 
@@ -517,7 +524,45 @@ func _update_selection_look() -> void:
 			_hilite.visible = line_visible(selected)
 		else:
 			_hilite.visible = false
+	_update_related()
 	_update_nodes()
+
+
+const REL_COLORS := {"up": Color(0.56, 0.71, 0.91, 0.55), "down": Color(0.95, 0.65, 0.48, 0.55), "standby": Color(0.72, 0.6, 0.84, 0.5)}
+
+
+## Phase 10: halos around the lines that feed the selection (blue, thick), the loads behind it (peach, thick) and the idle routes
+## that could take over (lavender, thin), from FlowModel.relations. A route that carries nothing is thin, so it never looks like flow.
+func _update_related() -> void:
+	_rel_role.clear()
+	if selected != "" and _content != null and not _snap.is_empty():
+		var rel := FlowModel.relations(_snap, _topo, selected, _dirs)
+		for role: String in ["up", "down", "standby"]:
+			for id: String in rel[role]:
+				if _lines.has(id) and id != selected and not _rel_role.has(id):
+					_rel_role[id] = role
+	for id: String in _lines:
+		var on := _rel_role.has(id) and line_visible(id)
+		if on and not _related.has(id):
+			var h := Line2D.new()
+			h.points = _pts[id]
+			h.joint_mode = Line2D.LINE_JOINT_ROUND
+			h.visible = false
+			_content.add_child(h)
+			_content.move_child(h, 1)
+			_related[id] = h
+		if _related.has(id):
+			var h2: Line2D = _related[id]
+			h2.visible = on
+			if on:
+				var role: String = _rel_role[id]
+				h2.default_color = REL_COLORS[role]
+				h2.width = (_lines[id] as FlowLine).width + (3.0 if role == "standby" else 7.0)
+
+
+## "up", "down" or "standby" for a line of the current selection, "" for any other (tests and the card).
+func related_role(id: String) -> String:
+	return str(_rel_role.get(id, ""))
 
 
 ## What a tap or click at `p` (design units) selects: a node under the point, else the nearest visible line within HIT_PX, else "".

@@ -4,6 +4,7 @@ extends Control
 ## scenario status readout. Emits panel_requested(panel_id).
 
 signal panel_requested(panel_id: String)
+signal sandbox_requested
 
 var host: Node
 var kit: WidgetKit
@@ -74,6 +75,12 @@ func _ready() -> void:
 	fb.set_caption("Free play", "random faults")
 	fb.pressed.connect(start_free_play)
 	_free_row.add_child(fb)
+	var sb := kit.button()   # Phase 10: starting configurations, fault modes, manual faults and the clock
+	sb.name = "sandbox"
+	sb.custom_minimum_size = Vector2(UiScale.dp(200.0), UiScale.dp(52.0))
+	sb.set_caption("Sandbox", "choose the start and the faults")
+	sb.pressed.connect(func() -> void: sandbox_requested.emit())
+	_free_row.add_child(sb)
 	_free_msg = Label.new()
 	_free_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_free_msg.add_theme_color_override("font_color", TngTokens.RED)

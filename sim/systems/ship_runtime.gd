@@ -374,15 +374,24 @@ func start_scenario(id: String) -> bool:
 	return true
 
 
-## Resets the ship like start_scenario and starts seeded free play (ADR 0004 section 2). seed_value < 0 keeps the
-## current seed. Returns false, touching nothing, for an invalid runtime.
-func start_free_play(seed_in: int = -1) -> bool:
-	if not valid:
+## Resets the ship like start_scenario and starts free play (ADR 0004 section 2, ADR 0009 for the sandbox options).
+## seed_value < 0 keeps the current seed. `config` is the starting configuration (FreePlaySystem.CONFIGS: "cruise" is the
+## ordinary start, "cold_aux" the dark ship of the cold-start scenario without its objectives, "warp_ready" the cruise ship
+## with the core in warp mode), `fault_mode` one of FreePlaySystem.MODES. Returns false, touching nothing, for an invalid
+## runtime or an unknown option.
+func start_free_play(seed_in: int = -1, config: String = "cruise", fault_mode: String = "seeded") -> bool:
+	if not valid or not FreePlaySystem.CONFIGS.has(config) or not FreePlaySystem.MODES.has(fault_mode):
 		return false
 	if seed_in >= 0:
 		seed_value = seed_in
-	_build_for(null)
+	_build_for(ScenarioColdStartAux.new() if config == "cold_aux" else null)   # the scenario object only lends its prepare()
+	if config == "cold_aux":
+		fuel.set_level(FuelSystem.AUX_TANK, float(tune("cold_start_aux", "aux_m3")))
+	elif config == "warp_ready":
+		_dispatch({"type": "core_set_mode", "value": "warp"})
 	free_play.start(seed_value)
+	free_play.fault_mode = fault_mode
+	free_play.start_config = config
 	return true
 
 

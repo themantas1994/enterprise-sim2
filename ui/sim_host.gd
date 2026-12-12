@@ -10,7 +10,12 @@ extends Node
 ##   send(cmd) -> Dictionary        the only write path for commands
 ##   scenario_ids() -> Array, start_scenario(id)
 ##   load_errors                    why no runtime is running (empty when one is), has_runtime() -> bool
-##   start_free_play(seed = -1) -> bool                     ADR 0004 section 2
+##   start_free_play(seed = -1, config, fault_mode) -> bool  ADR 0004 section 2; the sandbox options are ADR 0009
+##   restart_sandbox() -> bool                              repeats the running free play's config, mode and seed
+##   paused, speed (1, 2 or 4), set_paused(b), set_speed(n), step_paused()   the sandbox clock (never part of the sim or a save)
+##   effective_speed, lagging()                             the speed actually reached over the last second
+##   trends                                                 TrendStore: history and markers for the graphs
+##   selection, select(id), signal station_requested(panel_id)   what the player has selected (UI only)
 ##   save_slot(name) -> bool, load_slot(name) -> bool       user://saves/<name>.json, see below
 ##   slot_names() -> Array[String], slot_info(name) -> Dictionary, delete_slot(name) -> bool, last_error
 ##   Saves: JSON text of runtime.save(), written to a temporary file and then renamed. load_slot swaps the
@@ -21,9 +26,15 @@ extends Node
 
 signal snapshot_ready(snap: Dictionary, prev: Dictionary)
 signal scenario_changed
+signal clock_changed
+signal selection_changed(id: String)
+signal station_requested(panel_id: String)
 
 const TICK := 0.1
-const MAX_STEPS_PER_FRAME := 5
+const MAX_STEPS_PER_FRAME := 5   # per frame at 1x; the cap grows with the speed
+const SPEEDS := [1, 2, 4]
+const FRAME_BUDGET_USEC := 12000   # wall time one frame may spend stepping the sim before the rest is dropped (keeps the UI responsive)
+const SPEED_WINDOW := 1.0          # s of wall time over which the effective speed is measured
 const SAVE_DIR := "user://saves"
 const SHIP_PATH := "res://ships/1701d.json"
 const PANEL_FILE := "res://ships/1701d_panels.json"
@@ -33,6 +44,11 @@ const PANEL_ORDER := ["msd", "warp_core", "core_cutaway", "fuel", "eps", "flow_m
 var snapshot: Dictionary = {}
 var prev: Dictionary = {}
 var paused := false
+var speed := 1
+var effective_speed := 0.0           # sim seconds per wall second over the last SPEED_WINDOW (0 while paused)
+var budget_usec := FRAME_BUDGET_USEC # 0 = no wall-time cap (tests)
+var trends := TrendStore.new()
+var selection := ""
 var seed_value := 1
 var auto_start := true
 var load_errors: Array[String] = []
@@ -44,6 +60,8 @@ var current_ship := SHIP_PATH
 var _runtime: Object
 var _panels: Dictionary = {}
 var _acc := 0.0
+var _win_wall := 0.0
+var _win_sim := 0.0
 var _unit := ""
 
 
@@ -70,19 +88,74 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Accumulates frame time and steps the runtime at a fixed 10 Hz. Returns the number of steps done.
+## Accumulates frame time (times the speed) and steps the runtime at a fixed 10 Hz. Returns the number of steps done. A
+## frame does at most MAX_STEPS_PER_FRAME x speed steps and stops early when it has used its wall-time budget; the time it
+## could not simulate is dropped, and `effective_speed` shows what was reached.
 func advance(delta: float) -> int:
 	if paused or _runtime == null:
 		return 0
-	_acc += delta
+	_acc += delta * speed
 	var steps := 0
-	while _acc >= TICK and steps < MAX_STEPS_PER_FRAME:
+	var max_steps := MAX_STEPS_PER_FRAME * speed
+	var t0 := Time.get_ticks_usec()
+	while _acc >= TICK and steps < max_steps:
 		_acc -= TICK
 		step_once()
 		steps += 1
-	if steps == MAX_STEPS_PER_FRAME:
+		if budget_usec > 0 and Time.get_ticks_usec() - t0 > budget_usec:
+			break
+	if _acc >= TICK:   # could not keep up: drop the backlog
 		_acc = 0.0
+	_win_wall += delta
+	_win_sim += steps * TICK
+	if _win_wall >= SPEED_WINDOW:
+		effective_speed = _win_sim / _win_wall
+		_win_wall = 0.0
+		_win_sim = 0.0
+		clock_changed.emit()
 	return steps
+
+
+## True when the last measured speed is clearly below the chosen one.
+func lagging() -> bool:
+	return not paused and effective_speed > 0.0 and effective_speed < 0.9 * speed
+
+
+func set_paused(on: bool) -> void:
+	if paused == on:
+		return
+	paused = on
+	_acc = 0.0
+	effective_speed = 0.0
+	_win_wall = 0.0
+	_win_sim = 0.0
+	clock_changed.emit()
+
+
+func set_speed(n: int) -> bool:
+	if not SPEEDS.has(n):
+		return false
+	speed = n
+	_acc = 0.0
+	_win_wall = 0.0
+	_win_sim = 0.0
+	effective_speed = 0.0
+	clock_changed.emit()
+	return true
+
+
+## Exactly one tick while paused. False (nothing done) when the game is running or there is no ship.
+func step_paused() -> bool:
+	if not paused or _runtime == null:
+		return false
+	step_once()
+	return true
+
+
+func select(id: String) -> void:
+	if id != selection:
+		selection = id
+		selection_changed.emit(id)
 
 
 func step_once() -> void:
@@ -91,6 +164,7 @@ func step_once() -> void:
 	_runtime.call("step")
 	prev = snapshot
 	snapshot = _runtime.call("snapshot")
+	trends.record(snapshot)
 	snapshot_ready.emit(snapshot, prev)
 
 
@@ -144,7 +218,10 @@ func use_runtime(runtime: Object, panel_map: Dictionary, unit: String = "") -> v
 	_panels = _normalise(panel_map)
 	_acc = 0.0
 	prev = {}
+	trends.clear()
 	snapshot = runtime.call("snapshot") if runtime != null else {}
+	if not _free_play_active():
+		speed = 1   # 2x and 4x belong to free play; a pause stays (the clock bar shows whenever the game is paused)
 	snapshot_ready.emit(snapshot, prev)
 	scenario_changed.emit()
 
@@ -188,7 +265,14 @@ func send(cmd: Dictionary) -> Dictionary:
 	if _runtime == null:
 		return {"accepted": false, "reason": "no runtime"}
 	var result: Variant = _runtime.call("send", cmd)
-	return result if typeof(result) == TYPE_DICTIONARY else {}
+	if typeof(result) != TYPE_DICTIONARY:
+		return {}
+	if result.get("accepted", false) and str(cmd.get("type", "")).begins_with("sandbox_"):
+		snapshot = _runtime.call("snapshot")   # a sandbox option changed: show it now, also while paused
+		snapshot_ready.emit(snapshot, prev)
+	if result.get("accepted", false):
+		trends.mark(int(snapshot.get("tick", 0)), "command", "%s %s" % [str(cmd.get("type", "")), str(cmd.get("target", cmd.get("kind", "")))])
+	return result
 
 
 func scenario_ids() -> Array:
@@ -201,20 +285,45 @@ func start_scenario(id: String) -> void:
 	if _runtime == null:
 		return
 	_runtime.call("start_scenario", id)
+	trends.clear()
+	speed = 1
 	snapshot = _runtime.call("snapshot")
 	snapshot_ready.emit(snapshot, prev)
 	scenario_changed.emit()
 
 
-## Free play (ADR 0004 section 2): resets the ship like a scenario start, with an optional seed (-1 keeps it).
-func start_free_play(seed_in: int = -1) -> bool:
+## Free play (ADR 0004 section 2): resets the ship like a scenario start, with an optional seed (-1 keeps it), a starting
+## configuration (FreePlaySystem.CONFIGS) and a fault mode (FreePlaySystem.MODES). The clock starts running at 1x.
+func start_free_play(seed_in: int = -1, config: String = "cruise", fault_mode: String = "seeded") -> bool:
 	if _runtime == null or not _runtime.has_method("start_free_play"):
 		return false
-	var ok: Variant = _runtime.call("start_free_play", seed_in)
+	var ok: Variant = _runtime.call("start_free_play", seed_in, config, fault_mode)
+	trends.clear()
+	paused = false
+	speed = 1
 	snapshot = _runtime.call("snapshot")
 	snapshot_ready.emit(snapshot, prev)
 	scenario_changed.emit()
+	clock_changed.emit()
 	return ok == true
+
+
+func _free_play_active() -> bool:
+	return bool(snapshot.get("ship", {}).get("freeplay", {}).get("active", false))
+
+
+## The "freeplay" section of the snapshot ({} outside free play): seed, config, mode, faults.
+func sandbox_info() -> Dictionary:
+	var fp: Dictionary = snapshot.get("ship", {}).get("freeplay", {})
+	return fp if bool(fp.get("active", false)) else {}
+
+
+## Starts the running free play again with the same configuration, fault mode and seed. False when free play is not running.
+func restart_sandbox() -> bool:
+	var fp := sandbox_info()
+	if fp.is_empty():
+		return false
+	return start_free_play(int(fp["seed"]), str(fp["config"]), str(fp["mode"]))
 
 
 # --- save slots --------------------------------------------------------------------------

@@ -13,6 +13,8 @@ var resolved_n: int = 0
 var last_warning: String = ""
 var fp_seed: int = 0  # free play draws from its own generator, so a diagnostic or Borg draw on rt.rng cannot shift the faults
 var fp_state: int = 0
+var fault_mode: String = "seeded"  # Phase 10: "seeded" random faults, "quiet" none at all, "manual" only the player's sandbox_fault
+var start_config: String = "cruise"  # Phase 10: the starting configuration chosen for this run (kept so a reset can repeat it)
 var _c_rng: Variant = null  # RandomNumberGenerator rebuilt from fp_seed and fp_state
 
 
@@ -32,6 +34,11 @@ func start(seed_value: int) -> void:
 	fp_state = _c_rng.state
 
 
+## Phase 10 sandbox: starting configurations and fault modes (see ShipRuntime.start_free_play), and the fault families the
+## player can inject. The random draw keeps FAMILIES alone, so the seeded sequences do not change.
+const CONFIGS := ["cruise", "cold_aux", "warp_ready"]
+const MODES := ["seeded", "quiet", "manual"]
+const INJECTABLE := ["eps_conduit_cut", "coolant_leak", "nacelle_injector"]
 const FAMILIES := ["coolant_leak", "sif_idf_loss", "computer_core_loss", "fire", "nacelle_injector"]
 const GENERATORS := [
 	"sif_gen_p1", "sif_gen_p2", "sif_gen_p3", "sif_gen_s1", "sif_gen_s2",
@@ -55,12 +62,70 @@ func update(_snap: Dictionary) -> void:
 	for f: Dictionary in faults:
 		if not f["resolved"]:
 			_advance(f)
-	if _busy():
+	if fault_mode != "seeded" or _busy():
 		return
 	if next_fault_ticks > 0:
 		next_fault_ticks -= 1
 	if next_fault_ticks == 0:
 		_decide()
+
+
+## Sandbox commands (Phase 10): sandbox_fault_mode {value}, sandbox_fault {kind, target}. An injected fault is a normal
+## free-play fault record without the warning lead: the same effects as the seeded ones, the same resolution tracking.
+func handle(cmd: Dictionary, _snap: Dictionary) -> Variant:
+	var type: Variant = cmd.get("type", null)
+	if type == "sandbox_fault_mode":
+		var e := chk_str(cmd, "value", MODES)
+		if e != "":
+			return no(e)
+		if not active:
+			return no("free play is not running")
+		fault_mode = cmd["value"]
+		return ok()
+	if type != "sandbox_fault":
+		return null
+	var e2 := chk_str(cmd, "kind", INJECTABLE)
+	if e2 == "":
+		e2 = chk_str(cmd, "target")
+	if e2 != "":
+		return no(e2)
+	if not active:
+		return no("free play is not running")
+	if fault_mode == "quiet":
+		return no("quiet operation: switch the fault mode to manual or seeded to inject faults")
+	var kind: String = cmd["kind"]
+	var target: String = cmd["target"]
+	for f: Dictionary in faults:
+		if f["family"] == kind and f["target"] == target and not f["resolved"]:
+			return no("%s on %s is already raised and not yet resolved" % [kind, target])
+	if not _candidates(kind).has(target):
+		return no(_why_not(kind, target))
+	faults_raised += 1
+	var f := {
+		"id": "fp_%03d" % faults_raised, "family": kind, "target": target, "raised_tick": -1,
+		"warned_tick": rt.sim.tick, "resolved": false, "applied": false, "escalated": false, "due": rt.sim.tick,
+	}
+	faults.append(f)   # applied by the next update, like a seeded fault whose lead has ended
+	return ok()
+
+
+## Why `target` cannot take a fault of `kind` right now (the same preconditions as the seeded faults).
+func _why_not(kind: String, target: String) -> String:
+	match kind:
+		"eps_conduit_cut":
+			return "%s is not an intact EPS conduit" % target
+		"coolant_leak":
+			return "a coolant leak needs the warp core online and the core loop undamaged (target coolant_core)"
+		_:
+			return "the %s nacelle cannot take an injector fault now (detached, injectors closed or already faulty)" % target
+
+
+func load_state(d: Dictionary) -> bool:
+	var d2 := d.duplicate()
+	for k: String in ["fault_mode", "start_config"]:   # saves from before Phase 10 lack them
+		if not d2.has(k):
+			d2[k] = get(k)
+	return super.load_state(d2)
 
 
 func _rng() -> RandomNumberGenerator:
@@ -124,6 +189,11 @@ func _text(fam: String, target: String) -> String:
 func _candidates(fam: String) -> Array:
 	var out: Array = []
 	match fam:
+		"eps_conduit_cut":
+			for id: String in rt.components():
+				var c: Dictionary = rt.comp(id)
+				if c.get("kind", "") == "conduit" and float(c.get("integrity", 0.0)) >= 100.0:
+					out.append(id)
 		"coolant_leak":
 			if rt.comp("warp_core").get("state", "") == "online" and float(rt.comp("coolant_core").get("integrity", 0.0)) >= 100.0:
 				out.append("coolant_core")
@@ -174,7 +244,7 @@ func _advance(f: Dictionary) -> void:
 			res = float(rt.comp("coolant_core")["integrity"]) >= 100.0 and rt.coolant.level["coolant_core"] >= _t("ok_level") \
 				and not rt.coolant.isolated["coolant_core"]
 			esc = float(rt.comp("warp_core")["temp"]) >= _t("esc_core_temp")
-		"sif_idf_loss", "computer_core_loss":
+		"sif_idf_loss", "computer_core_loss", "eps_conduit_cut":
 			res = float(rt.comp(f["target"])["integrity"]) >= 100.0
 			esc = now - int(f["raised_tick"]) >= int(_t("slow_esc_ticks"))  # still down: nothing destructive, but a reminder
 		"fire":
@@ -210,7 +280,7 @@ func _apply(f: Dictionary) -> void:
 		"coolant_leak":
 			rt.coolant.reserve = maxf(rt.coolant.reserve, _t("reserve_min"))  # resupply, so the loop can always be refilled
 			rt.cmd({"type": "damage", "target": "coolant_core", "amount": _t("leak_damage")})
-		"sif_idf_loss", "computer_core_loss":
+		"sif_idf_loss", "computer_core_loss", "eps_conduit_cut":
 			rt.cmd({"type": "damage", "target": f["target"], "amount": 100.0})
 		"fire":
 			rt.environment.fire_ignite(f["target"], _t("fire_level"))
@@ -229,7 +299,7 @@ func sections() -> Dictionary:
 	while out.size() > 20:
 		out.pop_front()
 	return {"freeplay": {
-		"active": active, "seed": seed_in, "faults_raised": faults_raised, "active_faults": out,
+		"active": active, "seed": seed_in, "mode": fault_mode, "config": start_config, "faults_raised": faults_raised, "active_faults": out,
 		"next_fault_ticks": next_fault_ticks if active and not _busy() else -1,
 		"facts": {"elapsed_ticks": elapsed, "resolved": resolved_n, "last_warning": last_warning},
 	}}
@@ -243,13 +313,15 @@ func _busy() -> bool:
 
 
 func validate_state(d: Dictionary) -> bool:
+	if not MODES.has(d["fault_mode"]) or not CONFIGS.has(d["start_config"]):
+		return false
 	for f: Variant in d["faults"]:
 		if not dict_of(f, {
 			"id": TYPE_STRING, "family": TYPE_STRING, "target": TYPE_STRING, "raised_tick": TYPE_INT, "warned_tick": TYPE_INT,
 			"resolved": TYPE_BOOL, "applied": TYPE_BOOL, "escalated": TYPE_BOOL, "due": TYPE_INT,
 		}):
 			return false
-		if not FAMILIES.has(f["family"]):
+		if not (FAMILIES.has(f["family"]) or f["family"] == "eps_conduit_cut"):
 			return false
 		var t: String = f["target"]
 		if not (rt.components().has(t) or EnvironmentSystem.ZONES.has(t) or NacelleSystem.SIDES.has(t)):

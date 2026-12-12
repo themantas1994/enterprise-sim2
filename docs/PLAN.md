@@ -165,6 +165,12 @@ Each phase ends with its acceptance checks passing locally and in CI.
    Accept: the acceptance list of the design; `sim/` unchanged; screenshots of both views at 1280x720 and on the phone
    size in the listed states; all checks and tests pass; CI green. Plasma flow is presentation only (no plasma network).
 
+10. **Engineering sandbox**: Free Play as the main experience: starting configurations (cruise, cold on auxiliary power, ready for warp), fault modes (seeded,
+   quiet, manual), pause, one-tick step and 1x/2x/4x speed, an interactive flow map and station inspectors (feeds, loads, idle routes, trends with command and fault
+   markers, isolate and restore, allocation and priority), per-nacelle power and the warp limit on the nacelle display. ADR 0009. Accept: cold start to warp, cut a feed
+   and recover over the backup route, recover from a leak or injector fault, pause and one-tick step and 4x resume, save and load mid-experiment, same ticks and commands
+   give the same ship at any speed; saves of main still load; all checks and tests pass.
+
 9. **Extras (optional)**: LAN multi-station mode, scenario editor, signed Android release.
 
 ## 9. Verification

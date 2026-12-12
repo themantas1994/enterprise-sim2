@@ -150,3 +150,8 @@ func _draw_center(m: Dictionary, th: float) -> void:
 	# the words may run past the label column (the shape and retune words are the cue): never clipped to "WARP 6.0 TO"
 	var w := minf(maxf(x0 - UiScale.dp(8.0), AnimDraw.text_w(t) + UiScale.dp(6.0)), size.x * 0.6)
 	AnimDraw.text(self, Vector2(UiScale.dp(4.0), size.y * 0.5 - th * 0.5), t, tone, HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, w))
+	var lim: Dictionary = m.get("limit", {})
+	var words := NacelleModel.limit_text(lim)   # Phase 10: throttleback, purge and recovery as words, with a bracket shape for a held limit
+	if words != "":
+		var lt := TngTokens.RED if str(lim["kind"]) == "purge" else (TngTokens.AMBER if str(lim["kind"]) == "throttled" else TngTokens.PALE_BLUE)
+		AnimDraw.text(self, Vector2(UiScale.dp(4.0), size.y * 0.5 + th * 0.6), "[ " + words + " ]", lt, HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, AnimDraw.text_w(words) + UiScale.dp(28.0)))

@@ -31,10 +31,41 @@ static func _dict(v: Variant) -> Dictionary:
 	return v if typeof(v) == TYPE_DICTIONARY else {}
 
 
+## Phase 10: why warp is limited right now, from the propulsion section only: {kind, stress, purge_s, cap}. `kind` is "purge" (the
+## emergency shutdown purges the plasma and warp is isolated), "throttled" (the computer holds warp at the sustainable maximum
+## `cap`), "recovering" (the stress is falling since the last snapshot) or "none". Always a text and a shape on the display, never
+## colour alone, and nothing here moves.
+static func limit(snap: Dictionary, prev: Dictionary) -> Dictionary:
+	var p := _dict(_dict(snap.get("ship", {})).get("propulsion", {}))
+	var before := _dict(_dict(prev.get("ship", {})).get("propulsion", {}))
+	var stress := float(p.get("warp_stress", 0.0))
+	var kind := "none"
+	if int(p.get("shutdown_left", 0)) > 0:
+		kind = "purge"
+	elif bool(p.get("throttled", false)):
+		kind = "throttled"
+	elif stress > 0.0 and before.has("warp_stress") and float(before["warp_stress"]) > stress:
+		kind = "recovering"
+	return {"kind": kind, "stress": stress, "purge_s": ceili(float(p.get("shutdown_left", 0)) * TICK_WINDOW_S), "cap": float(p.get("warp_sustained", 0.0))}
+
+
+## The words for a `limit` (empty for "none").
+static func limit_text(lim: Dictionary) -> String:
+	match str(lim.get("kind", "none")):
+		"purge":
+			return "PLASMA PURGE %d S" % int(lim["purge_s"])
+		"throttled":
+			return "THROTTLED TO WARP %.1f" % float(lim["cap"])
+		"recovering":
+			return "RECOVERING, STRESS %d%%" % roundi(float(lim["stress"]) * 100.0)
+	return ""
+
+
 static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> Dictionary:
 	var ship := _dict(snap.get("ship", {}))
 	var nac := _dict(ship.get("nacelles", {}))
 	var warp := maxf(0.0, float(_dict(ship.get("propulsion", {})).get("warp", 0.0)))
+	var comps := _dict(snap.get("components", {}))
 	var reduced := bool(opts.get("reduced", false))
 	var degraded := bool(opts.get("degraded", false))
 	var shape := str(nac.get("shape", "intact"))
@@ -64,6 +95,8 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 			"tick_width": clampf(ns / NS_FULL, 0.0, 1.0), "flow": flow, "chevrons": roundi(flow * CHEVRONS_MAX) if attached else 0,
 			"heat": heat, "heat_style": "dashed" if heat >= HEAT_ALARM else ("double" if heat >= HEAT_CAUTION else "solid"),
 			"wear": clampf(float(n.get("wear", 0.0)), 0.0, 1.0),
+			"power": float(_dict(comps.get("warp_nacelle_" + side, {})).get("power", 0.0)),   # Phase 10: what the grid delivers to this nacelle
+			"want": float(_dict(comps.get("warp_nacelle_" + side, {})).get("demand", 0.0)) * float(_dict(comps.get("warp_nacelle_" + side, {})).get("allocation", 1.0)),
 			"outline": "solid" if attached else "dashed",
 		}
 		if attached:
@@ -84,6 +117,7 @@ static func view(snap: Dictionary, prev: Dictionary, opts: Dictionary = {}) -> D
 		state = ST_IDLE
 	var bubble := 0.0 if warp <= 0.0 else BUBBLE_MIN + (1.0 - BUBBLE_MIN) * minf(warp, WARP_MAX) / WARP_MAX
 	return {
+		"limit": limit(snap, prev),
 		"state": state, "sides": sides, "shape": shape, "retune": retune, "warp": warp,
 		"bubble": bubble, "bubble_style": "none" if warp <= 0.0 else ("dashed" if torn or any_gone else "solid"),
 		"sweep": not reduced and not degraded and state != ST_IDLE and state != ST_LOST,

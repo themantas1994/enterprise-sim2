@@ -14,7 +14,7 @@ Playable on desktop; builds for Windows, Linux and Android.
 
 - **Ship:** the 1701-D with 16 stations (panels): MSD, warp core, fuel, EPS, shields, impulse, SIF/IDF, damage control,
   nacelles, deflector, weapons, environment, computer, engineering log, core cutaway and flow map.
-- **Play modes:** 9 scenarios (core breach, Borg drain, coolant leak, pod containment loss, SIF/IDF cascade, saucer
+- **Play modes:** engineering sandbox (Free Play with starting configurations, fault modes, a clock and an interactive flow map), 9 scenarios (core breach, Borg drain, coolant leak, pod containment loss, SIF/IDF cascade, saucer
   separation at warp, cold start on auxiliary power, Bussard refuel, reduced-power survival) and seeded Free Play.
   Runs can be saved to named slots and loaded again (save format 2; saves of main at 14bc813 are migrated).
 - **Verified:** the full test suite and the static checks pass; the Linux and Windows debug exports build and the Linux
@@ -24,6 +24,22 @@ Playable on desktop; builds for Windows, Linux and Android.
   environment of the repository; its first step names any that are missing.
 
 The ship data is audited against the manual and the source ledger; see the plan for scope.
+
+## Engineering sandbox (Free Play)
+
+Open the **Sandbox** tab (or the *Sandbox* button on the station menu), then:
+
+1. Choose how the ship starts: **Normal cruise**, **Cold ship** (dark, on auxiliary power: bring the core online with the three start-up steps) or
+   **Ready for warp** (core online, in warp mode).
+2. Choose the faults: **Seeded** (random faults, same seed gives the same faults), **Quiet** (none) or **Manual** (you introduce them). Optionally type a seed.
+3. Press **Start sandbox**. The clock bar appears under the tabs: pause, **Step** one tick while paused, 1x, 2x or 4x. It shows the speed actually reached if the device cannot keep up.
+4. Operate the ship from the stations. Select a conduit or system on the **Flow map** (or a tile on any station): the map halos its feeds, loads and idle routes,
+   and the panel beside it shows delivered against requested power, trend graphs with your commands and faults marked, and the controls (isolate or restore a conduit,
+   allocation and priority, jump to the owning station). A refused command says why.
+5. Back on the Sandbox tab, **Cut EPS conduit**, **Coolant leak** and **Injector fault** introduce faults; **Reset experiment** (press twice) restarts with the same
+   start and seed. Saves keep the whole experiment, including the options.
+
+Details and decisions: [`docs/decisions/0009-phase10-sandbox.md`](docs/decisions/0009-phase10-sandbox.md).
 
 ## Setup, run, test
 
